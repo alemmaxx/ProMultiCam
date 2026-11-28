@@ -587,12 +587,6 @@ body.land .cam-bot .g3 .btn,body.land .cam-tools .btn{min-height:40px;padding:6p
       <button data-m="split" data-i18n="mSplit"></button>
       <button data-m="pip" data-i18n="mPip"></button>
     </div>
-    <span class="sec" data-i18n="lbgT"></span>
-    <div class="bg-grid" id="lbgGrid"></div>
-    <span class="hint" data-i18n="lbgHint"></span>
-    <span class="sec" data-i18n="ffxT"></span>
-    <div class="bg-grid" id="ffxGrid"></div>
-    <span class="hint" data-i18n="ffxHint"></span>
   </div>
 </div>
 
@@ -1262,7 +1256,6 @@ async function listSaved(boxId){
     acts.appendChild(dl);
     if(navigator.canShare){const sh=document.createElement('button');sh.className='btn btn-sm';sh.textContent=t('share');
       sh.onclick=async()=>{const b=await savedBlob(it.h,mimeOf(it.name));const f=new File([b],it.name,{type:b.type});if(navigator.canShare({files:[f]}))navigator.share({files:[f]}).catch(()=>{});else downloadBlob(b,it.name);};acts.appendChild(sh);}
-    if(box.id==='files'&&it.done&&sources.some(s=>!s.local&&s.conn&&s.conn.open)){const ab=document.createElement('button');ab.className='btn btn-sm';ab.textContent=t('angBtn');ab.onclick=()=>collectAngles(it);acts.appendChild(ab);}
     if(box.id==='files'&&it.done&&/\.mp4$/i.test(it.name)){const rb=document.createElement('button');rb.className='btn btn-sm rb-cont';rb.textContent='⏺ '+t('resumeBtn');rb.onclick=()=>resumeRec(it);acts.appendChild(rb);}
     if(box.id==='files'&&it.done){const eb=document.createElement('button');eb.className='btn btn-sm';eb.textContent=t('edBtn');eb.onclick=()=>openEditor(it);acts.appendChild(eb);}
     const del=document.createElement('button');del.className='btn btn-sm btn-danger';del.textContent=t('del');
@@ -1697,7 +1690,7 @@ function initTrans(){const s=$('transSel');if(s.options.length)return;
   if(!$('optFade').checked)s.value='cut';
 }
 /* ---------- live background (AI): keep the person, replace what is behind them while recording ---------- */
-let liveBg=lsGet('pmc_livebg','none'),lbgTs=0,lbgAt=0;const LBG={};
+let liveBg='none',lbgTs=0,lbgAt=0;const LBG={};
 function lbgCv(k,w,h){let c=LBG[k];if(!c)c=LBG[k]=document.createElement('canvas');if(c.width!==w||c.height!==h){c.width=w;c.height=h;}return c;}
 function lbgImg(n){let im=LBG['i'+n];if(!im){im=LBG['i'+n]=new Image();im.src=window.PMC_BG?PMC_BG.src(n):'';}return im;}
 /* small copy of the main picture for the AI (it works at ~256px anyway) — shared by background and face stickers */
@@ -1723,7 +1716,7 @@ function drawLiveBg(m,X,Y,W,H){
   const F=ctx.filter;ctx.filter='none';ctx.drawImage(Lc,X,Y,W,H);ctx.filter=F;
 }
 /* ---------- face stickers (AI, live): follow each face while recording ---------- */
-let faceFx=lsGet('pmc_facefx','none'),ffTs=0,ffAt=0,ffFaces=[],ffSeen=0;
+let faceFx='none',ffTs=0,ffAt=0,ffFaces=[],ffSeen=0;
 const FFX=[['mus','🥸'],['shades','😎'],['mask','🎭'],['clown','🤡'],['cat','🐱'],['crown','👑']];
 function drawFaceFx(m,X,Y,W,H){
   const now=performance.now();

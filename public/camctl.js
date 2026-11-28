@@ -104,21 +104,9 @@ function render(){
     const lb=document.createElement('label');lb.className='check';lb.innerHTML='<input type="checkbox"><span></span>';lb.querySelector('span').textContent=t('beautyAuto');const ci=lb.querySelector('input');ci.checked=ccBeautyOn();ci.onchange=()=>{try{localStorage.setItem('pmc_beauty',ci.checked?'1':'0');}catch(e){}target.run('beautyPref',ci.checked);};
     row.append(bb,lb);box.appendChild(row);}
   if(!any(k)){box.appendChild(el('p','hint',t('ccNone')));return;}
-  if(k.fm.length||k.fd){
-    box.appendChild(el('b','cc-h',t('ccFocus')));
-    const opts=[['auto',t('ccAuto')]];if(k.fm.includes('manual')||k.fm.includes('single-shot'))opts.push(['lock',t('ccLock')]);if(k.fd)opts.push(['man',t('ccManual')]);
-    const cur=s.manual?'man':s.lock?'lock':'auto';
-    const fd=k.fd?slider(k.fd,(k.fd.min+k.fd.max)/2,v=>target.run('dist',v),v=>v.toFixed(2)):null;if(fd){fd.style.display=cur==='man'?'flex':'none';}
-    box.appendChild(seg(opts,cur,v=>{if(fd)fd.style.display=v==='man'?'flex':'none';if(v==='auto'){s.lock=false;s.manual=false;target.run('auto');}else if(v==='lock'){s.lock=true;s.manual=false;target.run('lock',true);}else{s.manual=true;s.lock=false;}}));
-    if(fd){const l=el('div','cc-ends');l.append(el('span',null,t('ccNear')),el('span',null,t('ccFar')));fd.prepend(l);box.appendChild(fd);}
-    const row=el('div','cc-row');
-    const c1=el('button','btn',t('ccCenter'));c1.type='button';c1.onclick=()=>{s.lock=false;s.manual=false;target.run('at',{x:0.5,y:0.5});toast(t('ccFocused'));render();};row.appendChild(c1);
-    const az=document.createElement('label');az.className='check';az.innerHTML='<input type="checkbox"><span></span>';az.querySelector('span').textContent=t('ccAfZoom');const ai=az.querySelector('input');ai.checked=s.afZoom!==false;ai.onchange=()=>{s.afZoom=ai.checked;target.run('afz',ai.checked);};row.appendChild(az);
-    box.appendChild(row);
-    if(target.tapHint)box.appendChild(el('p','hint',t('ccTapHint')));
-  }
+  /* same as the app: auto focus, brightness and torch only */
+  if(k.fm.length||k.fd){const row=el('div','cc-row');const c1=el('button','btn',t('ccAuto')+' · '+t('ccFocus'));c1.type='button';c1.onclick=()=>{s.lock=false;s.manual=false;target.run('auto');target.run('at',{x:0.5,y:0.5});toast(t('ccFocused'));};row.appendChild(c1);box.appendChild(row);}
   if(k.ec){box.appendChild(el('b','cc-h',t('ccExp')));box.appendChild(slider(k.ec,s.ec||0,v=>{s.ec=v;target.run('ec',v);},v=>(v>0?'+':'')+v.toFixed(1)));}
-  if(k.wb){box.appendChild(el('b','cc-h',t('ccWb')));box.appendChild(seg([['auto',t('wb_auto')],['day',t('wb_day')],['cloud',t('wb_cloud')],['warm',t('wb_warm')],['white',t('wb_white')]],s.wb||'auto',v=>{s.wb=v;target.run('wb',v);}));}
   if(k.torch&&target.torch!==false){const tb=el('button','btn'+(s.torch?' on':''),t('ccTorch'));tb.type='button';tb.onclick=()=>{s.torch=!s.torch;tb.classList.toggle('on',s.torch);target.run('torch',s.torch);};box.appendChild(tb);}
   const rs=el('button','btn btn-ghost',t('ccReset'));rs.type='button';rs.onclick=()=>{Object.assign(s,{lock:false,manual:false,ec:0,wb:'auto'});target.run('reset');render();};box.appendChild(rs);
   box.appendChild(el('p','hint',t('ccHidden')));
