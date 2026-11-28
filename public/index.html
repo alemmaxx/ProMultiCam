@@ -551,8 +551,7 @@ body.land .cam-bot .g3 .btn,body.land .cam-tools .btn{min-height:40px;padding:6p
     <div class="countdown" id="countdown"></div>
     <div class="ov-top">
       <button class="icon-btn" aria-label="Back" onclick="leave()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
-      <div class="t" style="display:flex;flex-direction:column;min-width:0;flex:1"><span class="n" id="mName" style="font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Studio</span><span style="display:flex;align-items:center"><span id="camCount" style="font-size:11px;font-weight:700;color:var(--ok)"></span><span class="vu" id="vu" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span></span></div>
-      <button class="icon-btn" aria-label="Photo" onclick="snapPhoto()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+      <div class="t" style="display:flex;flex-direction:column;min-width:0;flex:1"><span class="n" id="mName" style="font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Studio</span><span style="display:flex;align-items:center"><span id="camCount" style="font-size:11px;font-weight:700;color:var(--ok);white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span><span class="vu" id="vu" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span></span></div>
       <button class="icon-btn" aria-label="Recordings" onclick="openSheet('filesSheet')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/></svg></button>
       <button class="icon-btn" aria-label="Studio" onclick="openStudio()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10h18v10H3z"/><path d="M3 10l2.5-5 15 2.5L19 10"/><path d="M8 5.6l2 3.9M13 6.4l2 3.6"/></svg></button>
       <button class="icon-btn" aria-label="Style" onclick="openSheet('styleSheet')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="8.5" cy="10" r="1.3"/><circle cx="12" cy="7.5" r="1.3"/><circle cx="15.5" cy="10" r="1.3"/><path d="M12 21a2.5 2.5 0 0 1 0-5h1.5a2.5 2.5 0 0 0 2.5-2.5"/></svg></button>
@@ -560,7 +559,7 @@ body.land .cam-bot .g3 .btn,body.land .cam-tools .btn{min-height:40px;padding:6p
     </div>
     <div class="ov-tags"><span id="lblAngle" style="color:var(--gold)"></span><span id="lblLook"></span><span id="lblScene" style="background:var(--gold);color:var(--on-gold)"></span><span id="lblPerf" style="display:none;cursor:pointer;pointer-events:auto" onclick="SPD.show=!SPD.show;try{localStorage.setItem('pmc_spd',SPD.show?'1':'0');}catch(e){}spdShow();"></span><span id="lblAI" style="display:none;cursor:pointer;pointer-events:auto" onclick="openSheet('styleSheet')"></span></div>
     <div class="recbadge" id="recBadge"><span id="recLbl">● REC</span> <span id="recTime">00:00</span></div>
-    <div class="zoomv"><span id="zoomVal">1.0×</span><input type="range" id="zoom" min="1" max="4" step="0.1" value="1" aria-label="Zoom"><button class="cc-mini" id="ccDirBtn" type="button" onclick="ccDirOpen()" aria-label="Camera controls"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><circle cx="12" cy="12" r="3"/></svg></button><button class="cc-mini" id="dirFlipBtn" type="button" onclick="dirFlip()" aria-label="Flip camera" style="display:none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9a8 8 0 0 1 14-3l2 2M20 15a8 8 0 0 1-14 3l-2-2"/><path d="M20 4v4h-4M4 20v-4h4"/></svg></button></div>
+    <div class="zoomv"><span id="zoomVal">1.0×</span><input type="range" id="zoom" min="1" max="4" step="0.1" value="1" aria-label="Zoom"><button class="cc-mini" id="ccDirBtn" type="button" onclick="ccDirOpen()" aria-label="Camera controls"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><circle cx="12" cy="12" r="3"/></svg></button><button class="cc-mini" type="button" onclick="snapPhoto()" aria-label="Photo" style="margin-top:8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button><button class="cc-mini" id="dirFlipBtn" type="button" onclick="dirFlip()" aria-label="Flip camera" style="display:none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9a8 8 0 0 1 14-3l2 2M20 15a8 8 0 0 1-14 3l-2-2"/><path d="M20 4v4h-4M4 20v-4h4"/></svg></button></div>
     <div class="ov-bot">
       <span id="tileHint"></span>
       <div class="strip" id="tiles"></div>
@@ -621,6 +620,8 @@ body.land .cam-bot .g3 .btn,body.land .cam-tools .btn{min-height:40px;padding:6p
 <div class="sheet-wrap" id="setSheet" onclick="if(event.target===this)closeSheet(this.id)">
   <div class="sheet">
     <div class="row-between"><h3 data-i18n="settings"></h3><button class="icon-btn" aria-label="Tutup" onclick="closeSheet('setSheet')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div id="setApk" style="display:flex;flex-direction:column;gap:8px"></div>
+    <div id="setOld" style="display:none">
     <label class="lbl"><span data-i18n="format"></span><select class="input" id="aspectSel"><option value="p" data-i18n="fmtP"></option><option value="l" data-i18n="fmtL"></option></select></label>
     <label class="lbl adv"><span data-i18n="quality"></span><select class="input" id="qualSel"><option value="720" data-i18n="q720"></option><option value="1080" data-i18n="q1080"></option></select></label>
     <label class="lbl adv" style="display:none"><span data-i18n="audio"></span><select class="input" id="audioSel"><option value="none">-</option></select></label>
@@ -629,33 +630,6 @@ body.land .cam-bot .g3 .btn,body.land .cam-tools .btn{min-height:40px;padding:6p
       <div class="lockbar"><span>🔒 <span data-i18n="proOnly"></span></span><button class="btn btn-sm btn-gold" onclick="openPro()" data-i18n="upgrade"></button></div>
       <span class="sec" data-i18n="autoSw"></span>
       <select class="input" id="autoSel"><option value="0" data-i18n="autoOff"></option><option value="5"></option><option value="10"></option><option value="15"></option><option value="30"></option><option value="b4" data-i18n="beat4"></option><option value="b8" data-i18n="beat8"></option></select>
-    </div>
-    <div class="subsec pro-only">
-      <div class="lockbar"><span>🔒 <span data-i18n="proOnly"></span></span><button class="btn btn-sm btn-gold" onclick="openPro()" data-i18n="upgrade"></button></div>
-      <span class="sec adv" data-i18n="ovT"></span>
-      <div class="ovgrid adv" id="ovGrid"></div><input type="hidden" id="ovStyle" value="card">
-      <span class="hint adv" data-i18n="ovColT"></span>
-      <div class="swatches adv" id="ovColors"></div><input type="hidden" id="ovColor" value="gold">
-      <label class="lbl adv"><span data-i18n="ovFontT"></span><select class="input" id="ovFont"></select></label>
-      <label class="lbl adv" id="shopRow"><span data-i18n="shopL"></span><input class="input" id="shopTxt" maxlength="30" data-i18n-ph="shopPh"></label>
-      <label class="lbl adv" id="descRow"><span data-i18n="descL"></span><input class="input" id="descTxt" maxlength="40" data-i18n-ph="descPh"></label>
-      <label class="lbl adv" id="menuRow"><span data-i18n="menuL"></span><textarea class="input" id="menuTxt" rows="4" maxlength="200" data-i18n-ph="menuPh" style="resize:vertical;min-height:90px;padding:10px 12px;line-height:1.4"></textarea></label>
-      <span class="hint adv" id="spkHint" data-i18n="spkHint"></span>
-      <div class="adv" id="ftRow" style="display:none;flex-direction:column;gap:6px"><span class="hint" data-i18n="ftHint"></span><div id="ftLines" style="display:flex;flex-direction:column;gap:6px"></div>
-        <label class="check"><input type="checkbox" id="ftBoxOn" onchange="ftFromUI()"><span data-i18n="ftBox"></span></label>
-        <textarea class="input" id="ftBoxTxt" rows="3" maxlength="300" data-i18n-ph="ftBoxPh" oninput="ftFromUI()" style="resize:vertical;min-height:70px;padding:10px 12px;line-height:1.4"></textarea>
-        <label class="lbl"><span data-i18n="ftSize"></span><select class="input" id="ftBoxZ" onchange="ftFromUI()"><option value="0.8">S</option><option value="1" selected>M</option><option value="1.3">L</option></select></label>
-        <input type="hidden" id="ftData"></div>
-      <span class="sec" data-i18n="brand" style="margin-top:6px"></span>
-      <div style="display:flex;gap:10px;align-items:center">
-        <div class="logo-prev" id="logoPrev"></div>
-        <label class="btn btn-sm btn-soft" style="cursor:pointer"><span data-i18n="logoAdd"></span><input type="file" id="logoFile" accept="image/*" style="display:none"></label>
-        <button class="btn btn-sm btn-danger" id="logoDel" data-i18n="logoRemove"></button>
-      </div>
-      <label class="check adv"><input type="checkbox" id="optLogoBg" checked><span data-i18n="logoBgOpt"></span></label>
-      <label class="lbl adv"><span data-i18n="logoPos"></span><select class="input" id="logoPos"><option value="tr" data-i18n="posTR"></option><option value="tl" data-i18n="posTL"></option><option value="br" data-i18n="posBR"></option><option value="bl" data-i18n="posBL"></option></select></label>
-      <label class="lbl"><span data-i18n="price"></span><input class="input" id="priceTxt" maxlength="40" data-i18n-ph="pricePh"></label>
-      <label class="lbl"><span data-i18n="phone"></span><input class="input" id="phoneTxt" maxlength="40" data-i18n-ph="phonePh"></label>
     </div>
     <div class="subsec" style="display:none">
       <span class="sec" data-i18n="music"></span>
@@ -673,10 +647,44 @@ body.land .cam-bot .g3 .btn,body.land .cam-tools .btn{min-height:40px;padding:6p
     <label class="check"><input type="checkbox" id="optCount" checked><span data-i18n="countdownOpt"></span></label>
     <div class="pro-only adv" style="display:flex;flex-direction:column;gap:6px"><div class="lockbar"><span>🔒 <span data-i18n="proOnly"></span></span><button class="btn btn-sm btn-gold" onclick="openPro()" data-i18n="upgrade"></button></div><label class="check" style="display:none"><input type="checkbox" id="optHD"><span data-i18n="hdOpt"></span></label><label class="lbl"><span data-i18n="rfT"></span><select class="input" id="recFadeSel"><option value="none" data-i18n="rf_none"></option><option value="in" data-i18n="rf_in"></option><option value="out" data-i18n="rf_out"></option><option value="both" data-i18n="rf_both"></option></select></label></div>
     <button class="btn btn-soft" id="advBtn" type="button" onclick="toggleAdv()" style="align-self:flex-start"></button>
+    </div>
     <div style="position:sticky;bottom:0;background:var(--card);padding:10px 0 2px;margin-top:4px;border-top:1px solid var(--line)"><button class="btn btn-gold" style="width:100%" onclick="saveSettings()" data-i18n="saveSet"></button></div>
   </div>
 </div>
 
+<div class="sheet-wrap" id="brandSheet" onclick="if(event.target===this)closeBrand()">
+  <div class="sheet">
+    <div class="row-between"><h3 id="brandTitle"></h3><button class="icon-btn" aria-label="Close" onclick="closeBrand()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="subsec pro-only">
+      <div class="lockbar"><span>🔒 <span data-i18n="proOnly"></span></span><button class="btn btn-sm btn-gold" onclick="openPro()" data-i18n="upgrade"></button></div>
+      <span class="sec" data-i18n="ovT"></span>
+      <div class="ovgrid" id="ovGrid"></div><input type="hidden" id="ovStyle" value="card">
+      <span class="hint" data-i18n="ovColT"></span>
+      <div class="swatches" id="ovColors"></div><input type="hidden" id="ovColor" value="gold">
+      <label class="lbl"><span data-i18n="ovFontT"></span><select class="input" id="ovFont"></select></label>
+      <label class="lbl" id="shopRow"><span data-i18n="shopL"></span><input class="input" id="shopTxt" maxlength="30" data-i18n-ph="shopPh"></label>
+      <label class="lbl" id="descRow"><span data-i18n="descL"></span><input class="input" id="descTxt" maxlength="40" data-i18n-ph="descPh"></label>
+      <label class="lbl" id="menuRow"><span data-i18n="menuL"></span><textarea class="input" id="menuTxt" rows="4" maxlength="200" data-i18n-ph="menuPh" style="resize:vertical;min-height:90px;padding:10px 12px;line-height:1.4"></textarea></label>
+      <span class="hint" id="spkHint" data-i18n="spkHint"></span>
+      <div class="" id="ftRow" style="display:none;flex-direction:column;gap:6px"><span class="hint" data-i18n="ftHint"></span><div id="ftLines" style="display:flex;flex-direction:column;gap:6px"></div>
+        <label class="check"><input type="checkbox" id="ftBoxOn" onchange="ftFromUI()"><span data-i18n="ftBox"></span></label>
+        <textarea class="input" id="ftBoxTxt" rows="3" maxlength="300" data-i18n-ph="ftBoxPh" oninput="ftFromUI()" style="resize:vertical;min-height:70px;padding:10px 12px;line-height:1.4"></textarea>
+        <label class="lbl"><span data-i18n="ftSize"></span><select class="input" id="ftBoxZ" onchange="ftFromUI()"><option value="0.8">S</option><option value="1" selected>M</option><option value="1.3">L</option></select></label>
+        <input type="hidden" id="ftData"></div>
+      <span class="sec" data-i18n="brand" style="margin-top:6px"></span>
+      <div style="display:flex;gap:10px;align-items:center">
+        <div class="logo-prev" id="logoPrev"></div>
+        <label class="btn btn-sm btn-soft" style="cursor:pointer"><span data-i18n="logoAdd"></span><input type="file" id="logoFile" accept="image/*" style="display:none"></label>
+        <button class="btn btn-sm btn-danger" id="logoDel" data-i18n="logoRemove"></button>
+      </div>
+      <label class="check"><input type="checkbox" id="optLogoBg" checked><span data-i18n="logoBgOpt"></span></label>
+      <label class="lbl"><span data-i18n="logoPos"></span><select class="input" id="logoPos"><option value="tr" data-i18n="posTR"></option><option value="tl" data-i18n="posTL"></option><option value="br" data-i18n="posBR"></option><option value="bl" data-i18n="posBL"></option></select></label>
+      <label class="lbl"><span data-i18n="price"></span><input class="input" id="priceTxt" maxlength="40" data-i18n-ph="pricePh"></label>
+      <label class="lbl"><span data-i18n="phone"></span><input class="input" id="phoneTxt" maxlength="40" data-i18n-ph="phonePh"></label>
+    </div>
+    <div style="position:sticky;bottom:0;background:var(--card);padding:10px 0 2px;margin-top:4px;border-top:1px solid var(--line)"><button class="btn btn-gold" style="width:100%" onclick="closeBrand()" data-i18n="saveSet"></button></div>
+  </div>
+</div>
 <!-- master: studio (Pro) sheet -->
 <div class="sheet-wrap" id="studioSheet" onclick="if(event.target===this)closeSheet(this.id)">
   <div class="sheet">
@@ -1042,7 +1050,7 @@ function rotateHint(){
   if(wantL===isL)rotHintShown='';
 }
 window.addEventListener('resize',()=>{clearTimeout(window._rhT);window._rhT=setTimeout(rotateHint,600);});
-function openSheet(id){$(id).classList.add('show');if(id==='styleSheet'){renderLiveBg();renderFaceFx();}if(id==='setSheet')advPaint();if(id==='connSheet'){renderConnList();renderQR();}if(id==='filesSheet')listSaved('files');}
+function openSheet(id){$(id).classList.add('show');if(id==='styleSheet'){renderLiveBg();renderFaceFx();}if(id==='setSheet'){advPaint();renderSetApk();}if(id==='connSheet'){renderConnList();renderQR();}if(id==='filesSheet')listSaved('files');}
 function advPaint(){const on=lsGet('pmc_adv','')==='1';$('setSheet').classList.toggle('adv-on',on);$('advBtn').textContent=on?t('advHide'):t('advShow');}
 function toggleAdv(){lsSet('pmc_adv',lsGet('pmc_adv','')==='1'?'0':'1');advPaint();}
 function closeSheet(id){$(id).classList.remove('show');}
@@ -1641,8 +1649,8 @@ function onDirTurn(need){
   setLand();setTimeout(()=>{document.querySelectorAll('.tile video').forEach(sizeTileVid);rotateHint();},350);
 }
 /* ---------- live switch transitions (only drawn for ~0.3–0.5 s after a switch) ---------- */
-const TRANS={cut:{ms:1},fade:{ms:380},black:{ms:480},white:{ms:420},slide:{ms:360},slideup:{ms:360},zoom:{ms:380},whip:{ms:300},wipe:{ms:420},circle:{ms:460},doors:{ms:460},leak:{ms:520},bands:{ms:480},reveal:{ms:460},tilt:{ms:420}};
-const TRANS_AUTO=['fade','black','white','slide','slideup','zoom','whip','wipe','circle','doors','leak','bands','reveal','tilt'];let transPick='fade';
+const TRANS={cut:{ms:1},fade:{ms:380},black:{ms:480},white:{ms:420},slide:{ms:360},slideup:{ms:360},zoom:{ms:380},whip:{ms:300},wipe:{ms:420},circle:{ms:460},doors:{ms:460},flash:{ms:380},leak:{ms:520},bands:{ms:480},reveal:{ms:460},tilt:{ms:420}};
+const TRANS_AUTO=['fade','black','white','flash','slide','slideup','zoom','whip','wipe','circle','doors','leak','bands','reveal','tilt'];let transPick='fade';
 function transNext(){let k;do{k=TRANS_AUTO[Math.floor(Math.random()*TRANS_AUTO.length)];}while(k===transPick&&TRANS_AUTO.length>1);transPick=k;return k;}
 function transKind(){const v=$('transSel').value;if(v==='auto')return transPick;return TRANS[v]&&v!=='cut'?v:'fade';}
 function drawTrans(k,p,A,B,X,Y,W,H,c){c=c||ctx;
@@ -1661,6 +1669,7 @@ function drawTrans(k,p,A,B,X,Y,W,H,c){c=c||ctx;
   else if(k==='circle'){A(X,Y,W,H);const r=Math.hypot(W,H)/2*e;c.save();c.beginPath();c.arc(X+W/2,Y+H/2,Math.max(1,r),0,Math.PI*2);c.clip();B(X,Y,W,H);c.restore();
     c.filter='none';c.strokeStyle=ovCol().c;c.lineWidth=Math.max(2,Math.min(W,H)*0.008);c.beginPath();c.arc(X+W/2,Y+H/2,Math.max(1,r),0,Math.PI*2);c.stroke();c.filter=F;}
   else if(k==='doors'){B(X,Y,W,H);const d=W/2*e;c.save();c.beginPath();c.rect(X,Y,W/2-d,H);c.clip();A(X-d,Y,W,H);c.restore();c.save();c.beginPath();c.rect(X+W/2+d,Y,W/2-d,H);c.clip();A(X+d,Y,W,H);c.restore();}
+  else if(k==='flash'){if(p<0.15){A(X,Y,W,H);veil('#fff',p/0.15);}else{B(X,Y,W,H);veil('#fff',(1-p)/0.85);}}
   else if(k==='leak'){A(X,Y,W,H);c.globalAlpha=e;B(X,Y,W,H);c.globalAlpha=1;veil('#ff9e40',(1-Math.abs(2*p-1))*0.7);}
   else if(k==='bands'){B(X,Y,W,H);for(let i=0;i<3;i++){const q=Math.max(0,Math.min(1,e*1.6-i*0.3)),off=(i%2?1:-1)*q*W;c.save();c.beginPath();c.rect(X,Y+i*H/3,W,H/3+1);c.clip();A(X+off,Y,W,H);c.restore();}}
   else if(k==='reveal'){B(X,Y,W,H);const h=(1-e)*H/2;c.save();c.beginPath();c.rect(X,Y,W,h);c.rect(X,Y+H-h,W,h);c.clip();A(X,Y,W,H);c.restore();}
@@ -2447,6 +2456,45 @@ function addMark(){
   try{navigator.vibrate&&navigator.vibrate(40);}catch(e){}
   toast(t('marked',{tm:fmt(sec)}));
 }
+/* Recording settings laid out like the app: format, quality, file size, title, brand styles, then the switches */
+const LL=(en,ms)=>LANG==='ms'?ms:en;
+const BRAND_KEYS=['ovStyle','ovColor','ovFont','shopTxt','descTxt','menuTxt','ftData','priceTxt','phoneTxt','logoPos'];
+function brandSlot(){return +(lsGet('pmc_bslot','1'))||1;}
+function brandSave(n){const o={};BRAND_KEYS.forEach(k=>{const e=$(k);if(e)o[k]=e.value;});const lb=$('optLogoBg');if(lb)o.optLogoBg=lb.checked;lsSet('pmc_bslot_'+n,JSON.stringify(o));}
+function brandSwitch(n){const cur=brandSlot();if(n===cur)return;brandSave(cur);let o=null;try{o=JSON.parse(lsGet('pmc_bslot_'+n,'')||'null');}catch(e){}
+  if(o){BRAND_KEYS.forEach(k=>{const e=$(k);if(e&&k in o)e.value=o[k];});if('optLogoBg' in o&&$('optLogoBg'))$('optLogoBg').checked=!!o.optLogoBg;}
+  lsSet('pmc_bslot',String(n));try{renderOvUI();loadOvFont();ftUI();}catch(e){}saveSettings(true);}
+function openBrand(){$('brandTitle').textContent=LL('Edit style ','Ubah Gaya ')+brandSlot();try{renderOvUI();ftUI();}catch(e){}openSheet('brandSheet');}
+function closeBrand(){brandSave(brandSlot());saveSettings(true);closeSheet('brandSheet');}
+function renderSetApk(){const box=$('setApk');if(!box)return;const keepDemo=$('transDemo')&&$('transDemo').parentElement;box.innerHTML='';const pro=isPro();
+  const lab=tx=>{const b=document.createElement('span');b.className='sec';b.style.marginTop='6px';b.textContent=tx;box.appendChild(b);return b;};
+  const pills=(opts,cur,set,small)=>{const r=document.createElement('div');r.style.cssText='display:flex;flex-wrap:wrap;gap:6px';opts.forEach(([v,l])=>{const b=document.createElement('button');b.type='button';b.className='btn btn-sm'+(String(v)===String(cur())?' btn-gold':'');b.style.cssText='flex:'+(small?'0 0 auto':'1 1 0')+';min-width:0';b.textContent=l;
+      b.onclick=()=>{set(v);[...r.children].forEach((q,j)=>q.className='btn btn-sm'+(String(opts[j][0])===String(cur())?' btn-gold':''));};r.appendChild(b);});box.appendChild(r);return r;};
+  const fire=(id,ev)=>{const e=$(id);if(e)e.dispatchEvent(new Event(ev||'change'));};
+  lab(LL('Video format','Format video'));
+  const fp=pills([['p',LL('Vertical 9:16 · Short video & Story','Menegak 9:16 · Video Pendek & Story')]],()=>$('aspectSel').value,v=>{if(recActive())return;$('aspectSel').value=v;fire('aspectSel');});
+  const fl=pills([['l',LL('Horizontal 16:9 · Widescreen','Melintang 16:9 · Skrin lebar')]],()=>$('aspectSel').value,v=>{if(recActive())return;$('aspectSel').value=v;fire('aspectSel');});
+  const repaintF=()=>{[fp,fl].forEach((r,i)=>r.firstChild.className='btn btn-sm'+($('aspectSel').value===(i?'l':'p')?' btn-gold':''));};fp.firstChild.addEventListener('click',repaintF);fl.firstChild.addEventListener('click',repaintF);
+  lab(LL('Quality','Kualiti'));pills([['720','720p'],['1080','1080p']],()=>$('qualSel').value,v=>{if(recActive())return;if(v==='1080'&&!pro){openPro();return;}$('qualSel').value=v;fire('qualSel');fsHint();});
+  lab(LL('File size','Saiz fail'));const fh=document.createElement('span');fh.className='hint';
+  pills([['0',LL('Small','Kecil')],['1',LL('Normal','Sederhana')],['2',LL('High','Tinggi')]],()=>$('recSize').value,v=>{if(recActive())return;$('recSize').value=v;lsSet('pmc_rsize',v);fsHint();});box.appendChild(fh);
+  function fsHint(){const hd=$('qualSel').value==='1080',mb=Math.round((hd?[5,8,14]:[3,5,8])[+$('recSize').value||1]*600/8+10);fh.textContent=LL('10 minutes ≈ '+mb+' MB','10 minit ≈ '+mb+' MB');}fsHint();
+  lab(LL('Title (optional)','Tajuk (pilihan)'));const ti=document.createElement('input');ti.className='input';ti.maxLength=40;ti.placeholder=LL('e.g. Nasi Lemak Sambal Sotong','cth: Nasi Lemak Sambal Sotong');ti.value=$('titleTxt').value;ti.oninput=()=>{$('titleTxt').value=ti.value;fire('titleTxt','input');};box.appendChild(ti);
+  const hr=()=>{const d=document.createElement('div');d.style.cssText='border-top:1px solid var(--line);margin:8px 0 2px';box.appendChild(d);};hr();
+  lab(LL('Brand styles','Gaya Jenama'));const eb=document.createElement('button');eb.type='button';eb.className='btn btn-gold';
+  const paintEb=()=>eb.textContent='✎ '+LL('Edit style ','Ubah Gaya ')+brandSlot();
+  pills([1,2,3,4,5,6].map(n=>[n,LL('Style ','Gaya ')+n]),()=>brandSlot(),n=>{if(!pro&&n!==1){openPro();return;}brandSwitch(n);paintEb();},true);eb.onclick=()=>{if(!pro){openPro();return;}openBrand();};paintEb();box.appendChild(eb);hr();
+  const chk=(label,id,onch)=>{const l=document.createElement('label');l.className='check';l.innerHTML='<input type="checkbox"><span></span>';l.querySelector('span').textContent=label;const i=l.querySelector('input');const src=$(id);i.checked=src?src.checked:lsGet(id,'1')==='1';
+    i.onchange=()=>{if(src){src.checked=i.checked;fire(id);}else lsSet(id,i.checked?'1':'0');onch&&onch(i.checked);};box.appendChild(l);};
+  chk(LL('Use this phone\'s camera','Guna kamera telefon ini'),'optSelf',()=>toast(LL('Applies next time you open the Director','Berkuat kuasa bila buka Pengarah semula')));
+  chk(LL('3s countdown','Kiraan 3 saat'),'optCount');
+  lab(LL('Auto-switch angles','Tukar sudut automatik'));pills([['0',LL('Off','Tutup')],['5','5s'],['10','10s'],['15','15s']],()=>['0','5','10','15'].includes($('autoSel').value)?$('autoSel').value:'0',v=>{if(v!=='0'&&!pro){openPro();return;}$('autoSel').value=v;fire('autoSel');});
+  lab(LL('Switch effect','Kesan tukar'));const trIds=['auto','cut','fade','black','white','flash','slide','slideup','zoom','whip','wipe','circle','doors','leak','bands','reveal','tilt'].filter(k=>k==='auto'||k==='cut'||TRANS[k]);
+  pills(trIds.map(k=>[k,k==='auto'?'🎲 Auto':t('tr_'+k)]),()=>$('transSel').value||'fade',v=>{if(v!=='cut'&&!pro){openPro();return;}$('transSel').value=v;fire('transSel');try{transDemo();}catch(e){}},true);
+  if(keepDemo)box.appendChild(keepDemo);
+  lab(LL('Recording fade','Pudar rakaman'));pills([['none',LL('None','Tiada')],['in',LL('Start','Awal')],['out',LL('End','Akhir')],['both',LL('Both','Kedua')]],()=>$('recFadeSel').value||'none',v=>{if(v!=='none'&&!pro){openPro();return;}$('recFadeSel').value=v;});
+  chk(LL('Noise filter','Penapis bunyi'),'optNoise');
+}
 /* recording fade (like the app): from black at the start, to black at the end */
 let rfOutAt=0;
 function recFadeDraw(){if(!recActive()||!isPro())return;const v=$('recFadeSel')?$('recFadeSel').value:'none',now=Date.now();let a=0;
@@ -2513,9 +2561,7 @@ async function shareJoin(){
   try{if(navigator.share){await navigator.share({title:'ProMultiCam',text});return;}}catch(e){return;}
   try{await navigator.clipboard.writeText(text);toast(t('copied'));}catch(e){prompt('',url);}
 }
-function addTileBtn(box){const a=document.createElement('button');a.className='tile-add';a.textContent='+';a.setAttribute('aria-label',t('addCam'));a.onclick=()=>openSheet('connSheet');box.appendChild(a);
-  /* a computer screen as an extra angle */
-  const b=document.createElement('button');b.className='tile-add';b.textContent='🖥️';b.title=t('scrAdd');b.setAttribute('aria-label',t('scrAdd'));b.onclick=()=>addScreen();box.appendChild(b);}
+function addTileBtn(box){const a=document.createElement('button');a.className='tile-add';a.textContent='+';a.setAttribute('aria-label',t('addCam'));a.onclick=()=>openSheet('connSheet');box.appendChild(a);}
 function lsGet(k,d){try{const v=localStorage.getItem(k);return v==null?d:v;}catch(e){return d;}}
 function lsSet(k,v){try{localStorage.setItem(k,v);}catch(e){}}
 function setLogo(dataUrl){
