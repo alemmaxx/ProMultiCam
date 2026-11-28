@@ -623,7 +623,7 @@ body.land .cam-bot .g3 .btn,body.land .cam-tools .btn{min-height:40px;padding:6p
     <div class="row-between"><h3 data-i18n="settings"></h3><button class="icon-btn" aria-label="Tutup" onclick="closeSheet('setSheet')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <label class="lbl"><span data-i18n="format"></span><select class="input" id="aspectSel"><option value="p" data-i18n="fmtP"></option><option value="l" data-i18n="fmtL"></option></select></label>
     <label class="lbl adv"><span data-i18n="quality"></span><select class="input" id="qualSel"><option value="720" data-i18n="q720"></option><option value="1080" data-i18n="q1080"></option></select></label>
-    <label class="lbl adv"><span data-i18n="audio"></span><select class="input" id="audioSel"><option value="none">-</option></select></label>
+    <label class="lbl adv" style="display:none"><span data-i18n="audio"></span><select class="input" id="audioSel"><option value="none">-</option></select></label>
     <label class="lbl"><span data-i18n="title"></span><input class="input" id="titleTxt" maxlength="40" data-i18n-ph="titlePh"></label>
     <div class="subsec pro-only adv">
       <div class="lockbar"><span>🔒 <span data-i18n="proOnly"></span></span><button class="btn btn-sm btn-gold" onclick="openPro()" data-i18n="upgrade"></button></div>
@@ -657,8 +657,7 @@ body.land .cam-bot .g3 .btn,body.land .cam-tools .btn{min-height:40px;padding:6p
       <label class="lbl"><span data-i18n="price"></span><input class="input" id="priceTxt" maxlength="40" data-i18n-ph="pricePh"></label>
       <label class="lbl"><span data-i18n="phone"></span><input class="input" id="phoneTxt" maxlength="40" data-i18n-ph="phonePh"></label>
     </div>
-    <div class="subsec pro-only">
-      <div class="lockbar"><span>🔒 <span data-i18n="proOnly"></span></span><button class="btn btn-sm btn-gold" onclick="openPro()" data-i18n="upgrade"></button></div>
+    <div class="subsec" style="display:none">
       <span class="sec" data-i18n="music"></span>
       <select class="input" id="musicSel"><option value="none" data-i18n="mNone"></option><option value="lofi" data-i18n="m_lofi"></option><option value="ceria" data-i18n="m_ceria"></option><option value="korporat" data-i18n="m_korporat"></option><option value="santai" data-i18n="m_santai"></option><option value="hiphop" data-i18n="m_hiphop"></option><option value="edm" data-i18n="m_edm"></option><option value="sinematik" data-i18n="m_sinematik"></option><option value="jazz" data-i18n="m_jazz"></option><option value="raya" data-i18n="m_raya"></option><option value="kanak" data-i18n="m_kanak"></option><option value="romantik" data-i18n="m_romantik"></option><option value="suspen" data-i18n="m_suspen"></option><option value="custom" data-i18n="mCustom"></option></select>
       <label class="btn btn-sm btn-soft adv" id="musicFileBtn" style="display:none;cursor:pointer;align-self:flex-start"><span data-i18n="mFile"></span><input type="file" id="musicFile" accept="audio/*" style="display:none"></label>
@@ -667,12 +666,12 @@ body.land .cam-bot .g3 .btn,body.land .cam-tools .btn{min-height:40px;padding:6p
     </div>
     <div class="subsec" style="border-top:1px solid var(--line);padding-top:12px"></div>
     <label class="check"><input type="checkbox" id="optSelf" checked><span data-i18n="selfCamOpt"></span></label>
-    <label class="lbl"><span data-i18n="qT"></span><select class="input" id="recSize" onchange="lsSet('pmc_rsize',this.value)"><option value="0" data-i18n="q_small"></option><option value="1" data-i18n="q_normal"></option><option value="2" data-i18n="q_high"></option></select></label><label class="check"><input type="checkbox" id="optDirect"><span data-i18n="directOpt"></span></label><span class="hint" data-i18n="directHint"></span>
+    <label class="lbl"><span data-i18n="qT"></span><select class="input" id="recSize" onchange="lsSet('pmc_rsize',this.value)"><option value="0" data-i18n="q_small"></option><option value="1" data-i18n="q_normal"></option><option value="2" data-i18n="q_high"></option></select></label><label class="check" style="display:none"><input type="checkbox" id="optDirect"><span data-i18n="directOpt"></span></label>
     <div class="pro-only adv" hidden style="display:none!important;flex-direction:column;gap:6px"><div class="lockbar"><span>🔒 <span data-i18n="proOnly"></span></span><button class="btn btn-sm btn-gold" onclick="openPro()" data-i18n="upgrade"></button></div><label class="check" style="display:none"><input type="checkbox" id="optClean"><span data-i18n="cleanOpt"></span></label></div>
     <div class="pro-only adv" style="display:flex;flex-direction:column;gap:6px"><div class="lockbar"><span>🔒 <span data-i18n="proOnly"></span></span><button class="btn btn-sm btn-gold" onclick="openPro()" data-i18n="upgrade"></button></div><label class="check"><input type="checkbox" id="optFade" checked><span data-i18n="fadeOpt"></span></label><label class="lbl" id="transRow"><span data-i18n="transT"></span><select class="input" id="transSel"></select></label><div class="trans-demo"><canvas id="transDemo" width="240" height="135"></canvas><button class="btn btn-sm" type="button" onclick="transDemo()" data-i18n="transTry"></button></div></div>
     <label class="check adv"><input type="checkbox" id="optNoise"><span data-i18n="noiseOpt"></span></label>
     <label class="check"><input type="checkbox" id="optCount" checked><span data-i18n="countdownOpt"></span></label>
-    <div class="pro-only adv" style="display:flex;flex-direction:column;gap:6px"><div class="lockbar"><span>🔒 <span data-i18n="proOnly"></span></span><button class="btn btn-sm btn-gold" onclick="openPro()" data-i18n="upgrade"></button></div><label class="check"><input type="checkbox" id="optHD"><span data-i18n="hdOpt"></span></label></div>
+    <div class="pro-only adv" style="display:flex;flex-direction:column;gap:6px"><div class="lockbar"><span>🔒 <span data-i18n="proOnly"></span></span><button class="btn btn-sm btn-gold" onclick="openPro()" data-i18n="upgrade"></button></div><label class="check" style="display:none"><input type="checkbox" id="optHD"><span data-i18n="hdOpt"></span></label><label class="lbl"><span data-i18n="rfT"></span><select class="input" id="recFadeSel"><option value="none" data-i18n="rf_none"></option><option value="in" data-i18n="rf_in"></option><option value="out" data-i18n="rf_out"></option><option value="both" data-i18n="rf_both"></option></select></label></div>
     <button class="btn btn-soft" id="advBtn" type="button" onclick="toggleAdv()" style="align-self:flex-start"></button>
     <div style="position:sticky;bottom:0;background:var(--card);padding:10px 0 2px;margin-top:4px;border-top:1px solid var(--line)"><button class="btn btn-gold" style="width:100%" onclick="saveSettings()" data-i18n="saveSet"></button></div>
   </div>
@@ -1832,7 +1831,7 @@ function draw(fromCam){
   /* preview: colour look done by the screen (cheap). Recording: baked into the video. */
   const fx=(live&&!cleanRec)?'none':lookF();if(stageFx!==fx){stageFx=fx;stage.style.filter=fx;}
   /* preview: colour look done by the screen (cheap). Recording: baked into the video. */
-  drawFrame(live);
+  drawFrame(live);recFadeDraw();
   const dt=performance.now()-n;
   if(live){const S=SPD;S.n++;S.ms+=dt;if(S.last)S.gap=Math.max(S.gap,n-S.last);S.last=n;
     if(n-S.t0>=1000){S.fps=Math.round(S.n*1000/(n-S.t0));S.avg=S.ms/S.n;S.mg=S.gap;S.cam=Math.round((S.cf||0)*1000/(n-S.t0));S.cf=0;spdShow();fxTrial(S.fps,S.avg);
@@ -2185,7 +2184,7 @@ function tplApplyCfg(c){
   if(mode!=='full'&&!secId){const o=sources.find(x=>x.id!==mainId&&x.stream);if(o)secId=o.id;}
   $('autoSel').value=c.auto;lastSwitch=Date.now();$('optFade').checked=c.fade;transSync(c.trans);$('optNoise').checked=c.noise;try{applyAudio();}catch(e){}
   $('optIntro').checked=c.intro;$('optOutro').checked=c.outro;$('optStory').checked=c.story;$('storyBox').style.display=c.story?'flex':'none';
-  if(c.music)$('musicSel').value=c.music;
+
   renderScenes();renderTiles();sendLive();
 }
 /* turn the active template off: everything goes back to how it was before the template */
@@ -2448,7 +2447,14 @@ function addMark(){
   try{navigator.vibrate&&navigator.vibrate(40);}catch(e){}
   toast(t('marked',{tm:fmt(sec)}));
 }
+/* recording fade (like the app): from black at the start, to black at the end */
+let rfOutAt=0;
+function recFadeDraw(){if(!recActive()||!isPro())return;const v=$('recFadeSel')?$('recFadeSel').value:'none',now=Date.now();let a=0;
+  if((v==='in'||v==='both')&&recStart&&now-recStart<900)a=1-(now-recStart)/900;if(rfOutAt)a=Math.max(a,Math.min(1,(now-rfOutAt)/900));
+  if(a>0.003){ctx.save();ctx.filter='none';ctx.globalAlpha=Math.min(1,a);ctx.fillStyle='#000';ctx.fillRect(0,0,stage.width,stage.height);ctx.restore();}}
 function stopRec(){
+  {const v=$('recFadeSel')?$('recFadeSel').value:'none';if(isPro()&&(v==='out'||v==='both')&&!rfOutAt&&recorder&&recorder.state==='recording'){rfOutAt=Date.now();setTimeout(stopRec,950);return;}}
+  rfOutAt=0;
   /* ending straight from pause: the outro (if on) still plays, so resume for it first */
   if(recorder&&recorder.state==='paused'&&isPro()&&$('optOutro').checked&&!outroAt&&!recToDraft&&!directRec)togglePause();
   localHdStop();
@@ -2585,7 +2591,7 @@ function trimLogo(c,g,im){
   return o.toDataURL('image/png');
 }
 /* settings: save & restore */
-const SET_IDS={optClean:'c',ovStyle:'v',ovColor:'v',ovFont:'v',shopTxt:'v',descTxt:'v',menuTxt:'v',ftData:'v',optStory:'c',optIntro:'c',optOutro:'c',introSub:'v',outroTxt:'v',tpSpeed:'v',tpSize:'v',aspectSel:'v',qualSel:'v',autoSel:'v',musicSel:'v',musicVol:'v',logoPos:'v',optFade:'c',optNoise:'c',optDirect:'c',optCount:'c',optHD:'c',optLogoBg:'c'};
+const SET_IDS={optClean:'c',ovStyle:'v',ovColor:'v',ovFont:'v',shopTxt:'v',descTxt:'v',menuTxt:'v',ftData:'v',recFadeSel:'v',optStory:'c',optIntro:'c',optOutro:'c',introSub:'v',outroTxt:'v',tpSpeed:'v',tpSize:'v',aspectSel:'v',qualSel:'v',autoSel:'v',musicSel:'v',musicVol:'v',logoPos:'v',optFade:'c',optNoise:'c',optDirect:'c',optCount:'c',optHD:'c',optLogoBg:'c'};
 function saveSettings(quiet){
   const o={};for(const [id,k] of Object.entries(SET_IDS)){const e=$(id);if(e)o[id]=k==='c'?e.checked:e.value;}
   lsSet('pmc_settings',JSON.stringify(o));
@@ -2600,6 +2606,8 @@ function loadSettings(){
   /* once: natural voice by default (the old voice filter made it sound different) */
   try{if(!localStorage.getItem('pmc_voice_v1')){if('optNoise' in o){o.optNoise=false;localStorage.setItem('pmc_settings',JSON.stringify(o));}localStorage.setItem('pmc_voice_v1','1');}}catch(e){}
   for(const [id,k] of Object.entries(SET_IDS)){const e=$(id);if(!e||!(id in o))continue;if(k==='c')e.checked=!!o[id];else e.value=o[id];}
+  /* like the app: no direct record, no music while recording, no clean recording */
+  $('optDirect').checked=false;$('musicSel').value='none';if($('optClean'))$('optClean').checked=false;
   resizeStage();if(musicGain)musicGain.gain.value=Number($('musicVol').value)/100*0.8;
   $('musicFileBtn').style.display=$('musicSel').value==='custom'?'inline-flex':'none';
   if('ovFont' in o)$('ovFont').dataset.touched='1';
