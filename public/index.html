@@ -2513,7 +2513,9 @@ async function shareJoin(){
   try{if(navigator.share){await navigator.share({title:'ProMultiCam',text});return;}}catch(e){return;}
   try{await navigator.clipboard.writeText(text);toast(t('copied'));}catch(e){prompt('',url);}
 }
-function addTileBtn(box){const a=document.createElement('button');a.className='tile-add';a.textContent='+';a.setAttribute('aria-label',t('addCam'));a.onclick=()=>openSheet('connSheet');box.appendChild(a);}
+function addTileBtn(box){const a=document.createElement('button');a.className='tile-add';a.textContent='+';a.setAttribute('aria-label',t('addCam'));a.onclick=()=>openSheet('connSheet');box.appendChild(a);
+  /* a computer screen as an extra angle */
+  const b=document.createElement('button');b.className='tile-add';b.textContent='🖥️';b.title=t('scrAdd');b.setAttribute('aria-label',t('scrAdd'));b.onclick=()=>addScreen();box.appendChild(b);}
 function lsGet(k,d){try{const v=localStorage.getItem(k);return v==null?d:v;}catch(e){return d;}}
 function lsSet(k,v){try{localStorage.setItem(k,v);}catch(e){}}
 function setLogo(dataUrl){
