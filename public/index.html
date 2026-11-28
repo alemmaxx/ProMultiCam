@@ -618,7 +618,7 @@ body.land .cam-bot .g3 .btn,body.land .cam-tools .btn{min-height:40px;padding:6p
     <div class="codebox"><div><div class="hint" data-i18n="code"></div><big id="roomCode">------</big></div></div>
     <div id="connList" style="display:flex;flex-direction:column;gap:8px"></div>
     <button class="btn" id="localBtn" onclick="addLocalCam()" data-i18n="useLocal"></button>
-    <button class="btn" id="scrBtn" onclick="addScreen()" style="display:none"><span>🖥️</span><span data-i18n="scrAdd"></span></button>
+    <button class="btn" id="scrBtn" onclick="addScreen()" style="display:inline-flex"><span>🖥️</span><span data-i18n="scrAdd"></span></button>
     <span class="hint" style="line-height:1.5" data-i18n="connHint"></span>
   </div>
 </div>
@@ -1506,7 +1506,7 @@ function pick(id){
 }
 function sendLive(){logSwitch();sources.forEach(s=>{try{if(s.conn&&s.conn.open)s.conn.send({t:'live',on:s.id===mainId||(mode!=='full'&&s.id===secId)});}catch(e){}});}
 function renderConnList(){
-  const box=$('connList');if(!box)return;box.innerHTML='';if($('scrBtn'))$('scrBtn').style.display=isPro()?'inline-flex':'none';
+  const box=$('connList');if(!box)return;box.innerHTML='';if($('scrBtn'))$('scrBtn').style.display='inline-flex';
   if(!sources.length){box.innerHTML='<div class="hint">'+t('noCams')+'</div>';return;}
   sources.forEach(s=>{
     const d=document.createElement('div');d.className='item';
@@ -2700,7 +2700,7 @@ function applyTier(){
   if($('looks')&&$('looks').children.length)renderLooks();
   if(!pro&&$('autoSel')&&$('autoSel').value[0]==='b')$('autoSel').value='0';
   try{updateSceneTag();}catch(e){}
-  if($('scrBtn')&&$('connList'))$('scrBtn').style.display=pro?'inline-flex':'none';
+  if($('scrBtn')&&$('connList'))$('scrBtn').style.display='inline-flex';
   if($('camScrBtn'))$('camScrBtn').style.display=CAN_SCREEN&&pro?'inline-flex':'none';
   if(!pro&&typeof sources!=='undefined')sources.filter(x=>x.screen).forEach(x=>{try{stopScreen(x.id);}catch(e){}});
   renderAcctBtn();

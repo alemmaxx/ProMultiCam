@@ -16,7 +16,8 @@ try {
     import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`),
     import(`https://www.gstatic.com/firebasejs/${V}/firebase-functions.js`)
   ]);
-  const app = initializeApp(C.firebase);
+  const selfAuth = !!C.authSelf && /\.web\.app$|\.firebaseapp\.com$/.test(location.hostname);
+  const app = initializeApp(selfAuth ? Object.assign({}, C.firebase, { authDomain: location.hostname }) : C.firebase);
   const auth = A.getAuth(app);
   const db = F.getFirestore(app, C.dbId || 'promulticam');
   const fns = Fn.getFunctions(app, C.region || 'asia-southeast1');
@@ -27,6 +28,8 @@ try {
     register: (email, pw) => A.createUserWithEmailAndPassword(auth, email, pw),
     google: async () => {
       const prov = new A.GoogleAuthProvider();
+      prov.setCustomParameters({ prompt: 'select_account' });
+      if (selfAuth && /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)) return A.signInWithRedirect(auth, prov);   // full-page sign-in on phones
       try { return await A.signInWithPopup(auth, prov); }
       catch (e) { if (/popup-blocked|operation-not-supported/.test(e.code || '')) return A.signInWithRedirect(auth, prov); throw e; }
     },
