@@ -95,6 +95,21 @@ try {
       await F.addDoc(F.collection(db, 'lounge'), { uid: u.uid, user, text, at: F.serverTimestamp() });
     },
     loungeDel: (id) => F.deleteDoc(F.doc(db, 'lounge/' + id)),
+    // templates: shared by users, published by the super admin, and the user's own (same places as the app)
+    tplShared: async () => { const q = F.query(F.collection(db, 'shared'), F.orderBy('uses', 'desc'), F.limit(80)); const r = await F.getDocs(q);
+      return r.docs.map(d => ({ id: d.id, ...d.data() })); },
+    tplShare: async (name, user, cat, json, cover) => { const u = auth.currentUser; if (!u) throw new Error('auth');
+      await F.addDoc(F.collection(db, 'shared'), { name, user, uid: u.uid, uses: 0, cat, cover, json, at: F.serverTimestamp() }); },
+    tplUsed: (id) => F.updateDoc(F.doc(db, 'shared/' + id), { uses: F.increment(1) }).catch(() => {}),
+    tplDelShared: (id) => F.deleteDoc(F.doc(db, 'shared/' + id)),
+    tplServer: async () => { const r = await F.getDocs(F.query(F.collection(db, 'templates'), F.limit(200))); return r.docs.map(d => ({ id: d.id, ...d.data() })); },
+    tplMine: async () => { const u = auth.currentUser; if (!u) return []; const r = await F.getDocs(F.query(F.collection(db, 'usertpl'), F.where('uid', '==', u.uid)));
+      return r.docs.map(d => ({ id: d.id, ...d.data() })); },
+    tplSaveMine: async (json) => { const u = auth.currentUser; if (!u) throw new Error('auth'); const file = 't_' + Date.now() + '.json';
+      await F.setDoc(F.doc(db, 'usertpl/' + u.uid + '_' + file.replace(/\.json$/, '')), { uid: u.uid, file, json, at: F.serverTimestamp() }); },
+    tplDelMine: (id) => F.deleteDoc(F.doc(db, 'usertpl/' + id)),
+    musicList: async () => { const r = await F.getDocs(F.query(F.collection(db, 'music'), F.limit(300))); return r.docs.map(d => ({ id: d.id, ...d.data() })); },
+    musicPart: async (id, k) => { const s = await F.getDoc(F.doc(db, 'musicParts/' + id + '_' + k)); return s.exists() ? s.data().d : null; },
     listPayments: async () => {
       if (!auth.currentUser) return [];
       const q = F.query(F.collection(db, 'payments'), F.where('uid', '==', auth.currentUser.uid));

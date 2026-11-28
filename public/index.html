@@ -536,8 +536,7 @@ body.land .cam-bot .g3 .btn,body.land .cam-tools .btn{min-height:40px;padding:6p
       <button class="tool tool-gold" onclick="openPro()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z"/></svg><span data-i18n="subTile"></span></button>
       <button class="tool" onclick="openVideos()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/></svg><span data-i18n="vidTile"></span></button>
       <button class="tool" onclick="runTest()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg><span data-i18n="testBtn"></span></button>
-      <button class="tool" onclick="openSupport()" style="position:relative"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span data-i18n="support"></span><span class="dotu" id="supDot" style="display:none;position:absolute;top:8px;right:10px"></span></button>
-      <button class="tool" onclick="openManual()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5V21h16"/></svg><span data-i18n="manT"></span></button>
+      <button class="tool" onclick="openTemplates()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5V21h16"/></svg><span>Template</span></button>
       <a class="tool" href="apk.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M12 8v7M9 12l3 3 3-3"/></svg><span data-i18n="apkTile"></span></a>
       <button class="tool" onclick="openAbout()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span data-i18n="aboutTile"></span></button>
     </div>
@@ -597,7 +596,8 @@ body.land .cam-bot .g3 .btn,body.land .cam-tools .btn{min-height:40px;padding:6p
     <div class="imp-row">
       <label class="btn btn-sm btn-gold" style="cursor:pointer"><span data-i18n="impOne"></span><input type="file" id="impOne" accept="video/*" multiple style="display:none"></label>
       <button class="btn btn-sm btn-soft" onclick="openJoin()" data-i18n="joinBtn"></button>
-      <button class="btn btn-sm btn-soft" style="grid-column:1/-1" onclick="openMediaEd()" data-i18n="mxBtn"></button>
+      <button class="btn btn-sm btn-soft" onclick="openMediaEd()" data-i18n="mxBtn"></button>
+      <button class="btn btn-sm btn-soft" onclick="ED2.draftsSheet()" data-i18n="draftsBtn"></button>
     </div>
     <span class="hint" data-i18n="impHint"></span>
     <div class="files" id="files" style="display:flex;flex-direction:column;gap:6px"></div>
@@ -931,6 +931,7 @@ body.land .cam-bot .g3 .btn,body.land .cam-tools .btn{min-height:40px;padding:6p
 </div>
 <div id="aboutView" class="popview">
   <div class="topbar"><button class="icon-btn" aria-label="Close" onclick="closeAbout()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div class="t"><span class="k" style="color:var(--gold)">PROMULTICAM</span><span class="n" data-i18n="about"></span></div></div>
+  <div style="display:flex;gap:8px;padding:10px 14px max(12px,env(safe-area-inset-bottom));border-top:1px solid var(--line)"><button class="btn" style="flex:1" onclick="openManual()" data-i18n="manT"></button><button class="btn" style="flex:1;position:relative" onclick="openSupport()"><span data-i18n="support"></span><span class="dotu" id="supDot" style="display:none;position:absolute;top:6px;right:10px"></span></button></div>
 </div>
 <div id="adminView">
   <div class="topbar"><button class="icon-btn" aria-label="Close" onclick="closeAdmin()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div class="t"><span class="k" style="color:var(--info)">SUPER ADMIN</span><span class="n">ProMultiCam</span></div></div>
@@ -3506,5 +3507,13 @@ if('serviceWorker' in navigator){
 <script src="manual.js"></script>
 <script src="demoart.js"></script>
 <script src="editor.js"></script>
+<script src="ed2tpl.js"></script>
+<script src="ed2.js"></script>
+<script src="ed2ui.js"></script>
+<script>/* the new editor (same as the app) replaces the old entry points */
+window.openEditor=async function(it){if(!isPro()){openPro();return;}try{const b=await savedBlob(it.h,mimeOf(it.name));ED2.open({blob:b});}catch(e){toast(t('eGeneric'));}};
+window.openMediaEd=function(){ED2.open({});};
+function openTemplates(){ED2.open({tpl:true});}
+</script>
 </body>
 </html>
