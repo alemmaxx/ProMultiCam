@@ -608,11 +608,6 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         val b = s.body
         b.addView(Ui.label(this, t("Studio ID", "ID Studio"), 13f, Ui.SUB, true))
         b.addView(Ui.label(this, code.chunked(3).joinToString(" "), 40f, Ui.GOLD, true), Ui.lp(this, 4))
-        // a computer screen as an angle (computer only)
-        b.addView(Ui.section(this, "💻 " + t("Computer screen", "Skrin komputer")))
-        b.addView(Ui.card(this).apply {
-            addView(Ui.label(this@DirectorActivity, t("For computers only (Chrome, Edge or Firefox).", "Untuk komputer sahaja (Chrome, Edge atau Firefox)."), 14f, Ui.GOLD, true))
-            addView(Ui.label(this@DirectorActivity, t("On the computer open promulticam.web.app → Camera → type Studio ID $code → Send screen.", "Di komputer buka promulticam.web.app → Camera → taip ID Studio $code → Send screen."), 14f, Ui.TEXT), Ui.lp(this@DirectorActivity, 4)) }, Ui.lp(this, 6))
         val url = "https://promulticam.web.app/join/$code"
         try {
             val m = com.google.zxing.qrcode.QRCodeWriter().encode(url, com.google.zxing.BarcodeFormat.QR_CODE, 600, 600)
