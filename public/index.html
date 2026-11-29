@@ -2584,7 +2584,7 @@ function renderSetApk(){const box=$('setApk');if(!box)return;const keepDemo=$('t
     i.onchange=()=>{if(src){src.checked=i.checked;fire(id);}else lsSet(id,i.checked?'1':'0');onch&&onch(i.checked);};box.appendChild(l);};
   chk(LL('Use this phone\'s camera','Guna kamera telefon ini'),'optSelf',()=>toast(LL('Applies next time you open the Director','Berkuat kuasa bila buka Pengarah semula')));
   chk(LL('3s countdown','Kiraan 3 saat'),'optCount');
-  lab(LL('Auto-switch angles','Tukar sudut automatik'));pills([['0',LL('Off','Tutup')],['smart','🧠 '+LL('Smart','Pintar')],['5','5s'],['10','10s'],['15','15s']],()=>['0','smart','5','10','15'].includes($('autoSel').value)?$('autoSel').value:'0',v=>{if(v!=='0'&&!pro){openPro();return;}$('autoSel').value=v;fire('autoSel');});
+  lab(LL('Auto-switch angles','Tukar sudut automatik'));pills([['0',LL('Off','Tutup')],['smart',LL('Smart','Pintar')],['5','5s'],['10','10s'],['15','15s']],()=>['0','smart','5','10','15'].includes($('autoSel').value)?$('autoSel').value:'0',v=>{if(v!=='0'&&!pro){openPro();return;}$('autoSel').value=v;fire('autoSel');});
   lab(LL('Switch effect','Kesan tukar'));const trIds=['auto','cut','fade','black','white','flash','slide','slideup','zoom','whip','wipe','circle','doors','leak','bands','reveal','tilt'].filter(k=>k==='auto'||k==='cut'||TRANS[k]);
   pills(trIds.map(k=>[k,k==='auto'?'🎲 Auto':t('tr_'+k)]),()=>$('transSel').value||'fade',v=>{if(v!=='cut'&&!pro){openPro();return;}$('transSel').value=v;fire('transSel');try{transDemo();}catch(e){}},true);
   if(keepDemo)box.appendChild(keepDemo);

@@ -392,8 +392,6 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
             toast(t("Auto: the style follows the scene (night, food, faces, products)", "Auto: gaya ikut suasana (malam, makanan, muka, produk)"))
         }
         s.body.addView(autoB, Ui.lp(this, 4))
-        s.body.addView(Ui.hint(this, t("Night → Night Bright · Food → Food Glow · Faces → Beauty · White products → Clean Product · Others → Supermassive",
-            "Malam → Pasar Malam · Makanan → Sedap · Muka → Wajah Cantik · Produk putih → Produk Bersih · Lain → Supermassive")))
         Looks.ALL.forEachIndexed { i, l ->
             val b = Ui.pill(this, lookName(l), l === look && !autoLook) {
                 if (l.id != "std" && !Auth.isPro) { needPro(); return@pill }
@@ -465,15 +463,13 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
             fb0.add(pb); fr0.addView(pb, LinearLayout.LayoutParams(0, -2, 1f).apply { if (k < 2) rightMargin = 6 }) }
         b.addView(fr0, Ui.lp(this, 6)); b.addView(fsHint); fsText()
         // full quality from every camera phone (Pro)
-        b.addView(Ui.label(this, "🎞 " + t("Full quality from every camera", "Kualiti penuh dari setiap kamera"), 13f, Ui.SUB, true), Ui.lp(this, 12))
+        b.addView(Ui.label(this, "🎞 " + t("Full quality (each camera)", "Kualiti penuh (setiap kamera)"), 13f, Ui.SUB, true), Ui.lp(this, 12))
         val ir = LinearLayout(this); ir.orientation = LinearLayout.HORIZONTAL; val ib = ArrayList<Button>()
         for (on in listOf(false, true)) { val pb = Ui.pill(this, if (on) t("On", "Buka") else t("Off", "Tutup"), sp.getBoolean("iso", false) == on) {
                 if (on && !Auth.isPro) { needPro(); return@pill }; if (enc != null) return@pill
                 sp.edit().putBoolean("iso", on).apply(); ib.forEachIndexed { j, x -> Ui.setPill(this, x, (j == 1) == on) } }
             ib.add(pb); ir.addView(pb, LinearLayout.LayoutParams(0, -2, 1f).apply { if (!on) rightMargin = 6 }) }
         b.addView(ir, Ui.lp(this, 6))
-        b.addView(Ui.hint(this, t("Each camera phone (app) keeps its own 1080p video. After recording, the files come here over Wi-Fi and a sharper copy opens in the Editor.",
-            "Setiap telefon kamera (app) simpan video 1080p sendiri. Lepas rakam, fail dihantar ke sini melalui Wi-Fi dan versi lebih tajam dibuka dalam Editor.")))
         b.addView(Ui.label(this, t("Title (optional)", "Tajuk (pilihan)"), 13f, Ui.SUB, true), Ui.lp(this, 12))
         val ti = Ui.input(this, t("e.g. Nasi Lemak Sambal Sotong", "cth: Nasi Lemak Sambal Sotong"), brand.title); multi(ti); b.addView(ti, Ui.lp(this, 6))
         b.addView(Ui.hr(this))
@@ -493,9 +489,11 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         fun demo(m: String) = DemoView(this).also { it.mode = m; b.addView(it, LinearLayout.LayoutParams(-1, Ui.px(this, 110)).apply { topMargin = Ui.px(this@DirectorActivity, 6) }) }
         val dAuto = demo("auto"); dAuto.auto = sp.getInt("auto", 0).let { if (it < 0) 6 else it }
         val ar = LinearLayout(this); ar.orientation = LinearLayout.HORIZONTAL; val ap = ArrayList<Button>()
-        for (n in listOf(0, -1, 5, 10, 15)) { val pb = Ui.pill(this, when (n) { 0 -> t("Off", "Tutup"); -1 -> "🧠 " + t("Smart", "Pintar"); else -> "${n}s" }, sp.getInt("auto", 0) == n) {
+        for (n in listOf(0, -1, 5, 10, 15)) { val pb = Ui.pill(this, when (n) { 0 -> t("Off", "Tutup"); -1 -> t("Smart", "Pintar"); else -> "${n}s" }, sp.getInt("auto", 0) == n) {
                 if (n > 0 && !Auth.isPro) { needPro(); return@pill }
                 sp.edit().putInt("auto", n).apply(); dAuto.auto = maxOf(n, 0).let { if (n < 0) 6 else it }; ap.forEachIndexed { j, q -> Ui.setPill(this, q, listOf(0, -1, 5, 10, 15)[j] == n) }; lastSwitch = System.currentTimeMillis() }
+            pb.maxLines = 1; pb.setPadding(0, pb.paddingTop, 0, pb.paddingBottom)
+            pb.setAutoSizeTextTypeUniformWithConfiguration(10, 16, 1, android.util.TypedValue.COMPLEX_UNIT_SP)   // one line, same height as the others
             ap.add(pb); ar.addView(pb, LinearLayout.LayoutParams(0, -2, 1f).apply { rightMargin = 6 }) }
         b.addView(ar, Ui.lp(this, 6))
         b.addView(Ui.label(this, t("Switch effect", "Kesan tukar"), 13f, Ui.SUB, true), Ui.lp(this, 12))
