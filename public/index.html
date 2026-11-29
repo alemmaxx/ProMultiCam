@@ -216,7 +216,7 @@ input[type=range]{accent-color:var(--gold);width:100%}
 
 /* Director: full-phone main view */
 #master.show{position:fixed;inset:0;background:#070605}
-.stage-full{position:absolute;inset:0;overflow:hidden;background:repeating-conic-gradient(#e9e6df 0 25%,#0b0b0c 0 50%) 0 0/28px 28px}
+.stage-full{position:absolute;inset:0;overflow:hidden;background:radial-gradient(ellipse 70% 60% at 50% 50%,#1d1913 0%,#0d0c0a 55%,#030303 100%)}
 /* the picture sits between the top bar and the bottom controls, so nothing in the video is hidden or darkened */
 .stage-full #stage{position:absolute;left:0;right:0;top:var(--ovt,0px);bottom:var(--ovb,0px);width:100%;height:calc(100% - var(--ovt,0px) - var(--ovb,0px));object-fit:contain;display:block}
 #stageOv{position:absolute;left:0;right:0;top:var(--ovt,0px);bottom:var(--ovb,0px);width:100%;height:calc(100% - var(--ovt,0px) - var(--ovb,0px));object-fit:contain;pointer-events:none;display:none}
@@ -257,6 +257,12 @@ body.land .strip .tile,body.land .tile-add{flex:0 0 84px;height:58px}
 body.land .strip .tile .nb{bottom:18px}
 body.land #master .m-foot{flex:0 0 auto;width:min(44%,340px);padding:0 0 10px;padding-bottom:max(10px,env(safe-area-inset-bottom))}
 body.land #master #recBtn{min-height:46px;font-size:15px}
+body.land #master #recBtn.shut{flex:0 0 70px;width:70px;height:58px;min-height:58px;margin:0 6px}
+body.land #master .ov-top{background:linear-gradient(180deg,rgba(0,0,0,.6),rgba(0,0,0,0))}
+body.land #master .ov-bot{padding-top:6px}
+body.land #shootModes{flex-direction:column;gap:0;padding:0 0 10px}
+body.land #shootModes button{padding:4px 8px;font-size:13px}
+body.land #master .m-foot{width:auto}
 body.land .zoomv{height:150px}.zoomv input{width:120px;transform:rotate(-90deg) translateX(-55px);margin-top:50px}
 body.land #home.show{overflow-y:auto}
 body.land .sheet{max-height:92vh
@@ -1596,8 +1602,8 @@ function closeCrop(save){$('cropBox').classList.remove('show');$('cropVid').srcO
   const up=()=>{drag=null;};document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);
   window.addEventListener('resize',()=>{if($('cropBox').classList.contains('show'))cropPaint();});})();
 /* keep the Director's picture clear of the top bar and bottom controls */
-(function(){const m=()=>{const f=$('stageFull');if(!f)return;const top=f.querySelector('.ov-top'),bot=f.querySelector('.ov-bot');
-  f.style.setProperty('--ovt',(top?top.offsetHeight:0)+'px');f.style.setProperty('--ovb',(bot?bot.offsetHeight:0)+'px');};
+(function(){const m=window._ovm=()=>{const f=$('stageFull');if(!f)return;const top=f.querySelector('.ov-top'),bot=f.querySelector('.ov-bot');
+  f.style.setProperty('--ovt',(top&&!document.body.classList.contains('land')?top.offsetHeight:0)+'px');f.style.setProperty('--ovb',(bot?bot.offsetHeight:0)+'px');};
   if(window.ResizeObserver){const ro=new ResizeObserver(m);document.addEventListener('DOMContentLoaded',()=>{},{once:true});setTimeout(()=>{const f=$('stageFull');if(!f)return;[f,f.querySelector('.ov-top'),f.querySelector('.ov-bot')].forEach(e=>e&&ro.observe(e));m();},0);}
   window.addEventListener('resize',m);})();
 /* saved videos straight from the home page (edit, subtitles, save to phone) */
@@ -1798,11 +1804,11 @@ function effLand(){const scrL=window.innerWidth>window.innerHeight;
   if($('slavecam').classList.contains('show'))return scrL!==isSide(sTurn);
   return scrL;}
 /* compact sideways controls only for the Director (its whole app turns); the Camera keeps its preview as the system draws it */
-function setLand(){document.body.classList.toggle('land',$('master').classList.contains('show')?effLand():window.innerWidth>window.innerHeight);}
+function setLand(){document.body.classList.toggle('land',$('master').classList.contains('show')?effLand():window.innerWidth>window.innerHeight);try{window._ovm&&window._ovm();}catch(e){}}
 window.addEventListener('resize',()=>{clearTimeout(window._slT);window._slT=setTimeout(setLand,200);});
 function onDirTurn(need){
   dirTurn=need;const b=document.body;b.classList.remove('ur90','ur180','ur270');if(need)b.classList.add('ur'+need);
-  const l=sources.find(x=>x.local);if(l&&!l.rotManual){setRot(l,need);renderConnList();}
+  const l=sources.find(x=>x.local);if(l&&!l.rotManual){setRot(l,(360-need)%360);renderConnList();}
   setLand();setTimeout(()=>{document.querySelectorAll('.tile video').forEach(sizeTileVid);rotateHint();},350);
 }
 /* ---------- live switch transitions (only drawn for ~0.3–0.5 s after a switch) ---------- */

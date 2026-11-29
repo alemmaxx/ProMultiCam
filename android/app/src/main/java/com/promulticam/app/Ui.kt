@@ -51,11 +51,10 @@ object Ui {
     fun dp(c: Context, v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, c.resources.displayMetrics)
     fun px(c: Context, v: Int) = dp(c, v.toFloat()).toInt()
 
-    /* black-and-white squares for the empty space around the picture */
-    fun checker(c: Context): android.graphics.drawable.Drawable { val n = px(c, 14); val b = android.graphics.Bitmap.createBitmap(n * 2, n * 2, android.graphics.Bitmap.Config.ARGB_8888)
-        val g = android.graphics.Canvas(b); g.drawColor(0xFF0B0B0C.toInt()); val pa = android.graphics.Paint(); pa.color = 0xFFE9E6DF.toInt()
-        g.drawRect(0f, 0f, n.toFloat(), n.toFloat(), pa); g.drawRect(n.toFloat(), n.toFloat(), 2f * n, 2f * n, pa)
-        return android.graphics.drawable.BitmapDrawable(c.resources, b).apply { setTileModeXY(android.graphics.Shader.TileMode.REPEAT, android.graphics.Shader.TileMode.REPEAT) } }
+    /* dark cinematic background for the empty space around the picture */
+    fun checker(c: Context): android.graphics.drawable.Drawable = GradientDrawable().apply {
+        gradientType = GradientDrawable.RADIAL_GRADIENT; colors = intArrayOf(0xFF1D1913.toInt(), 0xFF0D0C0A.toInt(), 0xFF030303.toInt())
+        gradientRadius = c.resources.displayMetrics.heightPixels * 0.6f; setGradientCenter(0.5f, 0.5f) }
     fun round(color: Int, r: Float, stroke: Int = 0, sw: Int = 0): GradientDrawable {
         val d = GradientDrawable(); d.cornerRadius = r; d.setColor(color); if (sw > 0) d.setStroke(sw, stroke); return d
     }
