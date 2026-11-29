@@ -806,13 +806,13 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         val sh = Ui.sheet(this, t("Take a photo", "Ambil gambar"))
         sh.body.addView(Ui.hint(this, t("One tap on 📷 takes an HD photo of the angle on screen. It is kept in the app: tap the small picture at the bottom left to save it to the phone, share or delete.",
             "Tekan sekali 📷 untuk gambar HD sudut di skrin. Gambar disimpan dalam app dulu: tekan gambar kecil di bawah kiri untuk simpan ke telefon, kongsi atau padam.")))
-        sh.body.addView(Ui.check(this, t("Put my brand / logo on the photo", "Letak jenama / logo pada gambar"), sp.getBoolean("phBrand", true)) { v -> sp.edit().putBoolean("phBrand", v).apply() }
+        sh.body.addView(Ui.check(this, t("Put my brand / logo on the photo", "Letak jenama / logo pada gambar"), sp.getBoolean("phBrand", true)) { v -> sp.edit().putBoolean("phBrand", v).apply() }, Ui.lp(this, 8))
         // the phone's own photo modes (when the phone offers them to apps)
         sh.body.addView(Ui.label(this, t("Photo mode", "Mod gambar"), 13f, Ui.SUB, true), Ui.lp(this, 12))
         val mr = LinearLayout(this); mr.orientation = LinearLayout.HORIZONTAL; val mb = ArrayList<Button>(); val ms = listOf("hdr", "night", "bokeh")
         ms.forEachIndexed { k, m -> val b = Ui.pill(this, listOf("HDR", "🌙 " + t("Night", "Malam"), "👤 " + t("Portrait", "Potret"))[k], sp.getString("phMode", "hdr") == m) { sp.edit().putString("phMode", m).apply(); mb.forEachIndexed { q, x -> Ui.setPill(this, x, ms[q] == m) } }
             mb.add(b); mr.addView(b, LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(4, 6, 4, 6) }) }
-        sh.body.addView(mr), Ui.lp(this, 8))
+        sh.body.addView(mr)
         sh.body.addView(Ui.btn(this, t("📸 Photo of the screen (instant)", "📸 Gambar skrin (segera)"), true) { sh.dialog.dismiss(); snapScreen() }, Ui.lp(this, 10))
         sh.body.addView(Ui.hint(this, t("Same look as the video, about 2 MP.", "Gaya sama macam video, lebih kurang 2 MP.")))
         sh.body.addView(Ui.btn(this, t("✨ HD photo from ", "✨ Gambar HD dari ") + (s?.name ?: t("camera", "kamera"))) { sh.dialog.dismiss(); askHd() }, Ui.lp(this, 12))
