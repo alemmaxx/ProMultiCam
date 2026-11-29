@@ -46,7 +46,7 @@ import java.util.Locale
 object Photo {
     /* the camera's own full-size photo: the live video pauses for about a second, then carries on */
     @SuppressLint("MissingPermission")
-    fun still(ctx: Context, cam: Rtc.Cam, vw: Int, vh: Int, noExt: Boolean = false, done: (ByteArray?) -> Unit) {
+    fun still(ctx: Context, cam: Rtc.Cam, vw: Int, vh: Int, noExt: Boolean = false, mode: String = "hdr", done: (ByteArray?) -> Unit) {
         val th = HandlerThread("pmc-photo").apply { start() }; val h = Handler(th.looper)
         val main = Handler(ctx.mainLooper)
         var sent = false
@@ -64,7 +64,8 @@ object Photo {
                 val ch = cm.getCameraCharacteristics(id)
                 val map = ch.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP)!!
                 // the phone's own HDR photo (the same processing as its camera app), when the phone offers it to apps (Android 12+)
-                val ext = if (!noExt && Build.VERSION.SDK_INT >= 31) hdrExt(cm, id) else null
+                val ext = if (!noExt && Build.VERSION.SDK_INT >= 31) hdrExt(cm, id, mode) else null
+                lastMode = if (ext != null) mode else ""
                 val size = ext?.second ?: map.getOutputSizes(ImageFormat.JPEG).maxByOrNull { it.width.toLong() * it.height }!!
                 val sensor = ch.get(CameraCharacteristics.SENSOR_ORIENTATION) ?: 90
                 @Suppress("DEPRECATION") val rot = when ((ctx.getSystemService(Context.WINDOW_SERVICE) as WindowManager).defaultDisplay.rotation) {
@@ -79,7 +80,7 @@ object Photo {
                 cm.openCamera(id, object : CameraDevice.StateCallback() {
                     override fun onOpened(dev: CameraDevice) {
                         if (ext != null && Build.VERSION.SDK_INT >= 31) { extShot(cm, id, dev, ext.first, reader, h, { b ->
-                            if (b == null) { if (!sent) { sent = true; h.postDelayed({ th.quitSafely() }, 500); main.postDelayed({ still(ctx, cam, vw, vh, true, done) }, 300) } }   // HDR mode failed: the normal photo
+                            if (b == null) { if (!sent) { sent = true; h.postDelayed({ th.quitSafely() }, 500); main.postDelayed({ still(ctx, cam, vw, vh, true, mode, done) }, 300) } }   // HDR mode failed: the normal photo
                             else finish(try { upright(b, jpegRot, cam.front) } catch (e: Throwable) { b }) }); return }
                         @Suppress("DEPRECATION")
                         dev.createCaptureSession(listOf(reader.surface), object : CameraCaptureSession.StateCallback() {
@@ -121,9 +122,13 @@ object Photo {
 
     /* which of the phone's own photo modes to use: HDR first, then its automatic mode; null = none offered */
     @androidx.annotation.RequiresApi(31)
-    private fun hdrExt(cm: CameraManager, id: String): Pair<Int, android.util.Size>? = try {
+    /* the photo mode actually used for the last photo ("" = normal photo: the phone does not offer that mode) */
+    @Volatile var lastMode = ""
+    /* mode: hdr (default), night, bokeh (blurred background) */
+    private fun hdrExt(cm: CameraManager, id: String, mode: String = "hdr"): Pair<Int, android.util.Size>? = try {
         val ec = cm.getCameraExtensionCharacteristics(id)
-        listOf(android.hardware.camera2.CameraExtensionCharacteristics.EXTENSION_HDR, android.hardware.camera2.CameraExtensionCharacteristics.EXTENSION_AUTOMATIC)
+        when (mode) { "night" -> listOf(android.hardware.camera2.CameraExtensionCharacteristics.EXTENSION_NIGHT); "bokeh" -> listOf(android.hardware.camera2.CameraExtensionCharacteristics.EXTENSION_BOKEH)
+            else -> listOf(android.hardware.camera2.CameraExtensionCharacteristics.EXTENSION_HDR, android.hardware.camera2.CameraExtensionCharacteristics.EXTENSION_AUTOMATIC) }
             .firstOrNull { e -> e in ec.supportedExtensions && ec.getExtensionSupportedSizes(e, ImageFormat.JPEG).isNotEmpty() && ec.getExtensionSupportedSizes(e, android.graphics.SurfaceTexture::class.java).isNotEmpty() }
             ?.let { e -> e to ec.getExtensionSupportedSizes(e, ImageFormat.JPEG).maxByOrNull { it.width.toLong() * it.height }!! }
     } catch (e: Throwable) { null }

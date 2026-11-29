@@ -228,7 +228,7 @@ class CameraActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
             "live" -> onAir.visibility = if (msg["on"] == true) View.VISIBLE else View.GONE
             "tp" -> tp(msg)
             "photo" -> cam?.let { c -> toast(t("📸 HD photo…", "📸 Gambar HD…"))
-                Photo.still(this, c, 1920, 1080) { j -> if (j == null) link.send(mapOf("t" to "ph", "fail" to true)) else sendPhoto(link, j) } }
+                Photo.still(this, c, 1920, 1080, mode = (msg["mode"] as? String) ?: "hdr") { j -> if (j == null) link.send(mapOf("t" to "ph", "fail" to true)) else sendPhoto(link, j) } }
             "cc" -> cam?.let { c -> when (msg["op"]) {
                 "at" -> { val v = msg["v"] as? Map<*, *>; val x = (v?.get("x") as? Number)?.toFloat() ?: 0.5f; val y = (v?.get("y") as? Number)?.toFloat() ?: 0.5f
                     Focus.tap(c.capturer, x, y, c.front); val r = view.parent as? FrameLayout; if (r != null) Focus.ring(r, x * r.width, y * r.height); Unit }
