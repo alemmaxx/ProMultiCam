@@ -155,25 +155,47 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
     }
     override fun onConfigurationChanged(c: android.content.res.Configuration) { super.onConfigurationChanged(c); arrange(c.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) }
     private lateinit var rootV: LinearLayout; private lateinit var topV: View; private lateinit var stageV: View; private lateinit var tilesV: View; private lateinit var rowV: View
+    private var chipsV: View? = null; private var modesV: LinearLayout? = null; private var barV: FrameLayout? = null
+    /* sideways: Photo / Video stacked beside a smaller big button, so the bottom row stays thin */
+    private fun rowCompact(on: Boolean) {
+        val row = rowV as? LinearLayout ?: return; val m = modesV ?: return; val b = barV ?: return
+        row.orientation = if (on) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL; row.gravity = Gravity.CENTER_VERTICAL
+        m.orientation = if (on) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
+        for (k in 0 until m.childCount) (m.getChildAt(k) as? TextView)?.let { tv -> val p = Ui.px(this, if (on) 6 else 24); tv.setPadding(p, Ui.px(this, if (on) 2 else 6), p, Ui.px(this, if (on) 2 else 6)); tv.textSize = if (on) 13f else 15f }
+        b.layoutParams = if (on) LinearLayout.LayoutParams(Ui.px(this, 180), Ui.px(this, 70)) else LinearLayout.LayoutParams(-1, Ui.px(this, 84)).apply { topMargin = Ui.px(this@DirectorActivity, 4) }
+        (shutter.layoutParams as? FrameLayout.LayoutParams)?.let { it.width = Ui.px(this, if (on) 80 else 96); it.height = Ui.px(this, if (on) 64 else 80); it.gravity = if (on) Gravity.START or Gravity.CENTER_VERTICAL else Gravity.CENTER; shutter.layoutParams = it }
+        row.setPadding(Ui.px(this, 8), if (on) 0 else Ui.px(this, 6), Ui.px(this, 8), if (on) 0 else Ui.px(this, 12))
+    }
     private fun arrangeNow() = arrange(resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE)
     private fun arrange(sideUi: Boolean) {
         if (!::rootV.isInitialized) return
         listOf(topV, stageV, tilesV, rowV).forEach { (it.parent as? android.view.ViewGroup)?.removeView(it) }
         rootV.removeAllViews()
+        val d0 = Ui.px(this, 12)
         if (!sideUi) {
             rootV.orientation = LinearLayout.VERTICAL
+            topV.background = null; topV.setPadding(d0, d0 * 2, d0, d0)
             rootV.addView(topV)
             if (land) {   // 16:9 on an upright phone: the picture sits right under the top bar, the empty space goes above the big button
                 val sw = resources.displayMetrics.widthPixels; rootV.addView(stageV, LinearLayout.LayoutParams(-1, sw * 9 / 16 + Ui.px(this, 120)))
                 rootV.addView(tilesV, LinearLayout.LayoutParams(-1, Ui.px(this, 108))); rootV.addView(View(this), LinearLayout.LayoutParams(-1, 0, 1f)); rootV.addView(rowV)
             } else { rootV.addView(stageV, LinearLayout.LayoutParams(-1, 0, 1f)); rootV.addView(tilesV, LinearLayout.LayoutParams(-1, Ui.px(this, 108))); rootV.addView(rowV) }
         } else {
-            rootV.orientation = LinearLayout.HORIZONTAL
-            rootV.addView(stageV, LinearLayout.LayoutParams(0, -1, 1f))
-            val side = LinearLayout(this); side.orientation = LinearLayout.VERTICAL
-            side.addView(topV); side.addView(tilesV, LinearLayout.LayoutParams(-1, Ui.px(this, 108))); side.addView(View(this), LinearLayout.LayoutParams(-1, 0, 1f)); side.addView(rowV)
-            rootV.addView(side, LinearLayout.LayoutParams(Ui.px(this, 360), -1))
+            // like the web: the picture uses the whole width; the top bar floats over it, one thin row of controls at the bottom
+            rootV.orientation = LinearLayout.VERTICAL
+            rootV.addView(stageV, LinearLayout.LayoutParams(-1, 0, 1f))
+            (stageV as FrameLayout).addView(topV, FrameLayout.LayoutParams(-1, -2, Gravity.TOP))
+            topV.background = android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0xB3000000.toInt(), 0x00000000)); topV.setPadding(d0, d0, d0, d0 * 2)
+            val bot = LinearLayout(this); bot.orientation = LinearLayout.HORIZONTAL; bot.gravity = Gravity.CENTER_VERTICAL; bot.setBackgroundColor(Ui.BG)
+            (tilesV.parent as? android.view.ViewGroup)?.removeView(tilesV); bot.addView(tilesV, LinearLayout.LayoutParams(0, Ui.px(this, 80), 1f))
+            bot.addView(rowV, LinearLayout.LayoutParams(-2, Ui.px(this, 80)))
+            rootV.addView(bot, LinearLayout.LayoutParams(-1, -2))
         }
+        rowCompact(sideUi)
+        val topGap = if (sideUi) Ui.px(this, 66) else d0
+        (chipsV?.layoutParams as? FrameLayout.LayoutParams)?.let { it.topMargin = topGap; chipsV?.layoutParams = it }
+        (fpsTx.layoutParams as? FrameLayout.LayoutParams)?.let { it.topMargin = topGap; fpsTx.layoutParams = it }
+        main.post { fitSv() }
     }
 
     override fun onDestroy() {
@@ -239,7 +261,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
             if (e.actionMasked == android.view.MotionEvent.ACTION_POINTER_DOWN) { val cx = android.view.MotionEvent.obtain(e); cx.action = android.view.MotionEvent.ACTION_CANCEL; tapper.onTouchEvent(cx); cx.recycle() }
             if (e.pointerCount > 1 || pinching) { if (e.actionMasked == android.view.MotionEvent.ACTION_UP) pinching = false; true } else tapper.onTouchEvent(e)
         }
-        val chips = LinearLayout(c); chips.orientation = LinearLayout.HORIZONTAL
+        val chips = LinearLayout(c); chips.orientation = LinearLayout.HORIZONTAL; chipsV = chips
         srcChip = Ui.label(c, "", 13f, Ui.GOLD, true); srcChip.background = Ui.round(0xB0000000.toInt(), Ui.dp(c, 99f)); srcChip.setPadding(d, d / 2, d, d / 2)
         lookChip = Ui.label(c, "", 13f, Ui.TEXT, true); lookChip.background = Ui.round(0xB0000000.toInt(), Ui.dp(c, 99f)); lookChip.setPadding(d, d / 2, d, d / 2)
         lookChip.setOnClickListener { styleSheet() }
@@ -329,7 +351,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         shutter.setOnLongClickListener { if (shootPhoto) { photoSheet(); true } else false }
         recBtn.addTextChangedListener(object : android.text.TextWatcher { override fun beforeTextChanged(a: CharSequence?, b: Int, cc: Int, e: Int) {}
             override fun onTextChanged(a: CharSequence?, b: Int, cc: Int, e: Int) {}; override fun afterTextChanged(e: android.text.Editable?) { paintShutter() } })
-        row.addView(modes); row.addView(bar, LinearLayout.LayoutParams(-1, Ui.px(c, 84)).apply { topMargin = d / 3 })
+        row.addView(modes); row.addView(bar, LinearLayout.LayoutParams(-1, Ui.px(c, 84)).apply { topMargin = d / 3 }); modesV = modes; barV = bar
         shootPhoto = sp.getBoolean("shootPhoto", false); paintMode()
         root.addView(row); rowV = row
         qBtn = Ui.btn(c, "") {}   // quality lives in Settings
