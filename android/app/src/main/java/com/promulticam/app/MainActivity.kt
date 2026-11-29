@@ -122,7 +122,7 @@ class MainActivity : AppCompatActivity() {
         val g = GridLayout(c); g.columnCount = 3
         val tools = listOf(
             Triple(R.drawable.ic_crown, t("Plans", "Pelan")) { Nav.open(this, "pro") },
-            Triple(R.drawable.ic_video, t("Videos", "Video")) { startActivity(Intent(c, VideosActivity::class.java)) },
+            Triple(R.drawable.ic_video, t("Video & Photo", "Video & Gambar")) { startActivity(Intent(c, VideosActivity::class.java)) },
             Triple(R.drawable.ic_pulse, t("Device check", "Semak peranti")) { Nav.open(this, "test") },
             Triple(R.drawable.ic_studio, "Template") { startActivity(Intent(c, EditorActivity::class.java).putExtra("tpl", true)) },
             Triple(R.drawable.ic_apk, "App Update") { Nav.open(this, "apk") },

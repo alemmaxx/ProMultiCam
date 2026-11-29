@@ -701,36 +701,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         return f.exists()
     }
     /* look at the photos kept in the app; save to the phone, share or delete each one */
-    private fun photoViewer(start: Int) {
-        var files = Photo.list(this); if (files.isEmpty()) return
-        var i = start.coerceIn(0, files.size - 1)
-        val dlg = android.app.Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
-        val col = LinearLayout(this); col.orientation = LinearLayout.VERTICAL; col.setBackgroundColor(Color.BLACK)
-        val top = LinearLayout(this); top.orientation = LinearLayout.HORIZONTAL; top.gravity = Gravity.CENTER_VERTICAL; val d = Ui.px(this, 12); top.setPadding(d, d, d, 0)
-        val cnt = Ui.label(this, "", 15f, Color.WHITE, true); top.addView(cnt, LinearLayout.LayoutParams(0, -2, 1f))
-        top.addView(Ui.btn(this, "✕") { dlg.dismiss() }, LinearLayout.LayoutParams(Ui.px(this, 52), Ui.px(this, 52)))
-        col.addView(top)
-        val iv = ZoomImage(this)
-        col.addView(iv, LinearLayout.LayoutParams(-1, 0, 1f))
-        fun show() { files = Photo.list(this); if (files.isEmpty()) { dlg.dismiss(); refreshThumb(); return }
-            i = i.coerceIn(0, files.size - 1); cnt.text = "${i + 1} / ${files.size}"; val f = files[i]
-            Thread { val b = Photo.thumb(f, 2400); main.post { iv.show(b) } }.start() }
-        // two fingers or double-tap to zoom; swipe left / right (when not zoomed) for the other photos
-        iv.onSwipe = { d -> if (d < 0 && i < files.size - 1) { i++; show() } else if (d > 0 && i > 0) { i--; show() } }
-        val row = LinearLayout(this); row.orientation = LinearLayout.HORIZONTAL; row.setPadding(d, d, d, d)
-        row.addView(Ui.btn(this, t("Save to Phone", "Simpan ke telefon"), true) { val f = files[i]
-            Thread { val ok = Photo.save(this, f.readBytes(), f.name); main.post { toast(if (ok) t("Saved to the gallery", "Disimpan ke galeri") else t("Could not save the photo", "Gambar tak dapat disimpan")) } }.start() },
-            LinearLayout.LayoutParams(0, Ui.px(this, 52), 1.4f))
-        row.addView(Ui.btn(this, t("Share", "Kongsi")) { val f = files[i]
-            try { startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("image/jpeg").putExtra(Intent.EXTRA_STREAM, Store.uri(this, f)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), t("Share", "Kongsi"))) } catch (e: Exception) {} },
-            LinearLayout.LayoutParams(0, Ui.px(this, 52), 1f).apply { leftMargin = d / 2 })
-        row.addView(Ui.btn(this, t("Delete", "Padam")) { val f = files[i]
-            AlertDialog.Builder(this).setMessage(t("Delete this photo?", "Padam gambar ini?")).setPositiveButton(t("Delete", "Padam")) { _, _ -> f.delete(); show(); refreshThumb() }
-                .setNegativeButton(t("Cancel", "Batal"), null).show() },
-            LinearLayout.LayoutParams(0, Ui.px(this, 52), 1f).apply { leftMargin = d / 2 })
-        col.addView(row)
-        dlg.setContentView(col); show(); dlg.show()
-    }
+    private fun photoViewer(start: Int) = PhotoView.show(this, start) { refreshThumb() }
     private fun brandForPhoto(): android.graphics.Bitmap? = if (sp.getBoolean("phBrand", true) && brand.on) prog.ovShown else null
     private fun snapScreen() {
         if (mainSrc?.track == null) { toast(t("No camera yet", "Belum ada kamera")); return }

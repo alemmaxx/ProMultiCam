@@ -1,5 +1,13 @@
 package com.promulticam.app
 
+import com.promulticam.app.Ui.t
+import androidx.appcompat.app.AlertDialog
+import android.widget.Toast
+import android.widget.LinearLayout
+import android.view.Gravity
+import android.graphics.Color
+import android.content.Intent
+import android.app.Activity
 import android.annotation.SuppressLint
 import android.content.ContentValues
 import android.content.Context
@@ -178,4 +186,39 @@ object Photo {
             val f = File(d, name); f.writeBytes(jpeg); MediaScannerConnection.scanFile(ctx, arrayOf(f.absolutePath), arrayOf("image/jpeg"), null); true
         }
     } catch (e: Exception) { false }
+}
+
+/* full-screen photo viewer (zoom, swipe, save, share, delete), used by the Director and Saved Recordings */
+object PhotoView {
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
+        fun show(a: Activity, start: Int, onChange: () -> Unit) {
+            var files = Photo.list(a); if (files.isEmpty()) return
+            var i = start.coerceIn(0, files.size - 1)
+            val dlg = android.app.Dialog(a, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
+            val col = LinearLayout(a); col.orientation = LinearLayout.VERTICAL; col.setBackgroundColor(Color.BLACK)
+            val top = LinearLayout(a); top.orientation = LinearLayout.HORIZONTAL; top.gravity = Gravity.CENTER_VERTICAL; val d = Ui.px(a, 12); top.setPadding(d, d, d, 0)
+            val cnt = Ui.label(a, "", 15f, Color.WHITE, true); top.addView(cnt, LinearLayout.LayoutParams(0, -2, 1f))
+            top.addView(Ui.btn(a, "✕") { dlg.dismiss() }, LinearLayout.LayoutParams(Ui.px(a, 52), Ui.px(a, 52)))
+            col.addView(top)
+            val iv = ZoomImage(a)
+            col.addView(iv, LinearLayout.LayoutParams(-1, 0, 1f))
+            fun draw() { files = Photo.list(a); if (files.isEmpty()) { dlg.dismiss(); onChange(); return }
+                i = i.coerceIn(0, files.size - 1); cnt.text = "${i + 1} / ${files.size}"; val f = files[i]
+                Thread { val b = Photo.thumb(f, 2400); main.post { iv.show(b) } }.start() }
+            // two fingers or double-tap to zoom; swipe left / right (when not zoomed) for the other photos
+            iv.onSwipe = { d -> if (d < 0 && i < files.size - 1) { i++; draw() } else if (d > 0 && i > 0) { i--; draw() } }
+            val row = LinearLayout(a); row.orientation = LinearLayout.HORIZONTAL; row.setPadding(d, d, d, d)
+            row.addView(Ui.btn(a, t("Save to Phone", "Simpan ke telefon"), true) { val f = files[i]
+                Thread { val ok = Photo.save(a, f.readBytes(), f.name); main.post { Toast.makeText(a, if (ok) t("Saved to the gallery", "Disimpan ke galeri") else t("Could not save the photo", "Gambar tak dapat disimpan"), Toast.LENGTH_SHORT).show() } }.start() },
+                LinearLayout.LayoutParams(0, Ui.px(a, 52), 1.4f))
+            row.addView(Ui.btn(a, t("Share", "Kongsi")) { val f = files[i]
+                try { a.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("image/jpeg").putExtra(Intent.EXTRA_STREAM, Store.uri(a, f)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), t("Share", "Kongsi"))) } catch (e: Exception) {} },
+                LinearLayout.LayoutParams(0, Ui.px(a, 52), 1f).apply { leftMargin = d / 2 })
+            row.addView(Ui.btn(a, t("Delete", "Padam")) { val f = files[i]
+                AlertDialog.Builder(a).setMessage(t("Delete this photo?", "Padam gambar ini?")).setPositiveButton(t("Delete", "Padam")) { _, _ -> f.delete(); draw(); onChange() }
+                    .setNegativeButton(t("Cancel", "Batal"), null).show() },
+                LinearLayout.LayoutParams(0, Ui.px(a, 52), 1f).apply { leftMargin = d / 2 })
+            col.addView(row)
+            dlg.setContentView(col); draw(); dlg.show()
+        }
 }
