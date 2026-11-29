@@ -199,9 +199,9 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         if (!sideUi) rowV.background = null
         rowCompact(sideUi)
         (chipsV?.layoutParams as? FrameLayout.LayoutParams)?.let { it.topMargin = d0; it.leftMargin = if (sideUi) Ui.px(this, 84) else d0; chipsV?.layoutParams = it }
-        (fpsTx.layoutParams as? FrameLayout.LayoutParams)?.let { it.topMargin = d0; it.rightMargin = if (sideUi) Ui.px(this, 120) else d0; fpsTx.layoutParams = it }
+        (fpsTx.layoutParams as? FrameLayout.LayoutParams)?.let { it.topMargin = d0; it.rightMargin = d0; fpsTx.layoutParams = it }
         (phThumb.layoutParams as? FrameLayout.LayoutParams)?.let { it.bottomMargin = d0; phThumb.layoutParams = it }
-        listOf(top, tilesV, rowV, phThumb).forEach { it.bringToFront() }; flipV?.bringToFront()
+        if (sideUi) { listOf(top, tilesV, rowV, phThumb).forEach { it.bringToFront() }; flipV?.bringToFront() }   // (in the upright column this would change the order)
         main.post { fitSv() }
     }
 
