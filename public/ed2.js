@@ -211,7 +211,10 @@ function layerDraw(g,l0,t,W,H,i){
   else if(l.kind==='pip'){const v=ED.vids[l.media+'#pip'],w=m*0.42*l.scale,h=w/(l.ar||0.5625);if(v&&v.readyState>=2){if(l.key){const s=cv('key',Math.min(480,Math.round(w)),Math.min(854,Math.round(h))),sg=s.getContext('2d',{willReadFrequently:true});sg.drawImage(v,0,0,s.width,s.height);
       const id=sg.getImageData(0,0,s.width,s.height),dd=id.data,kr=(l.key>>16)&255,kg=(l.key>>8)&255,kb=l.key&255,tol=(l.keyTol||0.12)*441;
       for(let q=0;q<dd.length;q+=4){const dist=Math.hypot(dd[q]-kr,dd[q+1]-kg,dd[q+2]-kb);if(dist<tol)dd[q+3]=0;else if(dist<tol*1.5)dd[q+3]=Math.round(255*(dist-tol)/(tol*0.5));}sg.putImageData(id,0,0);g.drawImage(s,-w/2,-h/2,w,h);}
-      else{g.drawImage(v,-w/2,-h/2,w,h);if(!l.key){g.strokeStyle='#fff';g.lineWidth=m*0.006;g.strokeRect(-w/2,-h/2,w,h);}}}else{g.fillStyle='rgba(255,255,255,.15)';g.fillRect(-w/2,-h/2,w,h);}r=[-w/2,-h/2,w,h];}
+      else{const vw=v.videoWidth,vh=v.videoHeight,va=l.va||0,ar=l.ar||0.5625;
+        /* a video cropped to its box (video layouts): fill the box, no stretching */
+        if(va&&vw&&vh&&Math.abs(va-ar)>0.01){let sw=vw,sh=vh;if(va>ar)sw=vh*ar;else sh=vw/ar;g.drawImage(v,(vw-sw)/2,(vh-sh)/2,sw,sh,-w/2,-h/2,w,h);}else g.drawImage(v,-w/2,-h/2,w,h);
+        if(!l.key&&!l.lay){g.strokeStyle='#fff';g.lineWidth=m*0.006;g.strokeRect(-w/2,-h/2,w,h);}}}else{g.fillStyle='rgba(255,255,255,.15)';g.fillRect(-w/2,-h/2,w,h);}r=[-w/2,-h/2,w,h];}
   g.restore();
   if(r&&i!=null)ED.rects[i]=[cx+r[0]*sc,cy+r[1]*sc,r[2]*sc,r[3]*sc];
 }

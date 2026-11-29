@@ -466,51 +466,50 @@ class EditorActivity : AppCompatActivity() {
     private val pickPip = registerForActivityResult(PickMedia()) { l -> l.firstOrNull()?.let { addPip(it) } }
     /* ---------- 2-video layouts: two angles at once (top/bottom, left/right, big/small, corner…) ----------
        the main video is moved into its part; the second video goes on top in the other part, cropped to fit */
-    private class Lay(val id: String, val ic: String, val en: String, val ms: String, val kx: Float, val ky: Float, val cx: Float, val cy: Float, val fw: Float, val fh: Float, val labels: Pair<String, String>? = null)
-    private val LAYS = listOf(
-        Lay("tb", "⬒", "Top & bottom", "Atas & bawah", 0f, -0.25f, 0.5f, 0.75f, 1f, 0.5f),
-        Lay("lr", "◧", "Side by side", "Kiri & kanan", -0.25f, 0f, 0.75f, 0.5f, 0.5f, 1f),
-        Lay("big", "▭", "Big & small", "Besar & kecil", 0f, -1f / 6, 0.5f, 5f / 6, 1f, 1f / 3),
-        Lay("corner", "◳", "Corner", "Penjuru", 0f, 0f, 0.74f, 0.74f, 0.4f, 0.3f),
-        Lay("react", "◰", "Reaction", "Reaksi", 0f, 0f, 0.25f, 0.17f, 0.36f, 0.2f),
-        Lay("ba", "⇆", "Before & after", "Sebelum & selepas", -0.25f, 0f, 0.75f, 0.5f, 0.5f, 1f, "BEFORE" to "SEBELUM"),
-        Lay("small", "▬", "Small & big", "Kecil & besar", 0f, 1f / 6, 0.5f, 1f / 6, 1f, 1f / 3))
+    private class Lay(val id: String, val ic: String, val en: String, val ms: String, val kx: Float, val ky: Float, val cells: List<FloatArray>, val labels: Pair<String, String>? = null, val ks: Float = 1f)
+    private fun cell(cx: Float, cy: Float, fw: Float, fh: Float) = floatArrayOf(cx, cy, fw, fh)
+    private val LAYS by lazy { listOf(
+        Lay("tb", "⬒", "Top & bottom", "Atas & bawah", 0f, -0.25f, listOf(cell(0.5f, 0.75f, 1f, 0.5f))),
+        Lay("lr", "◧", "Side by side", "Kiri & kanan", -0.25f, 0f, listOf(cell(0.75f, 0.5f, 0.5f, 1f))),
+        Lay("big", "▭", "Big & small", "Besar & kecil", 0f, -1f / 6, listOf(cell(0.5f, 5f / 6, 1f, 1f / 3))),
+        Lay("small", "▬", "Small & big", "Kecil & besar", 0f, 1f / 6, listOf(cell(0.5f, 1f / 6, 1f, 1f / 3))),
+        Lay("corner", "◳", "Corner", "Penjuru", 0f, 0f, listOf(cell(0.74f, 0.74f, 0.4f, 0.3f))),
+        Lay("react", "◰", "Reaction", "Reaksi", 0f, 0f, listOf(cell(0.25f, 0.17f, 0.36f, 0.2f))),
+        Lay("ba", "⇆", "Before & after", "Sebelum & selepas", -0.25f, 0f, listOf(cell(0.75f, 0.5f, 0.5f, 1f)), "BEFORE" to "SEBELUM"),
+        // 3 and 4 videos
+        Lay("t3", "☰", "3 rows", "3 baris", 0f, -1f / 3, listOf(cell(0.5f, 0.5f, 1f, 1f / 3), cell(0.5f, 5f / 6, 1f, 1f / 3))),
+        Lay("c3", "▥", "3 columns", "3 lajur", -1f / 3, 0f, listOf(cell(0.5f, 0.5f, 1f / 3, 1f), cell(5f / 6, 0.5f, 1f / 3, 1f))),
+        Lay("b12", "⬓", "1 big + 2", "1 besar + 2", 0f, -1f / 6, listOf(cell(0.25f, 5f / 6, 0.5f, 1f / 3), cell(0.75f, 5f / 6, 0.5f, 1f / 3))),
+        Lay("b13", "⬓", "1 big + 3", "1 besar + 3", 0f, -1f / 6, listOf(cell(1f / 6, 5f / 6, 1f / 3, 1f / 3), cell(0.5f, 5f / 6, 1f / 3, 1f / 3), cell(5f / 6, 5f / 6, 1f / 3, 1f / 3))),
+        Lay("g4", "⊞", "4 grid", "Grid 4", -0.25f, -0.25f, listOf(cell(0.75f, 0.25f, 0.5f, 0.5f), cell(0.25f, 0.75f, 0.5f, 0.5f), cell(0.75f, 0.75f, 0.5f, 0.5f)), ks = 0.5f)) }
     private var layWant: Lay? = null
-    private val pickLay = registerForActivityResult(PickMedia()) { l -> val y = layWant; l.firstOrNull()?.let { if (y != null) addLayout(it, y) } }
+    private val pickLay = registerForActivityResult(PickMedia()) { l -> val y = layWant; if (y != null && l.isNotEmpty()) addLayout(l.take(y.cells.size), y) }
     private fun layoutSheet() {
         if (clips.isEmpty()) { toast(t("Add a video first", "Tambah video dahulu")); return }
-        val sh = Ui.sheet(this, "📐 " + t("2-video layout", "Susun 2 video"))
+        val sh = Ui.sheet(this, "📐 " + t("Video layout", "Susun video"))
         val g = Flow(this, Ui.px(this, 8))
-        LAYS.forEach { y -> g.addView(Ui.pill(this, y.ic + "  " + t(y.en, y.ms), false) { sh.dialog.dismiss(); layWant = y; pickLay.launch(PickMedia.Req(false, "video")) }) }
+        LAYS.forEach { y -> val n = y.cells.size + 1; g.addView(Ui.pill(this, y.ic + "  " + t(y.en, y.ms) + if (n > 2) " ($n)" else "", false) { sh.dialog.dismiss(); layWant = y
+            if (n > 2) toast(t("Choose ${n - 1} videos", "Pilih ${n - 1} video")); pickLay.launch(PickMedia.Req(n > 2, "video")) }) }
         sh.body.addView(g)
         if (layers.any { it.style == "layout" }) sh.body.addView(Ui.btn(this, "✕  " + t("Remove layout", "Buang susun atur")) { sh.dialog.dismiss(); snap(); clearLayout(); rebuild(tl.time) }, Ui.lp(this, 12))
         sh.dialog.show()
     }
-    private fun clearLayout() { layers.removeAll { it.style == "layout" }; clips.forEach { if (it.kf.startsWith("0,1.0000")) it.kf = "" } }
-    private fun addLayout(u: Uri, y: Lay) {
+    private fun clearLayout() { layers.removeAll { it.style == "layout" || (it.kind == "text" && it.key == 7) }; clips.forEach { if (it.kf.startsWith("0,1.0000") || it.kf.startsWith("0,0.5000")) it.kf = "" } }
+    private fun addLayout(us: List<Uri>, y: Lay) {
         val w = wait(t("Loading video…", "Memuatkan video…"))
-        Thread { val f = copyIn(u, "pip_", ".mp4"); val pr = f?.let { probe(it) }
-            main.post { w.dismiss(); if (f == null || pr == null || pr.third <= 0) { toast(t("This video cannot be opened", "Video ini tidak boleh dibuka")); return@post }
+        Thread { val got = us.mapNotNull { u -> val f = copyIn(u, "pip_", ".mp4"); val pr = f?.let { probe(it) }; if (f != null && pr != null && pr.third > 0) f to pr else null }
+            main.post { w.dismiss(); if (got.isEmpty()) { toast(t("This video cannot be opened", "Video ini tidak boleh dibuka")); return@post }
                 snap(); clearLayout()
-                // the main video moves into its part (top, left…)
-                if (y.kx != 0f || y.ky != 0f) clips.forEach { it.kf = Keys.str(listOf(Kf(0, 1f, y.kx, y.ky))) }
-                // the second video fills the other part, cropped
-                val m = minOf(W, H).toFloat(); val bw = y.fw * W; val bh = y.fh * H
-                val l = Layer("pip", 0L, total()); l.file = f.absolutePath; l.vdur = pr.third; l.va = pr.first.toFloat() / pr.second; l.ar = bw / bh
-                l.x = y.cx; l.y = y.cy; l.scale = bw / (m * 0.42f); l.anim = "none"; l.style = "layout"
-                layers.add(l)
-                y.labels?.let { (en, ms) -> for ((k, tx) in listOf(t(en, ms) to 0.25f, t("AFTER", "SELEPAS") to 0.75f).withIndex()) {
-                    val tl0 = Layer("text", 0L, total()); tl0.text = tx.first; tl0.x = tx.second; tl0.y = 0.1f; tl0.style = "layout"; tl0.anim = "none"; layers.add(tl0) } }
-                rebuild(0); toast(t("Done — you can still move or resize the second video", "Siap — video kedua masih boleh dialih atau diubah saiz")); makeProxy(l) } }.start()
-    }
-    private fun addPip(u: Uri) {
-        if (clips.isEmpty()) return
-        val w = wait(t("Loading video…", "Memuatkan video…"))
-        Thread { val f = copyIn(u, "pip_", ".mp4"); val pr = f?.let { probe(it) }
-            main.post { w.dismiss(); if (f == null || pr == null || pr.third <= 0) { toast(t("This video cannot be opened", "Video ini tidak boleh dibuka")); return@post }
-                snap(); val l = Layer("pip", tl.time, minOf(total(), tl.time + pr.third)); l.file = f.absolutePath; l.ar = pr.first.toFloat() / pr.second; l.vdur = pr.third; l.x = 0.5f; l.y = 0.32f; l.anim = "none"
-                if (l.e - l.s < 500_000) { l.s = maxOf(0, total() - minOf(pr.third, total())); l.e = total() }
-                layers.add(l); onSelect(Sel.L(layers.size - 1)); rebuild(tl.time); toast(t("Drag to move, two fingers to resize", "Seret untuk alih, dua jari untuk ubah saiz")); makeProxy(l) } }.start()
+                // the main video moves (and shrinks, for the grid) into its box
+                if (y.kx != 0f || y.ky != 0f || y.ks != 1f) clips.forEach { it.kf = Keys.str(listOf(Kf(0, y.ks, y.kx, y.ky))) }
+                // the other videos fill the other boxes, cropped to fit
+                val m = minOf(W, H).toFloat(); val made = ArrayList<Layer>()
+                got.forEachIndexed { k, (f, pr) -> val c0 = y.cells.getOrNull(k) ?: return@forEachIndexed; val bw = c0[2] * W; val bh = c0[3] * H
+                    val l = Layer("pip", 0L, total()); l.file = f.absolutePath; l.vdur = pr.third; l.va = pr.first.toFloat() / pr.second; l.ar = bw / bh
+                    l.x = c0[0]; l.y = c0[1]; l.scale = bw / (m * 0.42f); l.anim = "none"; l.style = "layout"; layers.add(l); made.add(l) }
+                y.labels?.let { (en, ms) -> for (tx in listOf(t(en, ms) to 0.25f, t("AFTER", "SELEPAS") to 0.75f)) {
+                    val tl0 = Layer("text", 0L, total()); tl0.text = tx.first; tl0.x = tx.second; tl0.y = 0.1f; tl0.key = 7; tl0.anim = "none"; layers.add(tl0) } }
+                rebuild(0); toast(t("Done — each video can still be moved or resized", "Siap — setiap video masih boleh dialih atau diubah saiz")); made.forEach { makeProxy(it) } } }.start()
     }
     /* up to 3 videos on top play at the same time, each in its own small player */
     /* a small 360p copy of a video on top, so the preview stays smooth (saving still uses the real video) */
@@ -692,7 +691,7 @@ class EditorActivity : AppCompatActivity() {
         if (clips.isNotEmpty()) { val ci = locate(tl.time).first; clips.getOrNull(ci)?.let { clipRow(ci, it) } }
         tool("🖼", t("Overlay", "Tindih")) { pickOverlay.launch(PickMedia.Req(false, "image")) }
         tool("🎞", t("Video on top", "Video atas")) { pickPip.launch(PickMedia.Req(false, "video")) }
-        tool("📐", t("2-video layout", "Susun 2 video")) { layoutSheet() }
+        tool("📐", t("Video layout", "Susun video")) { layoutSheet() }
         tool("🏷", t("Brand", "Jenama")) { brand() }
         tool("⬚", t("Format", "Format")) { formatSheet() }
         tool("＋", t("Add clip", "Tambah klip")) { askAdd(false) }

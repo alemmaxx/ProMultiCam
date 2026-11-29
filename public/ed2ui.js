@@ -155,6 +155,7 @@ function mainTools(){const p=ED.p;
   tool('T',L('Text','Teks'),()=>newText());tool('😊',L('Stickers','Stiker'),()=>stickerSheet());tool('🌸',L('Decor','Hiasan'),()=>decoSheet());
   if(p.clips.length){const ci=ED.locate(ED.t)[0];if(p.clips[ci])clipRow(ci,p.clips[ci]);}
   tool('🖼',L('Overlay','Tindih'),()=>pickFile('image/*',false,async f=>{const m=await ED.addMedia(f[0],'image');snap();const l=ED.newLayer('photo',ED.t,Math.min(ED.total(),ED.t+4));l.media=m.key;l.y=0.5;p.layers.push(l);sel={k:'l',i:p.layers.length-1};changed();}));
+  tool('📐',L('Video layout','Susun video'),()=>layoutSheet());
   tool('🎞',L('Video on top','Video atas'),()=>pickFile('video/*',false,async f=>{const m=await ED.addMedia(f[0],'video');snap();const l=ED.newLayer('pip',ED.t,Math.min(ED.total(),ED.t+Math.max(1,m.dur||4)));l.media=m.key;l.ar=(m.w||9)/(m.h||16);l.x=0.72;l.y=0.3;p.layers.push(l);sel={k:'l',i:p.layers.length-1};changed();}));
   tool('🏷',L('Brand','Jenama'),()=>{snap();const i=p.layers.findIndex(l=>l.kind==='brand');if(i>=0){p.layers.splice(i,1);toastE(L('Brand removed','Jenama dibuang'));}else{const l=ED.newLayer('brand',0,ED.total());p.layers.push(l);toastE(L('Your brand from the Director is added','Jenama anda dari Pengarah ditambah'));}changed();},p.layers.some(l=>l.kind==='brand'));
   tool('⬚',L('Format','Format'),()=>formatSheet());tool('＋',L('Add clip','Tambah klip'),()=>addMedia(false));}
@@ -199,6 +200,27 @@ function pickFile(accept,multi,cb){const i=$e('input');i.type='file';i.accept=ac
 async function clipFromFile(f){const img=/^image\//.test(f.type);const m=await ED.addMedia(f,img?'image':'video');if(!img&&!(m.dur>0))return null;
   return ED.newClip(m.key,img?'image':'video',0,img?3:m.dur,img?3:m.dur);}
 /* add: from the phone, or from Saved videos / Saved photos kept in the app */
+/* ---------- video layouts: 2 to 4 videos at once (top/bottom, side by side, grid…) ----------
+   the main video moves into its box; the others go on top in the other boxes, cropped to fit (same as the app) */
+const LAYS=[['tb','⬒','Top & bottom','Atas & bawah',0,-0.25,[[.5,.75,1,.5]]],['lr','◧','Side by side','Kiri & kanan',-0.25,0,[[.75,.5,.5,1]]],
+  ['big','▭','Big & small','Besar & kecil',0,-1/6,[[.5,5/6,1,1/3]]],['small','▬','Small & big','Kecil & besar',0,1/6,[[.5,1/6,1,1/3]]],
+  ['corner','◳','Corner','Penjuru',0,0,[[.74,.74,.4,.3]]],['react','◰','Reaction','Reaksi',0,0,[[.25,.17,.36,.2]]],
+  ['ba','⇆','Before & after','Sebelum & selepas',-0.25,0,[[.75,.5,.5,1]],true],
+  ['t3','☰','3 rows','3 baris',0,-1/3,[[.5,.5,1,1/3],[.5,5/6,1,1/3]]],['c3','▥','3 columns','3 lajur',-1/3,0,[[.5,.5,1/3,1],[5/6,.5,1/3,1]]],
+  ['b12','⬓','1 big + 2','1 besar + 2',0,-1/6,[[.25,5/6,.5,1/3],[.75,5/6,.5,1/3]]],['b13','⬓','1 big + 3','1 besar + 3',0,-1/6,[[1/6,5/6,1/3,1/3],[.5,5/6,1/3,1/3],[5/6,5/6,1/3,1/3]]],
+  ['g4','⊞','4 grid','Grid 4',-0.25,-0.25,[[.75,.25,.5,.5],[.25,.75,.5,.5],[.75,.75,.5,.5]],false,0.5]];
+function layoutSheet(){const p=ED.p;if(!p||!p.clips.length){toast(L('Add a video first','Tambah video dahulu'));return;}
+  const s=sheet('📐 '+L('Video layout','Susun video'));const w=$e('div');w.style.cssText='display:flex;flex-wrap:wrap;gap:8px';
+  LAYS.forEach(y=>{const n=y[6].length+1;const b=$e('button','e2b',y[1]+'  '+L(y[2],y[3])+(n>2?' ('+n+')':''));b.onclick=()=>{s.close();if(n>2)toast(L('Choose '+(n-1)+' videos','Pilih '+(n-1)+' video'));chooser(fs=>addLayout(fs.slice(0,n-1),y),n>2,0);};w.append(b);});
+  s.b.append(w);
+  if(p.layers.some(l=>l.lay)){const x=$e('button','e2b',L('✕ Remove layout','✕ Buang susun atur'));x.style.marginTop='12px';x.onclick=()=>{s.close();snap();clearLayout();changed();};s.b.append(x);}}
+function clearLayout(){const p=ED.p;p.layers=p.layers.filter(l=>!l.lay);p.clips.forEach(c=>{if(c.layKf){c.kf='';delete c.layKf;}});}
+async function addLayout(fs,y){if(!fs.length)return;const p=ED.p,W=p.W,H=p.H,m=Math.min(W,H);const ms=[];for(const f of fs){try{ms.push(await ED.addMedia(f,'video'));}catch(e){}}if(!ms.length){toast(L('This video cannot be opened','Video ini tidak boleh dibuka'));return;}
+  snap();clearLayout();const kx=y[4],ky=y[5],ks=y[8]||1;
+  if(kx||ky||ks!==1)p.clips.forEach(c=>{c.kf=`0,${ks.toFixed(4)},${kx.toFixed(4)},${ky.toFixed(4)}`;c.layKf=1;});
+  ms.forEach((md,k)=>{const c0=y[6][k];if(!c0)return;const bw=c0[2]*W,bh=c0[3]*H;const l=ED.newLayer('pip',0,ED.total());l.media=md.key;l.va=(md.w||9)/(md.h||16);l.ar=bw/bh;l.x=c0[0];l.y=c0[1];l.scale=bw/(m*0.42);l.anim='none';l.lay=1;p.layers.push(l);});
+  if(y[7])[[L('BEFORE','SEBELUM'),.25],[L('AFTER','SELEPAS'),.75]].forEach(([tx,x])=>{const l=ED.newLayer('text',0,ED.total());l.text=tx;l.x=x;l.y=.1;l.anim='none';l.lay=1;p.layers.push(l);});
+  changed();toast(L('Done — each video can still be moved or resized','Siap — setiap video masih boleh dialih atau diubah saiz'));}
 function addMedia(){chooser(addFiles,true,0);}
 function chooser(done,multi,tab0,title){if(!window.pmcSaved){pickFile('video/*,image/*',multi,done);return;}const s=sheet(title||L('Add video & photo','Tambah video & gambar'),true);let tab=tab0||0;const picked=new Map();
   const tabs=$e('div','e2pills');const body=$e('div');body.style.cssText='flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;align-content:start;padding:4px 0';
