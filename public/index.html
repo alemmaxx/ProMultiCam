@@ -295,6 +295,8 @@ body.land .sheet{max-height:92vh
 .zv-in{height:100%;display:flex;flex-direction:column;align-items:center;gap:6px}
 .cam-zv{z-index:3}
 .zoomv .cc-mini{position:absolute;top:100%;left:2px;margin-top:10px}
+/* web: zoom with two fingers on the picture (no slider); the number shows while pinching */
+.zoomv input[type=range]{display:none}.zoomv span{opacity:0;transition:opacity .4s}.zoomv span.pz{opacity:1}#stageFull,#camVideo{touch-action:none}#camZoomVal{display:inline-block}
 .cc-mini{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:rgba(14,14,15,.75);color:var(--gold);display:grid;place-items:center;padding:0;cursor:pointer;margin-top:auto}
 .fmtguide{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:2px solid var(--gold);border-radius:6px;box-shadow:0 0 0 9999px rgba(0,0,0,.45);pointer-events:none;display:none;z-index:1}
 .fmtguide.show{display:block}
@@ -1586,6 +1588,20 @@ function updateZoomUI(){
   if(s.caps&&s.caps.zoom){z.min=s.caps.zoom.min;z.max=Math.min(s.caps.zoom.max,10);z.step=s.caps.zoom.step||0.1;}else{z.min=1;z.max=4;z.step=0.1;}
   z.value=s.zoom;$('zoomVal').textContent=Number(s.zoom).toFixed(1)+'×';
 }
+/* pinch with two fingers to zoom (Director picture and the camera phone's own picture) */
+function pinchZoom(el,get,set,lim,lab){if(!el)return;const P=new Map();let d0=0,z0=1,tm=0,last=0;
+  const dist=()=>{const a=[...P.values()];return Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);};
+  const show=()=>{const l=lab();if(!l)return;l.classList.add('pz');clearTimeout(tm);tm=setTimeout(()=>l.classList.remove('pz'),1200);};
+  el.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;P.set(e.pointerId,[e.clientX,e.clientY]);if(P.size===2){d0=dist();z0=get();show();}});
+  el.addEventListener('pointermove',e=>{if(!P.has(e.pointerId))return;P.set(e.pointerId,[e.clientX,e.clientY]);if(P.size!==2||!d0)return;e.preventDefault();
+    const [mn,mx]=lim();const v=Math.round(Math.max(mn,Math.min(mx,z0*dist()/d0))*10)/10;if(v!==get()&&performance.now()-last>60){last=performance.now();set(v);}show();});
+  const up=e=>{P.delete(e.pointerId);if(P.size<2)d0=0;};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+  el.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();const [mn,mx]=lim();set(Math.round(Math.max(mn,Math.min(mx,get()*(e.deltaY<0?1.08:1/1.08)))*10)/10);show();},{passive:false});}
+setTimeout(()=>{
+  pinchZoom($('stageFull'),()=>{const s=sources.find(x=>x.id===mainId);return s?Number(s.zoom)||1:1;},v=>{if(!sources.find(x=>x.id===mainId))return;setZoom(v);$('zoom').value=v;$('zoomVal').textContent=Number(v).toFixed(1)+'×';},
+    ()=>{const z=$('zoom');return [Number(z.min)||1,Number(z.max)||4];},()=>$('zoomVal'));
+  pinchZoom($('camVideo'),()=>Number($('camZoom').value)||1,v=>camZoom(v),()=>{const z=$('camZoom');return [Number(z.min)||1,Number(z.max)||5];},()=>$('camZoomVal'));
+},500);
 function setZoom(v){
   const s=sources.find(x=>x.id===mainId);if(!s)return;s.zoom=v;
   if(s.local&&s.caps&&s.caps.zoom){const tr=localStream.getVideoTracks()[0];tr.applyConstraints({advanced:[{zoom:v}]}).then(()=>ccDo(tr,'zoomed')).catch(()=>{});}
