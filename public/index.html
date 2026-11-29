@@ -591,6 +591,8 @@ body.land .cam-bot .g3 .btn,body.land .cam-tools .btn{min-height:40px;padding:6p
     <div class="seg" id="blSeg"><button data-b="off" data-i18n="bl_off"></button><button data-b="auto" data-i18n="bl_auto"></button><button data-b="on" data-i18n="bl_on"></button></div>
     <span class="sec" data-i18n="aidT"></span>
     <div class="aidrow" id="aidRow"><button data-k="zebra">🦓 Zebra</button><button data-k="peak" data-i18n="aidPeak"></button><button data-k="hist">📊 Histogram</button><button data-k="grid">▦ Grid</button></div>
+    <span class="sec" data-i18n="afT"></span>
+    <div class="seg" id="afSeg"><button data-a="0" data-i18n="bl_off"></button><button data-a="1" data-i18n="bl_on"></button></div>
     <span class="sec" data-i18n="ptT"></span>
     <div class="seg" id="ptSeg"><button data-n="0" data-i18n="bl_off"></button><button data-n="3">3s</button><button data-n="10">10s</button></div>
     <span class="sec" data-i18n="cmT"></span>
@@ -1392,7 +1394,7 @@ function cmMeasure(v){try{const c=cmCv.getContext('2d',{willReadFrequently:true}
 function cmGains(R,S){const L=c=>.299*c[0]+.587*c[1]+.114*c[2];const rl=L(R.neu),sl=L(S.neu);if(rl<=.01||sl<=.01)return [1,1,1];
   const g=[0,1,2].map(k=>(R.neu[k]/rl)/Math.max(.01,S.neu[k]/sl));const gl=L(g);const br=S.lum>.02&&R.lum>.02?Math.min(1.12,Math.max(.88,Math.sqrt(R.lum/S.lum))):1;
   return g.map(x=>Math.min(1.28,Math.max(.78,x/Math.max(.01,gl)*br)));}
-setInterval(()=>{if(document.hidden)return;const live=sources.filter(s=>s.video&&s.video.readyState>=2&&s.video.videoWidth);live.forEach(s=>{const m=cmMeasure(s.video);if(m){const p=s.cm&&s.cm.Y;if(p){let d=0;for(let k=0;k<1024;k++)d+=Math.abs(m.Y[k]-p[k]);s.motion=(s.motion||0)*.5+d/1024*.5;}s.cm=m;}});
+setInterval(()=>{if(document.hidden)return;const live=sources.filter(s=>s.video&&s.video.readyState>=2&&s.video.videoWidth);live.forEach(s=>{const m=cmMeasure(s.video);if(m){const p=s.cm&&s.cm.Y;if(p){let d=0,sx=0,sy=0,sw=0;for(let k=0;k<1024;k++){const dd=Math.abs(m.Y[k]-p[k]);d+=dd;if(dd>14){sx+=((k&31)+.5)/32*dd;sy+=((k>>5)+.5)/32*dd;sw+=dd;}}s.motion=(s.motion||0)*.5+d/1024*.5;if(sw>400){s.mc={x:sx/sw,y:sy/sw,at:Date.now()};}}s.cm=m;}});
   const ok=s=>s.cm&&s.cm.n>=20&&s.cm.neu;const ref=live.find(s=>s.id===cmRef&&ok(s))||live.find(s=>s.local&&ok(s))||live.find(ok);
   live.forEach(s=>{const cur=s.video._cg||[1,1,1];const tg=!cmOn||!ref||s===ref?[1,1,1]:ok(s)?cmGains(ref.cm,s.cm):cur;const nx=cur.map((x,k)=>x*.7+tg[k]*.3);
     s.video._cg=Math.abs(nx[0]-1)+Math.abs(nx[1]-1)+Math.abs(nx[2]-1)<0.01?null:nx;});},2000);
@@ -1400,6 +1402,12 @@ window.cmSetRef=(id,name)=>{cmRef=id;toast(t('cmRefSet',{name:name||''}));};
 function cmPaint(){const g=$('cmSeg');if(g)[...g.children].forEach(b=>b.classList.toggle('on',(b.dataset.c==='1')===cmOn));}
 setTimeout(()=>{const g=$('cmSeg');if(g)[...g.children].forEach(b=>b.onclick=()=>{cmOn=b.dataset.c==='1';lsSet('pmc_cm',cmOn?'1':'0');cmPaint();});cmPaint();},800);
 /* zebra: stripes over parts that are too bright — on this screen only, never in the recording */
+/* auto framing: the main picture zooms in a little (1.3×) and slowly follows where things move */
+let afOn=lsGet('pmc_af','0')==='1';
+setInterval(()=>{sources.forEach(s=>{const v=s.video;if(!v)return;const on=afOn&&s.id===mainId,fresh=s.mc&&Date.now()-s.mc.at<4000;const tx=on&&fresh?s.mc.x-.5:0,ty=on&&fresh?s.mc.y-.5:0;
+  const p=v._pan||{x:0,y:0};p.x+=(tx*2-p.x)*.06;p.y+=(ty*2-p.y)*.06;v._pan=p;v._afz=(v._afz||1)+((on?1.3:1)-(v._afz||1))*.08;});},100);
+function afPaint(){const g=$('afSeg');if(g)[...g.children].forEach(b=>b.classList.toggle('on',(b.dataset.a==='1')===afOn));}
+setTimeout(()=>{const g=$('afSeg');if(g)[...g.children].forEach(b=>b.onclick=()=>{afOn=b.dataset.a==='1';lsSet('pmc_af',afOn?'1':'0');afPaint();});afPaint();},800);
 /* shooting aids (this screen only, never in the recording): zebra, focus edges, histogram, grid; photo timer */
 const AID={zebra:lsGet('pmc_zeb','0')==='1',peak:lsGet('pmc_peak','0')==='1',hist:lsGet('pmc_hist','0')==='1',grid:lsGet('pmc_grid','0')==='1'};const zebS=document.createElement('canvas');
 function aidPaint(){const g=$('aidRow');if(g)[...g.children].forEach(b=>b.classList.toggle('on',!!AID[b.dataset.k]));const z=$('zebCv'),hc=$('histCv'),on=AID.zebra||AID.peak||AID.grid;
@@ -1916,7 +1924,7 @@ function drawCover(v,x,y,w,h,zoom){
   if(v._fit==='contain'){const k=Math.min(w/cw,h/ch)*(zoom||1),dw=cw*k,dh=ch*k;ctx.save();ctx.fillStyle='#000';ctx.fillRect(x,y,w,h);ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();ctx.drawImage(I,cx0*q,cy0*q,cw*q,ch*q,x+(w-dw)/2,y+(h-dh)/2,dw,dh);ctx.restore();return;}
   const rot=v._rot||0,swap=rot===90||rot===270,tw=swap?h:w,th=swap?w:h;
   let sw,sh;const r=tw/th;if(cw/ch>r){sh=ch;sw=ch*r;}else{sw=cw;sh=cw/r;}
-  sw/=zoom;sh/=zoom;const sx=cx0+(cw-sw)/2,sy=cy0+(ch-sh)/2;
+  const AZ=v._afz||1;sw/=zoom*AZ;sh/=zoom*AZ;const P=v._pan;const sx=cx0+(cw-sw)/2+(P?Math.max(-.5,Math.min(.5,P.x))*(cw-sw):0),sy=cy0+(ch-sh)/2+(P?Math.max(-.5,Math.min(.5,P.y))*(ch-sh):0);
   if(rot){ctx.save();ctx.translate(x+w/2,y+h/2);ctx.rotate(rot*Math.PI/180);ctx.drawImage(I,sx*q,sy*q,sw*q,sh*q,-tw/2,-th/2,tw,th);ctx.restore();}
   else ctx.drawImage(I,sx*q,sy*q,sw*q,sh*q,x,y,w,h);
   }finally{ctx.filter=F;}

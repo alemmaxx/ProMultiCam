@@ -30,6 +30,8 @@ class Program(@Volatile var W: Int, @Volatile var H: Int) {
     private val plain = GlRectDrawer()
     /* zebra: moving stripes over parts that are too bright (white, no detail) — on the screen only, never in the recording */
     /* colour match: gains for the main and the second camera (set by the Director) */
+    /* auto framing: the main picture zooms in a little and slowly follows where things move (x, y: -0.5..0.5 from the middle) */
+    @Volatile var afZoom = 1f; @Volatile var panX = 0f; @Volatile var panY = 0f
     @Volatile var cgMain = floatArrayOf(1f, 1f, 1f); @Volatile var cgSec = floatArrayOf(1f, 1f, 1f)
     @Volatile var zebra = false; private val zeb = Zebra()
     /* focus peaking: sharp edges turn red on the screen (where the picture is in focus) — screen only */
@@ -176,8 +178,10 @@ class Program(@Volatile var W: Int, @Volatile var H: Int) {
     private val ONE = floatArrayOf(1f, 1f, 1f)
     private fun fill(fd: VideoFrameDrawer, f: VideoFrame, x: Int, y: Int, w: Int, hh: Int, z: Float = 1f) {
         val fa = f.rotatedWidth.toFloat() / f.rotatedHeight; val oa = w.toFloat() / hh
+        val zz = if (fd === fd1) z * afZoom else z
         mat.reset(); mat.preTranslate(0.5f, 0.5f)
-        if (z > 1.001f) mat.preScale(1f / z, 1f / z)
+        if (fd === fd1 && zz > 1.001f) { val lim = 0.5f - 0.5f / zz; mat.preTranslate(panX.coerceIn(-lim, lim), -panY.coerceIn(-lim, lim)) }
+        if (zz > 1.001f) mat.preScale(1f / zz, 1f / zz)
         if (fa > oa) mat.preScale(oa / fa, 1f) else mat.preScale(1f, fa / oa)
         mat.preTranslate(-0.5f, -0.5f)
         look.cg = if (fd === fd2) cgSec else cgMain

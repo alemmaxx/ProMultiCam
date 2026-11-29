@@ -58,9 +58,15 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
                 if (i != null) { try { Colour.measure(i)?.let { m -> neu = m.first; n = m.second; lum = m.third }
                     // movement: how much the picture changed since the last look (smart auto switching)
                     val yy = ByteArray(i.width * i.height); for (r0 in 0 until i.height) for (c0 in 0 until i.width) yy[r0 * i.width + c0] = i.dataY.get(r0 * i.strideY + c0)
-                    prevY?.let { p -> if (p.size == yy.size) { var d = 0L; for (k in yy.indices) d += kotlin.math.abs((yy[k].toInt() and 255) - (p[k].toInt() and 255)); motion = motion * 0.5f + (d.toFloat() / yy.size) * 0.5f } }
+                    prevY?.let { p -> if (p.size == yy.size) { var d = 0L; var sx = 0f; var sy = 0f; var sw = 0f
+                        for (k in yy.indices) { val dd = kotlin.math.abs((yy[k].toInt() and 255) - (p[k].toInt() and 255)); d += dd
+                            if (dd > 14) { sx += (k % i.width + 0.5f) / i.width * dd; sy += (k / i.width + 0.5f) / i.height * dd; sw += dd } }
+                        motion = motion * 0.5f + (d.toFloat() / yy.size) * 0.5f
+                        // where it moves, turned upright like the picture on screen (for auto framing)
+                        if (sw > 400f) { val bx = sx / sw; val by = sy / sw; val (ux, uy) = when (f.rotation) { 90 -> (1 - by) to bx; 180 -> (1 - bx) to (1 - by); 270 -> by to (1 - bx); else -> bx to by }; mx = ux; my = uy; mAt = now } } }
                     prevY = yy } finally { i.release() } } } catch (e: Throwable) {} }
         @Volatile var motion = 0f; private var prevY: ByteArray? = null
+        @Volatile var mx = 0.5f; @Volatile var my = 0.5f; @Volatile var mAt = 0L
         var tile: FrameLayout? = null
         var tileView: SurfaceViewRenderer? = null
         var data: PeerLink? = null
@@ -301,7 +307,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         root.addView(row); rowV = row
         qBtn = Ui.btn(c, "") {}   // quality lives in Settings
         lookBtn = Ui.btn(c, "") {}; layBtn = Ui.btn(c, "") {}; trBtn = Ui.btn(c, "") {}
-        paintChips(); fpsLoop(); cmOn = sp.getBoolean("cm", true); main.postDelayed({ colourLoop() }, 2000); main.postDelayed({ visLoop() }, 500)
+        paintChips(); fpsLoop(); afOn = sp.getBoolean("autoframe", false); main.postDelayed(afTick, 500); cmOn = sp.getBoolean("cm", true); main.postDelayed({ colourLoop() }, 2000); main.postDelayed({ visLoop() }, 500)
         return root
     }
     private lateinit var addTile: LinearLayout
@@ -344,6 +350,15 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
 
     /* Auto style: every 1.5 s look at the scene (dark place, food, faces, white product); change only after it is the same 3 times, and slowly */
     private var autoLook = false; private var autoVote = ""; private var autoN = 0
+    /* auto framing: zoom in a little (1.3×) and slowly follow the movement on the main camera */
+    private var afOn = false; private var afX = 0f; private var afY = 0f; private var afZ = 1f
+    private val afTick: Runnable = object : Runnable { override fun run() {
+        if (isDestroyed) return
+        val m = mainSrc; val fresh = m != null && android.os.SystemClock.uptimeMillis() - m.mAt < 3000
+        val tx = if (afOn && fresh) m!!.mx - 0.5f else 0f; val ty = if (afOn && fresh) m!!.my - 0.5f else 0f
+        afX += (tx - afX) * 0.06f; afY += (ty - afY) * 0.06f; afZ += ((if (afOn) 1.3f else 1f) - afZ) * 0.08f
+        prog.panX = afX; prog.panY = afY; prog.afZoom = afZ
+        main.postDelayed(this, 100) } }
     private lateinit var gridV: GridView; private lateinit var histV: HistView; private lateinit var cdTx: TextView
     private fun applyAids() {
         if (!::gridV.isInitialized) return
@@ -437,6 +452,11 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
             var on = sp.getBoolean(k, false); lateinit var b: Button
             b = Ui.pill(this, nm, on) { on = !on; sp.edit().putBoolean(k, on).apply(); Ui.setPill(this, b, on); applyAids() }; aid.addView(b) }
         s.body.addView(aid, Ui.lp(this, 6))
+        s.body.addView(Ui.section(this, "🎥 " + t("Auto framing", "Bingkai automatik")))
+        val afr = LinearLayout(this); afr.orientation = LinearLayout.HORIZONTAL; val afb = ArrayList<Button>()
+        for (on in listOf(false, true)) { val b = Ui.pill(this, if (on) t("On", "Buka") else t("Off", "Tutup"), afOn == on) { afOn = on; sp.edit().putBoolean("autoframe", on).apply(); afb.forEachIndexed { q, x -> Ui.setPill(this, x, (q == 1) == on) } }
+            afb.add(b); afr.addView(b, LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(4, 6, 4, 6) }) }
+        s.body.addView(afr)
         s.body.addView(Ui.section(this, "⏱ " + t("Photo timer", "Pemasa gambar")))
         val tmr = LinearLayout(this); tmr.orientation = LinearLayout.HORIZONTAL; val tb2 = ArrayList<Button>()
         for (n in listOf(0, 3, 10)) { val b = Ui.pill(this, if (n == 0) t("Off", "Tutup") else "${n}s", sp.getInt("ptimer", 0) == n) { sp.edit().putInt("ptimer", n).apply(); tb2.forEachIndexed { q, x -> Ui.setPill(this, x, listOf(0, 3, 10)[q] == n) } }
