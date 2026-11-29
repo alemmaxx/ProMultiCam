@@ -76,6 +76,18 @@ function withMusic(){
     ['lofi','music','Lo-fi chill','Lo-fi santai','santai',8,4,['zoomin','sway'],['fade'],'soft',null],
     ['quick','music','Quick cuts','Potongan pantas','ceria',12,2,['zoomin','pulse'],['whip','zoom','flash'],'pop',null],
     ['doors','music','Doors & circles','Pintu & bulatan','ceria',8,4,['zoomin'],['doors','circle','wipe'],'pop',null],
+    ['asmr','food','Food ASMR','ASMR makanan','santai',6,4,['zoomin','zoomout'],['fade'],'warm',['Food ASMR','ASMR Makanan'],null,null,'glow','white','lobster'],
+    ['plating','food','Plating','Hiasan hidangan','epik',4,4,['zoomin','sway'],['circle','fade'],'cine',['The final touch','Sentuhan akhir'],null,null,'retro','gold','lobster'],
+    ['iftar','food','Iftar menu','Menu berbuka','lembut',5,4,['zoomin','zoomout'],['fade'],'warm',['Iftar Menu','Menu Berbuka'],['Order before 4pm','Tempah sebelum 4 petang'],null,'glow','gold','lobster'],
+    ['catering','food','Catering','Tempahan katering','dapur',6,4,['zoomin','panl'],['fade','slide'],'warm',['CATERING','KATERING'],['Book early','Tempah awal'],null,'darkbox','gold','bricolage'],
+    ['kitchentour','life','Kitchen tour','Lawatan dapur','ceria',6,4,['panl','panr'],['slide','whip'],'pop',['Kitchen tour','Lawatan dapur'],null,null,'bubble','cyan','bricolage'],
+    ['behind','life','Behind the scenes','Di sebalik tabir','santai',6,4,['panr','zoomin'],['slideup','fade'],'soft',['Behind the scenes','Di sebalik tabir'],null,null,'highlight','yellow','bricolage'],
+    ['dayshop','life','A day at the shop','Sehari di kedai','santai',8,4,['zoomin','panl','panr'],['fade','slide'],'soft',['A day at the shop','Sehari di kedai'],null,null,'shadow','white','lobster'],
+    ['reasons','sale','3 reasons','3 sebab','tenaga',3,4,['zoomin','pulse'],['zoom','flash'],'pop',null,null,i=>[['Reason #1','Sebab #1'],['Reason #2','Sebab #2'],['Reason #3','Sebab #3']][i],'boxword','yellow','bricolage'],
+    ['unbox','sale','Unboxing','Buka kotak','ceria',6,2,['pulse','zoomin'],['zoom','flash'],'pop',['UNBOXING','BUKA KOTAK'],null,null,'bubble','yellow','bricolage'],
+    ['hype','music','Hype reel','Video hype','tenaga',10,1,['shake','pulse'],['flash','whip'],'pop',['LET\'S GO!','JOM!'],null,null,'neon','orange','bricolage'],
+    ['elegant','music','Elegant','Elegan','lembut',5,4,['zoomin','zoomout'],['white','fade'],'soft',['Elegant moments','Detik elegan'],null,null,'glow','white','lobster'],
+    ['weekend2','greet','Weekend special','Istimewa hujung minggu','ceria',5,4,['zoomin','sway'],['zoom','fade'],'pop',['Happy weekend!','Selamat hujung minggu!'],null,null,'bubble','pink','bricolage'],
     ['piano','music','Soft piano','Piano lembut','lembut',6,4,['zoomin','zoomout'],['fade','white'],'soft',null]];
   return S.map(([id,cat,en,ms,song,n,beats,fxs,trs,look,title,sub,each,tStyle='boxword',tCol='yellow',tFont='bricolage'])=>{
     const d=beats*60/SONG_BPM[song],total=d*n;

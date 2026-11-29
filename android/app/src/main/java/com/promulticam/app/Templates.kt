@@ -107,6 +107,18 @@ object Templates {
             St("lofi", "music", "Lo-fi chill", "Lo-fi santai", "santai", 8, 4, listOf("zoomin", "sway"), listOf("fade"), "soft", null),
             St("quick", "music", "Quick cuts", "Potongan pantas", "ceria", 12, 2, listOf("zoomin", "pulse"), listOf("whip", "zoom", "flash"), "pop", null),
             St("doors", "music", "Doors & circles", "Pintu & bulatan", "ceria", 8, 4, listOf("zoomin"), listOf("doors", "circle", "wipe"), "pop", null),
+            St("asmr", "food", "Food ASMR", "ASMR makanan", "santai", 6, 4, listOf("zoomin", "zoomout"), listOf("fade"), "warm", "Food ASMR" to "ASMR Makanan", tStyle = "glow", tCol = "white", tFont = "lobster"),
+            St("plating", "food", "Plating", "Hiasan hidangan", "epik", 4, 4, listOf("zoomin", "sway"), listOf("circle", "fade"), "cine", "The final touch" to "Sentuhan akhir", tStyle = "retro", tCol = "gold", tFont = "lobster"),
+            St("iftar", "food", "Iftar menu", "Menu berbuka", "lembut", 5, 4, listOf("zoomin", "zoomout"), listOf("fade"), "warm", "Iftar Menu" to "Menu Berbuka", "Order before 4pm" to "Tempah sebelum 4 petang", tStyle = "glow", tCol = "gold", tFont = "lobster"),
+            St("catering", "food", "Catering", "Tempahan katering", "dapur", 6, 4, listOf("zoomin", "panl"), listOf("fade", "slide"), "warm", "CATERING" to "KATERING", "Book early" to "Tempah awal", tStyle = "darkbox", tCol = "gold", tFont = "bricolage"),
+            St("kitchentour", "life", "Kitchen tour", "Lawatan dapur", "ceria", 6, 4, listOf("panl", "panr"), listOf("slide", "whip"), "pop", "Kitchen tour" to "Lawatan dapur", tStyle = "bubble", tCol = "cyan", tFont = "bricolage"),
+            St("behind", "life", "Behind the scenes", "Di sebalik tabir", "santai", 6, 4, listOf("panr", "zoomin"), listOf("slideup", "fade"), "soft", "Behind the scenes" to "Di sebalik tabir", tStyle = "highlight", tCol = "yellow", tFont = "bricolage"),
+            St("dayshop", "life", "A day at the shop", "Sehari di kedai", "santai", 8, 4, listOf("zoomin", "panl", "panr"), listOf("fade", "slide"), "soft", "A day at the shop" to "Sehari di kedai", tStyle = "shadow", tCol = "white", tFont = "lobster"),
+            St("reasons", "sale", "3 reasons", "3 sebab", "tenaga", 3, 4, listOf("zoomin", "pulse"), listOf("zoom", "flash"), "pop", null, each = { listOf("Reason #1" to "Sebab #1", "Reason #2" to "Sebab #2", "Reason #3" to "Sebab #3")[it] }, tStyle = "boxword", tCol = "yellow", tFont = "bricolage"),
+            St("unbox", "sale", "Unboxing", "Buka kotak", "ceria", 6, 2, listOf("pulse", "zoomin"), listOf("zoom", "flash"), "pop", "UNBOXING" to "BUKA KOTAK", tStyle = "bubble", tCol = "yellow", tFont = "bricolage"),
+            St("hype", "music", "Hype reel", "Video hype", "tenaga", 10, 1, listOf("shake", "pulse"), listOf("flash", "whip"), "pop", "LET'S GO!" to "JOM!", tStyle = "neon", tCol = "orange", tFont = "bricolage"),
+            St("elegant", "music", "Elegant", "Elegan", "lembut", 5, 4, listOf("zoomin", "zoomout"), listOf("white", "fade"), "soft", "Elegant moments" to "Detik elegan", tStyle = "glow", tCol = "white", tFont = "lobster"),
+            St("weekend2", "greet", "Weekend special", "Istimewa hujung minggu", "ceria", 5, 4, listOf("zoomin", "sway"), listOf("zoom", "fade"), "pop", "Happy weekend!" to "Selamat hujung minggu!", tStyle = "bubble", tCol = "pink", tFont = "bricolage"),
             St("piano", "music", "Soft piano", "Piano lembut", "lembut", 6, 4, listOf("zoomin", "zoomout"), listOf("fade", "white"), "soft", null))
         return showcase() + stories() + S.map { st ->
             val bpm = MusicLib.ALL.first { it.id == st.song }.bpm; val beat = 60f / bpm; val d = st.beats * beat
