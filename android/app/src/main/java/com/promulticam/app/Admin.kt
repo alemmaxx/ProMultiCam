@@ -58,7 +58,7 @@ object Notifier {
         val sp = c.getSharedPreferences("pmc", Context.MODE_PRIVATE)
         sp.getLong("apkDl", -1L).let { if (it >= 0) try { dm.remove(it) } catch (e: Exception) {} }
         java.io.File(c.getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS), "ProMultiCam.apk").delete()
-        val id = dm.enqueue(android.app.DownloadManager.Request(android.net.Uri.parse("https://promulticam.web.app/apk/ProMultiCam.apk?t=" + System.currentTimeMillis()))
+        val id = dm.enqueue(android.app.DownloadManager.Request(android.net.Uri.parse("https://github.com/alemmaxx/ProMultiCam/releases/download/app-latest/ProMultiCam.apk"))
             .setTitle("ProMultiCam").setDescription(Ui.t("Downloading the new version", "Memuat turun versi baru"))
             .setMimeType("application/vnd.android.package-archive").setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE)
             .setDestinationInExternalFilesDir(c, android.os.Environment.DIRECTORY_DOWNLOADS, "ProMultiCam.apk"))
@@ -87,6 +87,7 @@ object Notifier {
                         Intent(c, AdminActivity::class.java).putExtra("tab", 4))
                 }
             } else {
+                if (!sp.getBoolean("chatUsed", false)) { userUnread = false; return }   // never wrote to support: nothing to check (saves reads)
                 val d = Fs.get("supportChats/" + Auth.uid) ?: run { userUnread = false; return }
                 userUnread = d.b("unreadUser") && d.s("lastFrom") == "admin"
                 if (d.b("unreadUser") && d.s("lastFrom") == "admin" && d.t("lastAt") > sp.getLong("nUser", 0)) {

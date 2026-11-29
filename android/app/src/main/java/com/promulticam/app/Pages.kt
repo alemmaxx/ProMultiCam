@@ -171,7 +171,11 @@ class SupportActivity : PageActivity() {
     override val title0 get() = t("Support", "Sokongan")
     private var alive = true
     private var lastN = -1
-    private val feed by lazy { Feed("messages", "supportChats/" + Auth.uid, 300) }
+    private val feed by lazy { Feed("messages", "supportChats/" + Auth.uid, 100) }
+    private var fg = true
+    private val tick = Runnable { if (alive && fg) poll(true) }
+    override fun onPause() { fg = false; main.removeCallbacks(tick); super.onPause() }
+    override fun onResume() { super.onResume(); if (!fg) { fg = true; main.removeCallbacks(tick); poll(true) } }
     private var pending: String? = null
     private lateinit var inp: android.widget.EditText
     private var topic = ""
@@ -203,6 +207,7 @@ class SupportActivity : PageActivity() {
     private fun send(v: String, img: String?) {
         if (v.isEmpty() && img == null) return
         if (topic.isEmpty()) { toast(t("Choose the issue first", "Pilih jenis masalah dahulu")); return }
+        getSharedPreferences("pmc", Context.MODE_PRIVATE).edit().putBoolean("chatUsed", true).apply()   // only then the app checks for replies
         inp.setText("")
         bg { val ok = Chat.send(Auth.uid ?: "", "user", v, img, topic); main.post { if (!ok) { inp.setText(v); toast(t("Not sent. Try again.", "Tidak dihantar. Cuba lagi.")) } else poll(false) } }
     }
@@ -220,7 +225,7 @@ class SupportActivity : PageActivity() {
         bg { val ch = try { feed.refresh() } catch (e: Exception) { false }; val l = ArrayList(feed.docs)
             main.post { if (!alive) return@post
                 if (ch || lastN < 0) { lastN = l.size; Chat.show(this, body, l, "user", t("Hi! How can we help you with ProMultiCam?", "Hai! Apa yang boleh kami bantu tentang ProMultiCam?")) }
-                if (again) main.postDelayed({ if (alive) poll(true) }, 5000) } }
+                if (again && fg) { main.removeCallbacks(tick); main.postDelayed(tick, 8000) } } }
     }
 }
 
@@ -395,7 +400,7 @@ class AboutActivity : PageActivity() {
 class ApkActivity : PageActivity() {
     override val title0 get() = "App Update"
     private val VJ = "https://promulticam.web.app/apk/version.json"
-    private val APK = "https://promulticam.web.app/apk/ProMultiCam.apk"
+    private val APK = "https://github.com/alemmaxx/ProMultiCam/releases/download/app-latest/ProMultiCam.apk"
     override fun build() {
         val pi = try { packageManager.getPackageInfo(packageName, 0) } catch (e: Exception) { null }
         val mine = pi?.versionName ?: ""; val code = pi?.longVersionCode ?: 0

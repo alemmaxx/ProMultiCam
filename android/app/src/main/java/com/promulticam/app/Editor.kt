@@ -659,7 +659,6 @@ class EditorActivity : AppCompatActivity() {
         tool("‹", t("Back", "Kembali")) { mainTools() }
         tool("♪", t("Music", "Muzik")) { musicSheet() }
         tool("🔊", t("Sound FX", "Kesan bunyi")) { sfxSheet() }
-        tool("🗣", t("AI voice", "Suara AI")) { voiceSheet(null) }
         tool("🎙", t("Record voice", "Rakam suara")) { recSheet() }
         tool(if (origVol == 0f) "🔇" else "🔈", t("Original", "Bunyi asal"), origVol != 1f) { volSheet(t("Original sound (all clips)", "Bunyi asal (semua klip)"), origVol) { v -> origVol = v; clipLook() } }
     }
@@ -712,7 +711,6 @@ class EditorActivity : AppCompatActivity() {
         tool("🔈", t("Volume", "Volum"), s.vol != 1f) { volSheet(t("Volume", "Volum"), s.vol) { v -> s.vol = v; mixLater() } }
         if (s.kind == "music") tool("〰", t("Fade", "Pudar"), s.fade && (s.fi > 0 || s.fo > 0)) { fadeSheet(null, s) }
         if (s.kind == "music") tool("🥁", t("Cut to beat", "Ikut rentak")) { beatSheet(s) }
-        if (s.kind == "voice") tool("✎", t("Edit", "Ubah")) { voiceSheet(s) }
         tool("⇤", t("Start here", "Mula sini")) { if (tl.time < s.e - 300_000) { snap(); val d = tl.time - s.s; s.s = tl.time; if (s.kind != "music") s.e = minOf(total(), s.e + d); rebuild(tl.time) } }
         tool("⇥", t("End here", "Tamat sini")) { if (tl.time > s.s + 300_000) { snap(); s.e = tl.time; rebuild(tl.time) } }
         tool("⧉", t("Duplicate", "Salin")) { snap(); val d = s.e - s.s; sounds.add(s.copy().also { it.s = minOf(total() - 300_000, tl.time); it.e = minOf(total(), it.s + d) }); rebuild(tl.time) }
@@ -811,7 +809,7 @@ class EditorActivity : AppCompatActivity() {
                 val canDel = g.it.kind == "mine" || (g.sharedId != null && (Auth.isAdmin || g.ownerUid == Auth.uid)) || (g.it.kind == "server" && Auth.isAdmin)
                 if (canDel) AlertDialog.Builder(this).setMessage(t("Delete this template?", "Padam templat ini?")).setPositiveButton(t("Delete", "Padam")) { _, _ ->
                     when { g.it.kind == "mine" -> { Templates.deleteMine(this, g.it.id); (c.parent as? android.view.ViewGroup)?.removeView(c) }
-                        else -> Thread { val ok = if (g.sharedId != null) Shared.delete(g.sharedId) else Templates.unpublish(g.it.id); main.post { if (ok) c.visibility = View.INVISIBLE } }.start() } }
+                        else -> Thread { val ok = if (g.sharedId != null) Shared.delete(g.sharedId).also { if (it) ListCache.drop(this, "shared") } else Templates.unpublish(g.it.id); main.post { if (ok) c.visibility = View.INVISIBLE } }.start() } }
                     .setNegativeButton(t("Cancel", "Batal"), null).show()
                 true }
             return c
@@ -832,8 +830,8 @@ class EditorActivity : AppCompatActivity() {
         search.addTextChangedListener(object : android.text.TextWatcher { override fun afterTextChanged(e: android.text.Editable?) { show() }
             override fun beforeTextChanged(a: CharSequence?, b1: Int, c: Int, d1: Int) {}; override fun onTextChanged(a: CharSequence?, b1: Int, c: Int, d1: Int) {} })
         show()
-        Thread { val sv = Templates.server().map { G(it, "promulticam", -1, "", null, null) }
-            val sh = Shared.list().map { x -> G(Templates.Item("c_" + x.id, x.name, x.j, "shared"), x.user, x.uses, x.cover, x.id, x.uid) }
+        Thread { val sv = Templates.server(this).map { G(it, "promulticam", -1, "", null, null) }
+            val sh = Shared.list(this).map { x -> G(Templates.Item("c_" + x.id, x.name, x.j, "shared"), x.user, x.uses, x.cover, x.id, x.uid) }
             main.post { gServer = sv; gShared = sh; if (s.dialog.isShowing) show() } }.start()
         // closing the gallery (back or ✕) with nothing chosen goes straight back to where you came from
         var chosen = false
@@ -912,7 +910,7 @@ class EditorActivity : AppCompatActivity() {
                 val wt = wait(t("Sharing…", "Berkongsi…"))
                 Thread {
                     val cover = try { coverNow() } catch (e: Exception) { null }
-                    val ok = cover != null && Shared.share(n, un, cats[w], projectTemplate(n), cover)
+                    val ok = (cover != null && Shared.share(n, un, cats[w], projectTemplate(n), cover)).also { if (it) ListCache.drop(this, "shared") }
                     main.post { wt.dismiss(); toast(if (ok) t("Shared with everyone 🌍", "Dikongsi kepada semua 🌍") else t("Could not share", "Gagal dikongsi")) } }.start()
             }.show() }
     }
@@ -1507,7 +1505,7 @@ class EditorActivity : AppCompatActivity() {
         val ld = Ui.label(this, t("Loading…", "Memuatkan…"), 13f, Ui.SUB); lib.addView(ld)
         fun getSong(song: SrvMusic.Song, then: (File) -> Unit) { val w = wait(t("Downloading…", "Memuat turun…"))
             Thread { val f = SrvMusic.file(this, song); main.post { w.dismiss(); if (f == null) toast(t("No internet connection", "Tiada sambungan internet")) else then(f) } }.start() }
-        Thread { val l = SrvMusic.list(); main.post { lib.removeView(ld)
+        Thread { val l = SrvMusic.list(this); main.post { lib.removeView(ld)
             if (l.isEmpty()) lib.addView(Ui.label(this, t("None yet", "Belum ada"), 13f, Ui.SUB))
             l.forEach { song -> val r = LinearLayout(this); r.orientation = LinearLayout.HORIZONTAL
                 r.addView(Ui.btn(this, "▶  " + song.name) { stop(); getSong(song) { f -> if (s.dialog.isShowing) try { mp = android.media.MediaPlayer().apply { setDataSource(f.absolutePath); prepare(); start() } } catch (e: Exception) {} } },

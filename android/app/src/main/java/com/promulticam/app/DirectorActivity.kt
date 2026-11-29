@@ -377,8 +377,6 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
             val b = Ui.pill(this, name, blMode == id) { blMode = id; sp.edit().putString("bl", id).apply(); blN = 0; blSet(id == "on"); blb.forEachIndexed { j, p -> Ui.setPill(this, p, listOf("off", "auto", "on")[j] == blMode) } }
             blb.add(b); blRow.addView(b, LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(4, 6, 4, 6) }) }
         s.body.addView(blRow)
-        s.body.addView(Ui.hint(this, t("For bright windows or lights behind people: keeps the background visible and brightens faces. Camera phones with their own HDR use it.",
-            "Untuk tingkap atau lampu terang di belakang: latar belakang kekal nampak dan muka jadi cerah. Telefon kamera yang ada HDR sendiri akan guna HDR itu.")))
         s.body.addView(Ui.section(this, t("Layout", "Susun atur")))
         val lay = LinearLayout(this); lay.orientation = LinearLayout.HORIZONTAL
         val lb = ArrayList<Button>()

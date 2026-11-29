@@ -34,9 +34,23 @@
             "value": "application/json"
           }
         ]
+      },
+      {
+        "source": "**/*.@(png|jpg|jpeg|webp|gif|svg|woff|woff2|ttf|mp3|wav|ogg)",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=604800"
+          }
+        ]
       }
     ],
     "redirects": [
+      {
+        "source": "/apk/ProMultiCam.apk",
+        "destination": "https://github.com/alemmaxx/ProMultiCam/releases/download/app-latest/ProMultiCam.apk",
+        "type": 302
+      },
       {
         "source": "/join/:code",
         "destination": "/?join=:code",

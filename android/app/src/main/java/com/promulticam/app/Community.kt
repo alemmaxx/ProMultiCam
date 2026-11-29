@@ -49,7 +49,7 @@ object Profile {
 /* templates shared by users, with a cover picture and how many times they were used */
 object Shared {
     class T(val id: String, val name: String, val user: String, val uid: String, val uses: Long, val cover: String, val j: JSONObject)
-    fun list(): List<T> = try { Fs.list("shared", "uses", limit = 80).mapNotNull { d -> try { T(d.id, d.s("name"), d.s("user"), d.s("uid"), d.n("uses").toLong(), d.s("cover"), JSONObject(d.s("json"))) } catch (e: Exception) { null } } } catch (e: Exception) { emptyList() }
+    fun list(c: android.content.Context): List<T> = try { ListCache.get(c, "shared", null, 6 * 3_600_000L) { Fs.list("shared", "uses", limit = 80) }.mapNotNull { d -> try { T(d.id, d.s("name"), d.s("user"), d.s("uid"), d.n("uses").toLong(), d.s("cover"), JSONObject(d.s("json"))) } catch (e: Exception) { null } } } catch (e: Exception) { emptyList() }
     fun share(name: String, user: String, cat: String, j: JSONObject, cover: Bitmap): Boolean {
         val uid = Auth.uid ?: return false
         j.put("name", name).put("cat", cat)

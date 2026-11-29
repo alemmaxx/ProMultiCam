@@ -22,6 +22,23 @@ try {
   const db = F.getFirestore(app, C.dbId || 'promulticam');
   const fns = Fn.getFunctions(app, C.region || 'asia-southeast1');
   const call = (name, data) => Fn.httpsCallable(fns, name)(data || {}).then(r => r.data);
+  /* a small store on this phone for lists that rarely change (saves database reads) */
+  const H = 3600000, D = 24 * H;
+  const kvDb = new Promise((ok) => { try { const q = indexedDB.open('pmc_cache', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onsuccess = () => ok(q.result); q.onerror = () => ok(null); } catch (e) { ok(null); } });
+  const kv = {
+    get: async (k) => { const d = await kvDb; if (!d) return null; return new Promise((ok) => { try { const q = d.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); } catch (e) { ok(null); } }); },
+    set: async (k, v) => { const d = await kvDb; if (!d) return; try { d.transaction('kv', 'readwrite').objectStore('kv').put(v, k); } catch (e) {} },
+    del: async (k) => { const d = await kvDb; if (!d) return; try { d.transaction('kv', 'readwrite').objectStore('kv').delete(k); } catch (e) {} }
+  };
+  const plain = (d) => { const o = { id: d.id, ...d.data() }; for (const k in o) if (o[k] && typeof o[k].toMillis === 'function') o[k] = o[k].toMillis(); return o; };
+  let listsV = null;   // when the admin last changed templates / songs (one small read, at most every 10 minutes)
+  const lists = async () => { if (listsV && Date.now() - listsV.at < 600000) return listsV;
+    try { const d = (await F.getDoc(F.doc(db, 'config/lists'))).data() || {}; listsV = { at: Date.now(), tpl: d.tpl?.toMillis?.() || 0, music: d.music?.toMillis?.() || 0 }; }
+    catch (e) { listsV = { at: Date.now(), tpl: -1, music: -1 }; } return listsV; };
+  const cached = async (k, verKey, ttl, fetcher, force) => {
+    const c = await kv.get(k); const v = verKey ? (await lists())[verKey] : 0;
+    if (!force && c && Date.now() - c.at < ttl && (!verKey || v === -1 || c.v === v)) return c.data;
+    try { const data = await fetcher(); kv.set(k, { at: Date.now(), v, data }); return data; } catch (e) { if (c) return c.data; throw e; } };
 
   Object.assign(PMC, {
     login: (email, pw) => A.signInWithEmailAndPassword(auth, email, pw),
@@ -38,7 +55,6 @@ try {
     createBill: (plan, promo, phone) => call('pmc_createBill', { plan, promo, phone }),
     checkPayment: (id) => call('pmc_checkPayment', { id }),
     redeem: (code) => call('pmc_redeemPromo', { code }),
-    tts: (o) => call('pmc_tts', o),
     call,
     chatListen: (cb) => {
       const u = auth.currentUser; if (!u) return () => {};
@@ -86,7 +102,7 @@ try {
     // community chat: a live list that only sends what changed
     loungeListen: (cb) => {
       if (!auth.currentUser) return () => {};
-      const q = F.query(F.collection(db, 'lounge'), F.orderBy('at', 'asc'), F.limitToLast(120));
+      const q = F.query(F.collection(db, 'lounge'), F.orderBy('at', 'asc'), F.limitToLast(40));
       return F.onSnapshot(q, s => cb(s.docs.map(d => ({ id: d.id, ...d.data(), ms: d.data().at?.toMillis?.() || Date.now() }))), () => cb(null));
     },
     loungeSend: async (text, user) => {
@@ -96,20 +112,23 @@ try {
     },
     loungeDel: (id) => F.deleteDoc(F.doc(db, 'lounge/' + id)),
     // templates: shared by users, published by the super admin, and the user's own (same places as the app)
-    tplShared: async () => { const q = F.query(F.collection(db, 'shared'), F.orderBy('uses', 'desc'), F.limit(80)); const r = await F.getDocs(q);
-      return r.docs.map(d => ({ id: d.id, ...d.data() })); },
+    // lists are kept on this phone to save database reads: admin templates and songs are fetched again only when the admin
+    // changes them (config/lists), shared templates every 6 hours, the user's own when they save or delete one
+    tplShared: (force) => cached('shared', null, 6 * H, async () => { const q = F.query(F.collection(db, 'shared'), F.orderBy('uses', 'desc'), F.limit(80)); const r = await F.getDocs(q); return r.docs.map(plain); }, force),
     tplShare: async (name, user, cat, json, cover) => { const u = auth.currentUser; if (!u) throw new Error('auth');
-      await F.addDoc(F.collection(db, 'shared'), { name, user, uid: u.uid, uses: 0, cat, cover, json, at: F.serverTimestamp() }); },
+      await F.addDoc(F.collection(db, 'shared'), { name, user, uid: u.uid, uses: 0, cat, cover, json, at: F.serverTimestamp() }); kv.del('shared'); },
     tplUsed: (id) => F.updateDoc(F.doc(db, 'shared/' + id), { uses: F.increment(1) }).catch(() => {}),
-    tplDelShared: (id) => F.deleteDoc(F.doc(db, 'shared/' + id)),
-    tplServer: async () => { const r = await F.getDocs(F.query(F.collection(db, 'templates'), F.limit(200))); return r.docs.map(d => ({ id: d.id, ...d.data() })); },
-    tplMine: async () => { const u = auth.currentUser; if (!u) return []; const r = await F.getDocs(F.query(F.collection(db, 'usertpl'), F.where('uid', '==', u.uid)));
-      return r.docs.map(d => ({ id: d.id, ...d.data() })); },
+    tplDelShared: async (id) => { await F.deleteDoc(F.doc(db, 'shared/' + id)); kv.del('shared'); },
+    tplServer: (force) => cached('tpl', 'tpl', 7 * D, async () => { const r = await F.getDocs(F.query(F.collection(db, 'templates'), F.limit(200))); return r.docs.map(plain); }, force),
+    tplMine: (force) => { const u = auth.currentUser; if (!u) return Promise.resolve([]);
+      return cached('mine_' + u.uid, null, D, async () => { const r = await F.getDocs(F.query(F.collection(db, 'usertpl'), F.where('uid', '==', u.uid))); return r.docs.map(plain); }, force); },
     tplSaveMine: async (json) => { const u = auth.currentUser; if (!u) throw new Error('auth'); const file = 't_' + Date.now() + '.json';
-      await F.setDoc(F.doc(db, 'usertpl/' + u.uid + '_' + file.replace(/\.json$/, '')), { uid: u.uid, file, json, at: F.serverTimestamp() }); },
-    tplDelMine: (id) => F.deleteDoc(F.doc(db, 'usertpl/' + id)),
-    musicList: async () => { const r = await F.getDocs(F.query(F.collection(db, 'music'), F.limit(300))); return r.docs.map(d => ({ id: d.id, ...d.data() })); },
-    musicPart: async (id, k) => { const s = await F.getDoc(F.doc(db, 'musicParts/' + id + '_' + k)); return s.exists() ? s.data().d : null; },
+      await F.setDoc(F.doc(db, 'usertpl/' + u.uid + '_' + file.replace(/\.json$/, '')), { uid: u.uid, file, json, at: F.serverTimestamp() }); kv.del('mine_' + u.uid); },
+    tplDelMine: async (id) => { await F.deleteDoc(F.doc(db, 'usertpl/' + id)); const u = auth.currentUser; if (u) kv.del('mine_' + u.uid); },
+    musicList: (force) => cached('music', 'music', 7 * D, async () => { const r = await F.getDocs(F.query(F.collection(db, 'music'), F.limit(300))); return r.docs.map(plain); }, force),
+    // song pieces are kept too: a song is downloaded once per phone
+    musicPart: async (id, k) => { const key = 'mp_' + id + '_' + k; const c = await kv.get(key); if (c && c.data) return c.data;
+      const s = await F.getDoc(F.doc(db, 'musicParts/' + id + '_' + k)); const d = s.exists() ? s.data().d : null; if (d) kv.set(key, { at: Date.now(), data: d }); return d; },
     listPayments: async () => {
       if (!auth.currentUser) return [];
       const q = F.query(F.collection(db, 'payments'), F.where('uid', '==', auth.currentUser.uid));

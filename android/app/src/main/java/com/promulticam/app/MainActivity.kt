@@ -35,7 +35,9 @@ class MainActivity : AppCompatActivity() {
             requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 7)
     }
     private var builtAdmin = false
-    override fun onResume() { super.onResume(); paintLogin(); Auth.refreshProfile { paintLogin(); if (Auth.isAdmin != builtAdmin) recreate() }; alive = true; checkLoop(); cloud() }
+    override fun onResume() { super.onResume(); paintLogin(); Auth.refreshProfile { paintLogin(); if (Auth.isAdmin != builtAdmin) recreate() }; alive = true; window.decorView.removeCallbacks(loopR); checkLoop(); if (System.currentTimeMillis() - lastCloud > 30 * 60_000L) { lastCloud = System.currentTimeMillis(); cloud() } }
+    private var lastCloud = 0L   // settings sync: at most every 30 minutes (saves database reads)
+    private val loopR = Runnable { checkLoop() }
     /* settings, logos and own templates follow the account to any phone */
     private fun cloud() { if (!Auth.signedIn) return; Thread { val got = CloudSync.sync(this); if (got) runOnUiThread { if (!isFinishing) { Ui.reloadLang(this); recreate() } } }.start() }
     override fun onPause() { super.onPause(); alive = false }
@@ -51,11 +53,11 @@ class MainActivity : AppCompatActivity() {
             .setPositiveButton(t("Close", "Tutup")) { _, _ -> finishAffinity() }.setNegativeButton(t("Cancel", "Batal"), null).show()
     }
     @Deprecated("back") override fun onBackPressed() { askExit() }
-    /* new support messages: notification + count on the Super Admin button, every 30 s while open */
+    /* new support messages: notification + count on the Super Admin button, every 60 s while the home screen is open */
     private fun checkLoop() {
         if (!alive) return
         Thread { Notifier.checkSync(this); runOnUiThread { paintBadges() } }.start()
-        window.decorView.postDelayed({ checkLoop() }, 30_000)
+        window.decorView.removeCallbacks(loopR); window.decorView.postDelayed(loopR, 60_000)
     }
 
     private fun build() {

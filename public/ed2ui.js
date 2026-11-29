@@ -159,7 +159,7 @@ function mainTools(){const p=ED.p;
   tool('🏷',L('Brand','Jenama'),()=>{snap();const i=p.layers.findIndex(l=>l.kind==='brand');if(i>=0){p.layers.splice(i,1);toastE(L('Brand removed','Jenama dibuang'));}else{const l=ED.newLayer('brand',0,ED.total());p.layers.push(l);toastE(L('Your brand from the Director is added','Jenama anda dari Pengarah ditambah'));}changed();},p.layers.some(l=>l.kind==='brand'));
   tool('⬚',L('Format','Format'),()=>formatSheet());tool('＋',L('Add clip','Tambah klip'),()=>addMedia(false));}
 function audioTools(){tools.innerHTML='';tool('‹',L('Back','Kembali'),()=>refreshTools());tool('♪',L('Music','Muzik'),()=>musicSheet());tool('🔊',L('Sound FX','Kesan bunyi'),()=>sfxSheet());
-  tool('🗣',L('AI voice','Suara AI'),()=>voiceSheet());tool('🎙',L('Record voice','Rakam suara'),()=>recSheet());
+  tool('🎙',L('Record voice','Rakam suara'),()=>recSheet());
   tool(ED.p.origVol===0?'🔇':'🔈',L('Original','Bunyi asal'),()=>volSheet(L('Original sound (all clips)','Bunyi asal (semua klip)'),ED.p.origVol==null?1:ED.p.origVol,v=>{ED.p.origVol=v;}),ED.p.origVol!==1);}
 function clipTools(i){const c=ED.p.clips[i];back();
   tool('✂',L('Split','Belah'),()=>split());tool('❄',L('Freeze','Beku'),()=>freeze());if(c.kind!=='video')tool('⏱',L('Duration','Tempoh'),()=>durSheet(i));
@@ -189,7 +189,6 @@ function layerTools(i){const l=ED.p.layers[i];back();
 function soundTools(i){const s=ED.p.sounds[i];back();
   tool('🔈',L('Volume','Volum'),()=>volSheet(L('Volume','Volum'),s.vol,v=>{s.vol=v;}),s.vol!==1);
   if(s.kind==='song'||s.kind==='music'){tool('〰',L('Fade','Pudar'),()=>fadeSheet(null,s),s.fade&&(s.fi>0||s.fo>0));tool('🥁',L('Cut to beat','Ikut rentak'),()=>beatSheet(s));}
-  if(s.kind==='voice'&&s.text)tool('✎',L('Edit','Ubah'),()=>voiceSheet(s));
   tool('⇤',L('Start here','Mula sini'),()=>{if(ED.t<s.e-0.3){snap();const d=ED.t-s.s;s.s=ED.t;if(s.kind!=='song'&&s.kind!=='music')s.e=Math.min(ED.total(),s.e+d);changed();}});
   tool('⇥',L('End here','Tamat sini'),()=>{if(ED.t>s.s+0.3){snap();s.e=ED.t;changed();}});
   tool('⧉',L('Duplicate','Salin'),()=>{snap();const d=s.e-s.s,n=JSON.parse(JSON.stringify(s));n.id=ED.uid();n.s=Math.min(ED.total()-0.3,ED.t);n.e=Math.min(ED.total(),n.s+d);ED.p.sounds.push(n);changed();});

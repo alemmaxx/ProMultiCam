@@ -232,9 +232,9 @@ object Templates {
     fun saveMine(c: Context, j: JSONObject) { File(dir(c), "t_" + System.currentTimeMillis() + ".json").writeText(j.toString()) }
     fun deleteMine(c: Context, id: String) { File(dir(c), id.removePrefix("m_") + ".json").delete(); CloudSync.dropTemplate(c, id.removePrefix("m_") + ".json") }
     /* ---- on the server (published by the super admin) ---- */
-    fun server(): List<Item> = try { Fs.list("templates", "at", limit = 200).mapNotNull { d -> try { Item("s_" + d.id, d.s("name"), JSONObject(d.s("json")), "server") } catch (e: Exception) { null } } } catch (e: Exception) { emptyList() }
-    fun publish(j: JSONObject): Boolean = Fs.write("templates/" + Fs.newId(), mapOf("name" to j.optString("name"), "json" to j.toString()), now = listOf("at"), merge = false)
-    fun unpublish(id: String): Boolean = Fs.delete("templates/" + id.removePrefix("s_"))
+    fun server(c: Context): List<Item> = try { ListCache.get(c, "tpl", "tpl", 7 * 86_400_000L) { Fs.list("templates", "at", limit = 200) }.mapNotNull { d -> try { Item("s_" + d.id, d.s("name"), JSONObject(d.s("json")), "server") } catch (e: Exception) { null } } } catch (e: Exception) { emptyList() }
+    fun publish(j: JSONObject): Boolean = Fs.write("templates/" + Fs.newId(), mapOf("name" to j.optString("name"), "json" to j.toString()), now = listOf("at"), merge = false).also { if (it) ListCache.bump("tpl") }
+    fun unpublish(id: String): Boolean = Fs.delete("templates/" + id.removePrefix("s_")).also { if (it) ListCache.bump("tpl") }
 
     /* the edit in the editor → a template (videos/photos become empty slots; text, stickers, brand and sound effects are kept) */
     fun fromProject(name: String, W: Int, H: Int, clips: List<Clip>, layers: List<Layer>, sounds: List<Sound>): JSONObject {

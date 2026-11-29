@@ -65,7 +65,11 @@ class AppCompatActivityLike(val act: androidx.appcompat.app.AppCompatActivity)
 /* the community chat: everyone signed in can talk; kind words only */
 class LoungeActivity : PageActivity() {
     override val title0 get() = Ui.t("Community chat", "Sembang komuniti")
-    private var alive = true; private val feed = Feed("lounge", newestFirstLimit = 120)
+    private var alive = true; private var fg = true; private val feed = Feed("lounge", newestFirstLimit = 40, fullEvery = 40)
+    // checks for new messages every 15 s, only while this screen is in front (saves database reads)
+    private val tick = Runnable { if (alive && fg) poll(true) }
+    override fun onPause() { fg = false; main.removeCallbacks(tick); super.onPause() }
+    override fun onResume() { super.onResume(); if (!fg) { fg = true; main.removeCallbacks(tick); poll(true) } }
     private lateinit var inp: android.widget.EditText; private lateinit var sv: ScrollView
     override fun build() {
         body.parent?.let { sv = it as ScrollView }
@@ -91,7 +95,7 @@ class LoungeActivity : PageActivity() {
         Thread { val changed = try { feed.refresh() } catch (e: Exception) { false }; val l = ArrayList(feed.docs)
             main.post { if (!alive) return@post
                 if (changed) show(l)
-                if (again) main.postDelayed({ if (alive) poll(true) }, 4000) } }.start()
+                if (again && fg) { main.removeCallbacks(tick); main.postDelayed(tick, 15_000) } } }.start()
     }
     private fun show(l: List<Fs.Doc>) {
         while (body.childCount > 1) body.removeViewAt(1)
