@@ -238,7 +238,7 @@ object Templates {
 
     /* the edit in the editor → a template (videos/photos become empty slots; text, stickers, brand and sound effects are kept) */
     fun fromProject(name: String, W: Int, H: Int, clips: List<Clip>, layers: List<Layer>, sounds: List<Sound>): JSONObject {
-        val slots = clips.map { c -> slot(c.dur / 1e6f, c.fx, c.trans, c.look, c.fi, c.fo).put("speed", c.speed.toDouble()).put("bri", c.bri.toDouble()).put("con", c.con.toDouble()).put("sat", c.sat.toDouble())
+        val slots = clips.map { c -> slot(c.dur / 1e6f, c.fx, c.trans, c.look, c.fi, c.fo).put("media", if (c.still) "image" else "video").put("speed", c.speed.toDouble()).put("bri", c.bri.toDouble()).put("con", c.con.toDouble()).put("sat", c.sat.toDouble())
             .put("blur", c.blur).put("kf", c.kf).put("dn", c.dn) }
         val ls = layers.filter { it.kind in listOf("text", "sticker", "brand", "deco") }.map { l -> JSONObject().put("kind", l.kind).put("text", l.text).put("s", l.s).put("e", l.e).put("style", l.style).put("col", l.col).put("anim", l.anim)
             .put("x", l.x.toDouble()).put("y", l.y.toDouble()).put("font", l.font).put("scale", l.scale.toDouble()).put("kf", l.kf) }
@@ -250,4 +250,10 @@ object Templates {
             l.x = o.optDouble("x", 0.5).toFloat(); l.y = o.optDouble("y", 0.78).toFloat(); l.font = o.optString("font", "bricolage"); l.scale = o.optDouble("scale", 1.0).toFloat(); l.kf = o.optString("kf") } } }
     fun sounds(j: JSONObject): List<Sound> { val a = j.optJSONArray("sounds") ?: return emptyList(); return (0 until a.length()).map { i -> val o = a.getJSONObject(i)
         Sound("sfx", o.optLong("s"), o.optLong("e")).also { s -> s.sfx = o.optString("sfx", "ding"); s.vol = o.optDouble("vol", 1.0).toFloat() } } }
+    /* which kind each template box suits best: a photo (slow camera move, 2s or more) or a video (fast, moving, shaking, short) */
+    fun slotKind(o: org.json.JSONObject): String {
+        when (o.optString("media")) { "video" -> return "video"; "image", "photo" -> return "photo" }
+        val still = o.optString("fx", "none") in listOf("zoomin", "zoomout", "panl", "panr", "none")
+        return if (still && o.optDouble("dur", 2.0) >= 2.0 && o.optDouble("speed", 1.0) == 1.0) "photo" else "video"
+    }
 }

@@ -2,6 +2,7 @@ package com.promulticam.app
 
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.media.MediaMetadataRetriever
 import android.net.Uri
@@ -40,11 +41,10 @@ class VideosActivity : AppCompatActivity() {
         top.addView(Ui.label(this, t("Saved Recordings & Photos", "Rakaman & Gambar Tersimpan"), 22f, Ui.TEXT, true).apply { setPadding(d, 0, 0, 0) }, LinearLayout.LayoutParams(0, -2, 1f))
         root.addView(top)
         val r1 = LinearLayout(this); r1.orientation = LinearLayout.HORIZONTAL
-        r1.addView(btn(t("Import Video", "Import Video"), true) { importer.launch(PickMedia.Req(true, "video")) }, LinearLayout.LayoutParams(0, Ui.px(this, 52), 1f).apply { rightMargin = d / 2 })
+        r1.addView(btn(t("Import Video & Photo", "Import Video & Gambar"), true) { importer.launch(PickMedia.Req(true, "all", saved = false)) }, LinearLayout.LayoutParams(0, Ui.px(this, 52), 1f).apply { rightMargin = d / 2 })
         r1.addView(btn(t("Join Video", "Join Video")) { joinPicked() }.apply { setTextColor(Ui.GOLD) }, LinearLayout.LayoutParams(0, Ui.px(this, 52), 1f))
         root.addView(r1, LinearLayout.LayoutParams(-1, -2).apply { topMargin = d })
         val r2 = LinearLayout(this); r2.orientation = LinearLayout.HORIZONTAL
-        r2.addView(btn(t("Video & Photos", "Video & Gambar")) { Nav.open(this, "media") }.apply { setTextColor(Ui.GOLD) }, LinearLayout.LayoutParams(0, Ui.px(this, 52), 1f).apply { rightMargin = d / 2 })
         draftBtn = btn(t("Drafts", "Draf")) { drafts() }; draftBtn.setTextColor(Ui.GOLD)
         r2.addView(draftBtn, LinearLayout.LayoutParams(0, Ui.px(this, 52), 1f))
         root.addView(r2, LinearLayout.LayoutParams(-1, -2).apply { topMargin = d / 2 })
@@ -149,9 +149,18 @@ class VideosActivity : AppCompatActivity() {
     private fun importVideos(l: List<Uri>) {
         toast(t("Importing…", "Mengimport…"))
         Thread {
-            var n = 0
-            for (u in l) try { val out = Store.newFile(this, "Import"); contentResolver.openInputStream(u)?.use { i -> out.outputStream().use { i.copyTo(it) } }; n++ } catch (e: Exception) {}
-            main.post { toast(t("$n video(s) imported", "$n video diimport")); load() }
+            var n = 0; var np = 0
+            for (u in l) try {
+                if ((contentResolver.getType(u) ?: "").startsWith("image")) {   // photos go to the Photos tab
+                    val raw = contentResolver.openInputStream(u)?.use { it.readBytes() } ?: continue
+                    var b = BitmapFactory.decodeByteArray(raw, 0, raw.size) ?: continue
+                    val o = try { android.media.ExifInterface(java.io.ByteArrayInputStream(raw)).getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION, 1) } catch (e: Exception) { 1 }
+                    val deg = when (o) { 6 -> 90f; 3 -> 180f; 8 -> 270f; else -> 0f }
+                    if (deg != 0f) b = Bitmap.createBitmap(b, 0, 0, b.width, b.height, android.graphics.Matrix().apply { postRotate(deg) }, true)
+                    val bo = java.io.ByteArrayOutputStream(); b.compress(Bitmap.CompressFormat.JPEG, 94, bo)
+                    File(Photo.dir(this), "Import_" + System.currentTimeMillis() + "_" + np + ".jpg").writeBytes(bo.toByteArray()); np++; continue } val out = Store.newFile(this, "Import"); contentResolver.openInputStream(u)?.use { i -> out.outputStream().use { i.copyTo(it) } }; n++ } catch (e: Exception) {}
+            main.post { toast(listOfNotNull(if (n > 0) t("$n video(s) imported", "$n video diimport") else null, if (np > 0) t("$np photo(s) added to Photos", "$np gambar ditambah ke Gambar") else null).joinToString(" · ").ifEmpty { t("Nothing imported", "Tiada yang diimport") })
+                if (np > 0 && n == 0) photosTab = true; load() }
         }.start()
     }
 

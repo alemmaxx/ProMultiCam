@@ -232,6 +232,12 @@ class Timeline(c: Context, private val ed: EditorActivity) : View(c) {
                     xx += tw }
                 if (cl.speed != 1f || cl.vol != 1f || cl.look != "std" || cl.fx != "none") { val q = TextPaint(tp); q.color = Color.WHITE; q.textSize = 10 * dp; q.setShadowLayer(3f, 0f, 1f, Color.BLACK)
                     cv.drawText(listOfNotNull(if (cl.speed != 1f) "${cl.speed}×" else null, if (cl.vol == 0f) "🔇" else null, if (cl.look != "std") "🎨" else null, if (cl.fx != "none") "✨" else null).joinToString(" "), rect.left + 4 * dp, rect.bottom - 4 * dp, q) }
+                if (cl.img == "slot") { val v = cl.sk == "video"; val c = if (v) 0xFF8CC4F5.toInt() else Ui.GOLD
+                    p.color = 0x8C000000.toInt(); cv.drawRect(rect, p)
+                    val q = TextPaint(tp); q.color = c; q.isFakeBoldText = true; q.textAlign = Paint.Align.CENTER; q.textSize = 11 * dp
+                    cv.drawText("＋ ${i + 1}", rect.centerX(), rect.centerY() - 2 * dp, q)
+                    if (rect.width() > 40 * dp) { q.textSize = 10 * dp; cv.drawText(if (v) "🎬 " + Ui.t("Video", "Video") else "📷 " + Ui.t("Photo", "Gambar"), rect.centerX(), rect.centerY() + 11 * dp, q) }
+                    p.style = Paint.Style.STROKE; p.strokeWidth = 2 * dp; p.color = c; cv.drawRoundRect(RectF(rect.left + dp, rect.top + dp, rect.right - dp, rect.bottom - dp), 6 * dp, 6 * dp, p); p.style = Paint.Style.FILL }
                 cv.restore()
                 if (cl.fi > 0 || cl.fo > 0) { val a = minOf(rect.width() / 2, cl.fi * pps); val z = minOf(rect.width() / 2, cl.fo * pps); val path = android.graphics.Path()
                     path.moveTo(rect.left, rect.bottom); path.lineTo(rect.left + a, rect.top + 4 * dp); path.lineTo(rect.right - z, rect.top + 4 * dp); path.lineTo(rect.right, rect.bottom)
@@ -597,7 +603,7 @@ class EditorActivity : AppCompatActivity() {
     fun onLive() { ovKey = "?"; paintOverlay(tl.time); showTime(tl.time) }
     fun onEdited() { rebuild(tl.time) }
     fun onSelect(s: Sel) {
-        if (s is Sel.C && clips.getOrNull(s.i)?.img == "slot") { replaceAt = s.i; pickReplace.launch(PickMedia.Req(false)) }
+        if (s is Sel.C && clips.getOrNull(s.i)?.img == "slot") { replaceAt = s.i; pickReplace.launch(PickMedia.Req(false, start = clips[s.i].sk)) }
         tl.sel = s; stage.sel = (s as? Sel.L)?.i ?: -1; tl.invalidate(); stage.invalidate(); refreshTools() }
     fun onStageTap(i: Int) { if (i >= 0) { onSelect(Sel.L(i)); if (layers[i].kind == "text") textSheet(layers[i]) } else if (tl.sel is Sel.L) onSelect(Sel.None) else togglePlay() }
     fun moveLayer(i: Int, dx: Float, dy: Float) { val l = layers.getOrNull(i) ?: return
@@ -668,7 +674,7 @@ class EditorActivity : AppCompatActivity() {
     }
     /* tools for one clip (the clip under the line), shown on the main row */
     private fun clipRow(i: Int, c: Clip) {
-        tool("🔁", t("Replace", "Tukar")) { replaceAt = i; pickReplace.launch(PickMedia.Req(false)) }
+        tool("🔁", t("Replace", "Tukar")) { replaceAt = i; pickReplace.launch(PickMedia.Req(false, start = clips[i].sk)) }
         tool("⏩", t("Speed", "Laju"), c.speed != 1f) { speedSheet(i) }
         tool("〰", t("Fade", "Pudar"), c.fi > 0 || c.fo > 0) { fadeSheet(c, null) }
         tool("🔈", t("Volume", "Volum"), c.vol != 1f) { volSheet(t("Clip volume", "Volum klip"), c.vol) { v -> c.vol = v; clipLook() } }
@@ -866,6 +872,13 @@ class EditorActivity : AppCompatActivity() {
         }
         col.addView(view, LinearLayout.LayoutParams(-1, 0, 1f))
         col.addView(Ui.hint(this, t("Example pictures — put in your own videos and photos after.", "Gambar contoh — masukkan video dan gambar anda sendiri selepas ini.")).apply { gravity = Gravity.CENTER; setPadding(d, d / 2, d, 0) })
+        // which box wants a video and which a photo
+        val chips = LinearLayout(this); chips.orientation = LinearLayout.HORIZONTAL; chips.setPadding(d, d / 2, d, 0)
+        for (k in 0 until a.length()) { val o = a.optJSONObject(k) ?: continue; val v = Templates.slotKind(o) == "video"; val c = if (v) 0xFF8CC4F5.toInt() else Ui.GOLD
+            chips.addView(Ui.label(this, "${k + 1} " + (if (v) "🎬 " + t("Video", "Video") else "📷 " + t("Photo", "Gambar")) + " · " + String.format(java.util.Locale.US, "%.1fs", o.optDouble("dur", 2.0)), 12f, c, true).apply {
+                background = Ui.round(0xFF1A1917.toInt(), Ui.dp(this@EditorActivity, 99f), c, Ui.px(this@EditorActivity, 1)); setPadding(Ui.px(this@EditorActivity, 9), Ui.px(this@EditorActivity, 4), Ui.px(this@EditorActivity, 9), Ui.px(this@EditorActivity, 4)) },
+                LinearLayout.LayoutParams(-2, -2).apply { rightMargin = d / 2 }) }
+        col.addView(android.widget.HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(chips) })
         col.addView(Ui.btn(this, if (Auth.isPro) t("Use this template", "Guna templat ini") else "👑 " + t("Use this template (Pro)", "Guna templat ini (Pro)"), true) { dlg.dismiss(); onUse() }, LinearLayout.LayoutParams(-1, Ui.px(this, 54)).apply { setMargins(d, d, d, d) })
         dlg.setContentView(col)
         var mp: android.media.MediaPlayer? = null
@@ -922,10 +935,10 @@ class EditorActivity : AppCompatActivity() {
     private fun useTemplate(it: Templates.Item) { applyTemplate(it, emptyList()) }   // opens at once with empty boxes; tap a box to choose
     /* an empty box of a template: "+ tap to choose" */
     /* a box of a template shows a cartoon example (so the video looks finished) with a small "tap to change" label */
-    private fun slotPic(cat: String, k: Int, w: Int, h: Int): Bitmap {
+    private fun slotPic(cat: String, k: Int, w: Int, h: Int, kind: String = ""): Bitmap {
         val b = DemoArt.draw(cat, k, w, h); val cv = Canvas(b); val m = minOf(w, h).toFloat()
         val tp = Paint(Paint.ANTI_ALIAS_FLAG); tp.textSize = m * 0.055f; tp.isFakeBoldText = true; tp.textAlign = Paint.Align.CENTER
-        val tx = "✎ " + t("Tap to change", "Tekan untuk tukar") + "  " + (k + 1); val tw = tp.measureText(tx) + m * 0.08f; val y = h - m * 0.12f
+        val tx = (when (kind) { "video" -> "🎬 " + t("Tap to put a video", "Tekan untuk letak video"); "photo" -> "📷 " + t("Tap to put a photo", "Tekan untuk letak gambar"); else -> "✎ " + t("Tap to change", "Tekan untuk tukar") }) + "  " + (k + 1); val tw = tp.measureText(tx) + m * 0.08f; val y = h - m * 0.12f
         val bg = Paint(Paint.ANTI_ALIAS_FLAG); bg.color = 0xB3000000.toInt(); cv.drawRoundRect(RectF(w / 2f - tw / 2, y - m * 0.07f, w / 2f + tw / 2, y + m * 0.035f), m * 0.05f, m * 0.05f, bg)
         tp.color = Ui.GOLD; cv.drawText(tx, w / 2f, y, tp)
         return b
@@ -956,8 +969,8 @@ class EditorActivity : AppCompatActivity() {
             for (k in 0 until a.length()) {
                 if (media.isEmpty()) {   // no media yet: an empty box to fill in the editor
                     val o = a.getJSONObject(k); val dur = (o.optDouble("dur", 2.0) * 1e6).toLong(); val v = File(work, "slot_" + System.currentTimeMillis() + "_" + k + ".mp4")
-                    try { StillClip.make(slotPic(tp.cat, k, tw / 3, th / 3), tw / 3, th / 3, (dur * o.optDouble("speed", 1.0)).toLong(), v, 10); val du = probe(v).third.takeIf { it > 0 } ?: dur
-                        out.add(Clip(v, 0, du, true).also { it.fileDur = du; it.img = "slot"; it.fx = o.optString("fx", "none"); it.trans = if (k == 0) "none" else o.optString("trans", "none"); it.look = o.optString("look", "std")
+                    try { StillClip.make(slotPic(tp.cat, k, tw / 3, th / 3, Templates.slotKind(o)), tw / 3, th / 3, (dur * o.optDouble("speed", 1.0)).toLong(), v, 10); val du = probe(v).third.takeIf { it > 0 } ?: dur
+                        out.add(Clip(v, 0, du, true).also { it.fileDur = du; it.img = "slot"; it.sk = Templates.slotKind(o); it.fx = o.optString("fx", "none"); it.trans = if (k == 0) "none" else o.optString("trans", "none"); it.look = o.optString("look", "std")
                             it.speed = o.optDouble("speed", 1.0).toFloat(); it.bri = o.optDouble("bri", 0.0).toFloat(); it.con = o.optDouble("con", 0.0).toFloat(); it.sat = o.optDouble("sat", 0.0).toFloat()
                             it.blur = o.optBoolean("blur"); it.kf = o.optString("kf"); it.dn = o.optBoolean("dn")
                             it.fi = o.optDouble("fi", 0.0).toFloat(); it.fo = o.optDouble("fo", 0.0).toFloat() }) } catch (e: Exception) {}

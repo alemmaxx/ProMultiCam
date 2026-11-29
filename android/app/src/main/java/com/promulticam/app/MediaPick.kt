@@ -33,20 +33,24 @@ import java.util.concurrent.Executors
 
 /* our own gallery: recent photos and videos in a grid, albums at the top (Recents, Camera, Videos, Screenshots, Downloads…) */
 class PickMedia : ActivityResultContract<PickMedia.Req, List<Uri>>() {
-    class Req(val multi: Boolean, val kind: String = "all")   // kind: all / video / image
-    override fun createIntent(context: Context, input: Req) = Intent(context, MediaPickActivity::class.java).putExtra("multi", input.multi).putExtra("kind", input.kind)
+    // kind: all / video / image; saved: also show the videos and photos kept in the app; start: open on "video" or "photo" (saved)
+    class Req(val multi: Boolean, val kind: String = "all", val start: String = "", val saved: Boolean = true)
+    override fun createIntent(context: Context, input: Req) = Intent(context, MediaPickActivity::class.java).putExtra("multi", input.multi).putExtra("kind", input.kind).putExtra("start", input.start).putExtra("saved", input.saved)
     override fun parseResult(resultCode: Int, intent: Intent?): List<Uri> =
         if (resultCode != Activity.RESULT_OK || intent == null) emptyList() else (if (Build.VERSION.SDK_INT >= 33) intent.getParcelableArrayListExtra("uris", Uri::class.java) else @Suppress("DEPRECATION") intent.getParcelableArrayListExtra("uris")) ?: emptyList()
 }
 
 class MediaPickActivity : AppCompatActivity() {
-    private class M(val id: Long, val video: Boolean, val bucket: String, val date: Long, val dur: Long) { fun uri(): Uri = ContentUris.withAppendedId(if (video) MediaStore.Video.Media.EXTERNAL_CONTENT_URI else MediaStore.Images.Media.EXTERNAL_CONTENT_URI, id) }
+    private class M(val id: Long, val video: Boolean, val bucket: String, val date: Long, val dur: Long, val fu: Uri? = null, val file: java.io.File? = null) { fun uri(): Uri = fu ?: ContentUris.withAppendedId(if (video) MediaStore.Video.Media.EXTERNAL_CONTENT_URI else MediaStore.Images.Media.EXTERNAL_CONTENT_URI, id) }
     private class Album(val name: String, val items: List<M>)
     private val main = Handler(Looper.getMainLooper()); private val pool = Executors.newFixedThreadPool(4)
     private val cache = object : LruCache<Long, Bitmap>(24 * 1024 * 1024) { override fun sizeOf(k: Long, v: Bitmap) = v.byteCount }
     private var multi = false; private var kind = "all"
     private var all = listOf<M>(); private var albums = listOf<Album>(); private var cur = listOf<M>()
     private val chosen = ArrayList<M>()
+    // tabs: 0 = phone gallery, 1 = videos saved in the app, 2 = photos taken in the app
+    private var saved = true; private var tab = 0; private var phoneDenied = false; private var albumName = ""
+    private var savedV = listOf<M>(); private var savedP = listOf<M>(); private var tabsRow: LinearLayout? = null
     private lateinit var grid: GridView; private lateinit var title: TextView; private lateinit var done: android.widget.Button; private lateinit var empty: TextView
     private val adapter = object : BaseAdapter() {
         override fun getCount() = cur.size; override fun getItem(p: Int) = cur[p]; override fun getItemId(p: Int) = cur[p].id
@@ -54,12 +58,13 @@ class MediaPickActivity : AppCompatActivity() {
     }
 
     private val perm = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { load() }
-    private val system = registerForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(50)) { l -> finishWith(l) }
-    private val systemOne = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { u -> finishWith(listOfNotNull(u)) }
+    private val system = registerForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(50)) { l -> onSystem(l) }
+    private val systemOne = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { u -> onSystem(listOfNotNull(u)) }
+    private fun onSystem(l: List<Uri>) { if (l.isEmpty() && saved) { empty.text = Ui.t("Tap 📱 Phone to open the gallery, or choose a saved tab.", "Tekan 📱 Telefon untuk buka galeri, atau pilih tab tersimpan."); return }; finishWith(l) }
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b); Ui.init(this)
-        multi = intent.getBooleanExtra("multi", false); kind = intent.getStringExtra("kind") ?: "all"
+        multi = intent.getBooleanExtra("multi", false); kind = intent.getStringExtra("kind") ?: "all"; saved = intent.getBooleanExtra("saved", false)
         val root = LinearLayout(this); root.orientation = LinearLayout.VERTICAL; root.setBackgroundColor(0xFF0E0D0B.toInt())
         val d = Ui.px(this, 8)
         val top = LinearLayout(this); top.orientation = LinearLayout.HORIZONTAL; top.gravity = Gravity.CENTER_VERTICAL; top.setPadding(d, d * 3, d, d)
@@ -70,13 +75,16 @@ class MediaPickActivity : AppCompatActivity() {
         done = Ui.btn(this, "", true) { finishWith(chosen.map { it.uri() }) }; done.textSize = 14f; done.visibility = View.INVISIBLE
         top.addView(done, LinearLayout.LayoutParams(-2, Ui.px(this, 48)))
         root.addView(top)
+        if (saved) { val tr = LinearLayout(this); tr.orientation = LinearLayout.HORIZONTAL; tr.setPadding(d, 0, d, d); tabsRow = tr
+            root.addView(android.widget.HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(tr) }); paintTabs() }
         grid = GridView(this); grid.numColumns = 4; grid.horizontalSpacing = Ui.px(this, 2); grid.verticalSpacing = Ui.px(this, 2); grid.stretchMode = GridView.STRETCH_COLUMN_WIDTH; grid.adapter = adapter
         grid.setOnItemClickListener { _, _, p, _ -> pick(cur[p]) }
         val fr = FrameLayout(this); fr.addView(grid, FrameLayout.LayoutParams(-1, -1))
         empty = Ui.center(Ui.label(this, Ui.t("Loading…", "Memuatkan…"), 15f, Ui.SUB)); fr.addView(empty, FrameLayout.LayoutParams(-1, -1))
         root.addView(fr, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(root)
-        paintTitle(Ui.t("Recents", "Terkini"))
+        albumName = Ui.t("Recents", "Terkini"); paintTitle(albumName)
+        if (saved) loadSaved(intent.getStringExtra("start") ?: "")
         val need = if (Build.VERSION.SDK_INT >= 33) arrayOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO) + (if (Build.VERSION.SDK_INT >= 34) arrayOf("android.permission.READ_MEDIA_VISUAL_USER_SELECTED") else emptyArray())
             else arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
         if (granted()) load() else perm.launch(need)
@@ -86,15 +94,37 @@ class MediaPickActivity : AppCompatActivity() {
         return if (Build.VERSION.SDK_INT >= 33) (ok(Manifest.permission.READ_MEDIA_IMAGES) || ok(Manifest.permission.READ_MEDIA_VIDEO) || (Build.VERSION.SDK_INT >= 34 && ok("android.permission.READ_MEDIA_VISUAL_USER_SELECTED")))
             else ok(Manifest.permission.READ_EXTERNAL_STORAGE)
     }
+    private fun tabName(k: Int) = when (k) { 1 -> "🎬 " + Ui.t("Saved videos", "Video tersimpan"); 2 -> "📷 " + Ui.t("Saved photos", "Gambar tersimpan"); else -> "📱 " + Ui.t("Phone", "Telefon") }
+    private fun paintTabs() { val tr = tabsRow ?: return; tr.removeAllViews()
+        listOf(0, 1, 2).filter { k -> !(k == 1 && kind == "image") && !(k == 2 && kind == "video") }.forEach { k ->
+            tr.addView(Ui.pill(this, tabName(k) + (when (k) { 1 -> if (savedV.isNotEmpty()) " (${savedV.size})" else ""; 2 -> if (savedP.isNotEmpty()) " (${savedP.size})" else ""; else -> "" }), k == tab) { setTab(k) },
+                LinearLayout.LayoutParams(-2, Ui.px(this, 42)).apply { rightMargin = Ui.px(this@MediaPickActivity, 6) }) } }
+    private fun setTab(k: Int) {
+        tab = k; paintTabs()
+        cur = when (k) { 1 -> savedV; 2 -> savedP; else -> albums.firstOrNull { it.name == albumName }?.items ?: all }
+        if (k == 0) paintTitle(albumName) else title.text = tabName(k)
+        adapter.notifyDataSetChanged(); grid.setSelection(0)
+        empty.visibility = if (cur.isEmpty()) View.VISIBLE else View.GONE
+        empty.text = when (k) { 1 -> Ui.t("No saved videos yet.", "Belum ada video tersimpan."); 2 -> Ui.t("No photos yet. Take one with 📷 in the Director.", "Belum ada gambar. Ambil dengan 📷 dalam Director."); else -> Ui.t("No photos or videos", "Tiada gambar atau video") }
+        if (k == 0 && phoneDenied) launchSystem()
+    }
+    /* the videos and photos kept inside the app (not yet on the phone) */
+    private fun loadSaved(start: String) { Thread {
+        val v = if (kind == "image") emptyList() else Store.list(this).mapIndexed { i, f -> val du = try { android.media.MediaMetadataRetriever().run { setDataSource(f.absolutePath); val x = extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLong() ?: 0L; release(); x } } catch (e: Exception) { 0L }
+            M(-1L - i, true, "", f.lastModified() / 1000, du, Store.uri(this, f), f) }
+        val p = if (kind == "video") emptyList() else Photo.list(this).mapIndexed { i, f -> M(-1_000_000L - i, false, "", f.lastModified() / 1000, 0L, Store.uri(this, f), f) }
+        main.post { savedV = v; savedP = p; val st = when (start) { "video" -> if (v.isNotEmpty()) 1 else 0; "photo", "image" -> if (p.isNotEmpty()) 2 else 0; else -> tab }
+            if (start.isNotEmpty() || st != tab) setTab(st) else paintTabs() } }.start() }
+    private fun launchSystem() { val type = when (kind) { "video" -> ActivityResultContracts.PickVisualMedia.VideoOnly; "image" -> ActivityResultContracts.PickVisualMedia.ImageOnly; else -> ActivityResultContracts.PickVisualMedia.ImageAndVideo }
+        val r = androidx.activity.result.PickVisualMediaRequest.Builder().setMediaType(type).build()
+        if (multi) system.launch(r) else systemOne.launch(r) }
     private fun finishWith(l: List<Uri>) { setResult(if (l.isEmpty()) RESULT_CANCELED else RESULT_OK, Intent().putParcelableArrayListExtra("uris", ArrayList(l))); finish() }
     private fun paintTitle(n: String) { title.text = "$n ▾" }
 
     /* read the phone's photos and videos (newest first) */
     private fun load() {
-        if (!granted()) {   // no permission: use the phone's own picker instead
-            val type = when (kind) { "video" -> ActivityResultContracts.PickVisualMedia.VideoOnly; "image" -> ActivityResultContracts.PickVisualMedia.ImageOnly; else -> ActivityResultContracts.PickVisualMedia.ImageAndVideo }
-            val r = androidx.activity.result.PickVisualMediaRequest.Builder().setMediaType(type).build()
-            if (multi) system.launch(r) else systemOne.launch(r); return }
+        if (!granted()) {   // no permission: use the phone's own picker instead (when the phone tab is open)
+            phoneDenied = true; if (!saved || (intent.getStringExtra("start") ?: "").isEmpty()) { if (tab == 0) launchSystem() }; return }
         Thread {
             val out = ArrayList<M>()
             fun q(video: Boolean) {
@@ -110,7 +140,7 @@ class MediaPickActivity : AppCompatActivity() {
             if (kind == "all") { val v = out.filter { it.video }; if (v.isNotEmpty()) al.add(Album(Ui.t("Videos", "Video"), v)) }
             out.groupBy { it.bucket }.filter { it.key.isNotEmpty() }.entries.sortedWith(compareByDescending<Map.Entry<String, List<M>>> { order(it.key) }.thenByDescending { it.value.size })
                 .forEach { (k, v) -> al.add(Album(k, v)) }
-            main.post { all = out; albums = al; cur = out; adapter.notifyDataSetChanged()
+            main.post { all = out; albums = al; if (tab != 0) return@post; cur = out; adapter.notifyDataSetChanged()
                 empty.visibility = if (out.isEmpty()) View.VISIBLE else View.GONE; empty.text = Ui.t("No photos or videos", "Tiada gambar atau video") }
         }.start()
     }
@@ -144,7 +174,7 @@ class MediaPickActivity : AppCompatActivity() {
     private fun thumb(m: M, iv: ImageView) {
         iv.tag = m.id; val c = cache.get(m.id); if (c != null) { iv.setImageBitmap(c); return }; iv.setImageDrawable(null)
         pool.execute { if (iv.tag != m.id) return@execute
-            val b = try { if (Build.VERSION.SDK_INT >= 29) contentResolver.loadThumbnail(m.uri(), Size(256, 256), null)
+            val b = if (m.file != null) { try { if (m.video) android.media.MediaMetadataRetriever().run { setDataSource(m.file.absolutePath); val x = getFrameAtTime(500_000)?.let { f -> val sc = 256f / maxOf(f.width, f.height); Bitmap.createScaledBitmap(f, maxOf(1, (f.width * sc).toInt()), maxOf(1, (f.height * sc).toInt()), true) }; release(); x } else Photo.thumb(m.file, 256) } catch (e: Exception) { null } } else try { if (Build.VERSION.SDK_INT >= 29) contentResolver.loadThumbnail(m.uri(), Size(256, 256), null)
                 else if (m.video) @Suppress("DEPRECATION") MediaStore.Video.Thumbnails.getThumbnail(contentResolver, m.id, MediaStore.Video.Thumbnails.MINI_KIND, null)
                 else @Suppress("DEPRECATION") MediaStore.Images.Thumbnails.getThumbnail(contentResolver, m.id, MediaStore.Images.Thumbnails.MINI_KIND, null) } catch (e: Exception) { null }
             if (b != null) { cache.put(m.id, b); main.post { if (iv.tag == m.id) iv.setImageBitmap(b) } } }
@@ -161,7 +191,7 @@ class MediaPickActivity : AppCompatActivity() {
             tx.addView(Ui.label(this, a.name, 17f, Ui.TEXT, true)); tx.addView(Ui.label(this, String.format(Locale.US, "%,d", a.items.size) + " " + Ui.t("items", "item"), 13f, Ui.SUB))
             r.addView(tx, LinearLayout.LayoutParams(0, -2, 1f))
             if (a.items === cur) r.addView(Ui.label(this, "✓", 20f, Ui.GOLD, true))
-            r.setOnClickListener { cur = a.items; paintTitle(a.name); adapter.notifyDataSetChanged(); grid.setSelection(0); s.dialog.dismiss() }
+            r.setOnClickListener { tab = 0; albumName = a.name; paintTabs(); cur = a.items; paintTitle(a.name); adapter.notifyDataSetChanged(); grid.setSelection(0); s.dialog.dismiss() }
             s.body.addView(r) }
         s.dialog.show()
     }
