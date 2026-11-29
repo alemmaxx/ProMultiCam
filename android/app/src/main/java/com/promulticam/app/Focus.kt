@@ -57,7 +57,7 @@ object Focus {
                 if (torch && ch.get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true) rb.set(CaptureRequest.FLASH_MODE, CameraMetadata.FLASH_MODE_TORCH)
                 ch.get(CameraCharacteristics.CONTROL_AE_COMPENSATION_RANGE)?.let { r -> val st = ch.get(CameraCharacteristics.CONTROL_AE_COMPENSATION_STEP)?.toFloat() ?: 0.33f
                     // ev = -2..+2 (in half stops of light)
-                    rb.set(CaptureRequest.CONTROL_AE_EXPOSURE_COMPENSATION, Math.round((ev - (if (hdr) 2 else 0)) * 0.5f / maxOf(0.05f, st)).coerceIn(r.lower, r.upper)) }
+                    rb.set(CaptureRequest.CONTROL_AE_EXPOSURE_COMPENSATION, Math.round((ev - (if (hdr) 3 else 0)) * 0.5f / maxOf(0.05f, st)).coerceIn(r.lower, r.upper)) }
                 val afModes = ch.get(CameraCharacteristics.CONTROL_AF_AVAILABLE_MODES) ?: intArrayOf()
                 if (auto) {
                     if (afModes.contains(CameraMetadata.CONTROL_AF_MODE_CONTINUOUS_VIDEO)) rb.set(CaptureRequest.CONTROL_AF_MODE, CameraMetadata.CONTROL_AF_MODE_CONTINUOUS_VIDEO)

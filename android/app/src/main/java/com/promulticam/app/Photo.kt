@@ -46,7 +46,7 @@ import java.util.Locale
 object Photo {
     /* the camera's own full-size photo: the live video pauses for about a second, then carries on */
     @SuppressLint("MissingPermission")
-    fun still(ctx: Context, cam: Rtc.Cam, vw: Int, vh: Int, done: (ByteArray?) -> Unit) {
+    fun still(ctx: Context, cam: Rtc.Cam, vw: Int, vh: Int, noExt: Boolean = false, done: (ByteArray?) -> Unit) {
         val th = HandlerThread("pmc-photo").apply { start() }; val h = Handler(th.looper)
         val main = Handler(ctx.mainLooper)
         var sent = false
@@ -63,7 +63,9 @@ object Photo {
                     ?: cm.cameraIdList.first()
                 val ch = cm.getCameraCharacteristics(id)
                 val map = ch.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP)!!
-                val size = map.getOutputSizes(ImageFormat.JPEG).maxByOrNull { it.width.toLong() * it.height }!!
+                // the phone's own HDR photo (the same processing as its camera app), when the phone offers it to apps (Android 12+)
+                val ext = if (!noExt && Build.VERSION.SDK_INT >= 31) hdrExt(cm, id) else null
+                val size = ext?.second ?: map.getOutputSizes(ImageFormat.JPEG).maxByOrNull { it.width.toLong() * it.height }!!
                 val sensor = ch.get(CameraCharacteristics.SENSOR_ORIENTATION) ?: 90
                 @Suppress("DEPRECATION") val rot = when ((ctx.getSystemService(Context.WINDOW_SERVICE) as WindowManager).defaultDisplay.rotation) {
                     Surface.ROTATION_90 -> 90; Surface.ROTATION_180 -> 180; Surface.ROTATION_270 -> 270; else -> 0 }
@@ -76,6 +78,9 @@ object Photo {
                 }, h)
                 cm.openCamera(id, object : CameraDevice.StateCallback() {
                     override fun onOpened(dev: CameraDevice) {
+                        if (ext != null && Build.VERSION.SDK_INT >= 31) { extShot(cm, id, dev, ext.first, reader, h, { b ->
+                            if (b == null) { if (!sent) { sent = true; h.postDelayed({ th.quitSafely() }, 500); main.postDelayed({ still(ctx, cam, vw, vh, true, done) }, 300) } }   // HDR mode failed: the normal photo
+                            else finish(try { upright(b, jpegRot, cam.front) } catch (e: Throwable) { b }) }); return }
                         @Suppress("DEPRECATION")
                         dev.createCaptureSession(listOf(reader.surface), object : CameraCaptureSession.StateCallback() {
                             override fun onConfigured(s: CameraCaptureSession) {
@@ -112,6 +117,43 @@ object Photo {
                 h.postDelayed({ finish(null) }, 8000)
             } catch (e: Exception) { finish(null) }
         }.start()
+    }
+
+    /* which of the phone's own photo modes to use: HDR first, then its automatic mode; null = none offered */
+    @androidx.annotation.RequiresApi(31)
+    private fun hdrExt(cm: CameraManager, id: String): Pair<Int, android.util.Size>? = try {
+        val ec = cm.getCameraExtensionCharacteristics(id)
+        listOf(android.hardware.camera2.CameraExtensionCharacteristics.EXTENSION_HDR, android.hardware.camera2.CameraExtensionCharacteristics.EXTENSION_AUTOMATIC)
+            .firstOrNull { e -> e in ec.supportedExtensions && ec.getExtensionSupportedSizes(e, ImageFormat.JPEG).isNotEmpty() && ec.getExtensionSupportedSizes(e, android.graphics.SurfaceTexture::class.java).isNotEmpty() }
+            ?.let { e -> e to ec.getExtensionSupportedSizes(e, ImageFormat.JPEG).maxByOrNull { it.width.toLong() * it.height }!! }
+    } catch (e: Throwable) { null }
+    /* photo through the phone's HDR mode: a short preview so focus and light settle, then one picture */
+    @androidx.annotation.RequiresApi(31)
+    private fun extShot(cm: CameraManager, id: String, dev: CameraDevice, ext: Int, reader: ImageReader, h: Handler, fin: (ByteArray?) -> Unit) {
+        val exe = java.util.concurrent.Executor { r -> h.post(r) }
+        val ps = cm.getCameraExtensionCharacteristics(id).getExtensionSupportedSizes(ext, android.graphics.SurfaceTexture::class.java).minByOrNull { kotlin.math.abs(it.width - 1280) }!!
+        val st = android.graphics.SurfaceTexture(false).apply { setDefaultBufferSize(ps.width, ps.height) }; val pv = android.view.Surface(st)
+        fun end(b: ByteArray?) { try { dev.close() } catch (e: Exception) {}; try { reader.close() } catch (e: Exception) {}; h.postDelayed({ try { pv.release(); st.release() } catch (e: Exception) {} }, 300); fin(b) }
+        reader.setOnImageAvailableListener({ r -> val img = r.acquireLatestImage()
+            val b = img?.planes?.get(0)?.buffer?.let { bb -> ByteArray(bb.remaining()).also { bb.get(it) } }; img?.close(); end(b) }, h)
+        val cfg = android.hardware.camera2.params.ExtensionSessionConfiguration(ext,
+            listOf(android.hardware.camera2.params.OutputConfiguration(pv), android.hardware.camera2.params.OutputConfiguration(reader.surface)), exe,
+            object : android.hardware.camera2.CameraExtensionSession.StateCallback() {
+                override fun onConfigured(s: android.hardware.camera2.CameraExtensionSession) {
+                    try {
+                        val cb = object : android.hardware.camera2.CameraExtensionSession.ExtensionCaptureCallback() {}
+                        s.setRepeatingRequest(dev.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW).apply { addTarget(pv) }.build(), exe, cb)
+                        h.postDelayed({ try {
+                            s.capture(dev.createCaptureRequest(CameraDevice.TEMPLATE_STILL_CAPTURE).apply { addTarget(reader.surface)
+                                set(CaptureRequest.JPEG_ORIENTATION, 0); set(CaptureRequest.JPEG_QUALITY, 95.toByte()) }.build(), exe,
+                                object : android.hardware.camera2.CameraExtensionSession.ExtensionCaptureCallback() {
+                                    override fun onCaptureFailed(session: android.hardware.camera2.CameraExtensionSession, request: CaptureRequest) { end(null) } })
+                        } catch (e: Exception) { end(null) } }, 900)
+                    } catch (e: Exception) { end(null) }
+                }
+                override fun onConfigureFailed(s: android.hardware.camera2.CameraExtensionSession) { end(null) }
+            })
+        try { dev.createExtensionSession(cfg) } catch (e: Exception) { end(null) }
     }
 
     /* the sensor picture turned the way the phone is held (we asked the camera for the plain sensor picture) */

@@ -82,7 +82,7 @@ attribute vec4 in_pos; attribute vec4 in_tc; uniform mat4 tex_mat; varying vec2 
 void main(){ gl_Position = in_pos; tc = (tex_mat * in_tc).xy; }"""
         private const val LOOK = """
 uniform mat4 cm; uniform vec4 co; uniform float al; uniform float sh; uniform vec2 px; uniform float lf; uniform float bl;
-vec4 look(vec3 c){ if (bl > 0.0) { vec3 k = vec3(2.4 * bl); c = clamp((1.0 + k) * c / (1.0 + k * c) * (1.0 - bl * 0.06 * c * c * c * c), 0.0, 1.0); }
+vec4 look(vec3 c){ if (bl > 0.0) { vec3 k = vec3(3.0 * bl); c = clamp((1.0 + k) * c / (1.0 + k * c) * (1.0 - bl * 0.06 * c * c * c * c), 0.0, 1.0); }
   c = pow(max(c, 0.0), vec3(1.0 - lf * 0.45));
   vec3 r = clamp((cm * vec4(c, 1.0)).rgb + co.rgb, 0.0, 1.0); return vec4(r * al, al); }"""
         private const val FRAG_OES = "#extension GL_OES_EGL_image_external : require\nprecision mediump float; varying vec2 tc; uniform samplerExternalOES tex;" + LOOK +
