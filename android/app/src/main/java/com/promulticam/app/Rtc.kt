@@ -87,7 +87,12 @@ object Rtc {
         val cap = en.createCapturer(name, null) ?: return null
         val helper = SurfaceTextureHelper.create("cam-$id", egl.eglBaseContext)
         val src = factory.createVideoSource(false)
-        cap.initialize(helper, ctx.applicationContext, src.capturerObserver)
+        // every camera picture also goes to the full-quality recording on this phone (when one is running)
+        val ob = src.capturerObserver
+        cap.initialize(helper, ctx.applicationContext, object : org.webrtc.CapturerObserver {
+            override fun onCapturerStarted(ok: Boolean) = ob.onCapturerStarted(ok)
+            override fun onCapturerStopped() = ob.onCapturerStopped()
+            override fun onFrameCaptured(f: org.webrtc.VideoFrame) { Iso.onFrame(f); ob.onFrameCaptured(f) } })
         cap.startCapture(w, h, 30)
         return Cam(cap, src, factory.createVideoTrack("v-$id", src), helper, front).also { it.lock30() }
     }

@@ -122,7 +122,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        Ui.init(this); Auth.init(this); Rtc.init(this)
+        Ui.init(this); Auth.init(this); Rtc.init(this); Iso.clean(this)
         brand = Brand(this); brand.refresh()
         autoLook = sp.getString("look", "auto") == "auto" && Auth.isPro
         look = Looks.byId(if (autoLook) "supermassive" else sp.getString("look", "supermassive"))
@@ -166,6 +166,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
     }
 
     override fun onDestroy() {
+        Iso.rec?.let { r -> Iso.rec = null; r.stop { } }; try { isoOut?.close() } catch (e: Exception) {}
         super.onDestroy(); stopped = true; main.removeCallbacksAndMessages(null)
         enc?.let { e -> prog.detachEncoder { e.stop { } } }
         links.values.toList().forEach { it.close() }; sig?.close()
@@ -463,6 +464,16 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
             val pb = Ui.pill(this, nm, sp.getInt("fsize", 1) == k) { if (enc != null) return@pill; sp.edit().putInt("fsize", k).apply(); fb0.forEachIndexed { j, x -> Ui.setPill(this, x, j == k) }; fsText() }
             fb0.add(pb); fr0.addView(pb, LinearLayout.LayoutParams(0, -2, 1f).apply { if (k < 2) rightMargin = 6 }) }
         b.addView(fr0, Ui.lp(this, 6)); b.addView(fsHint); fsText()
+        // full quality from every camera phone (Pro)
+        b.addView(Ui.label(this, "🎞 " + t("Full quality from every camera", "Kualiti penuh dari setiap kamera"), 13f, Ui.SUB, true), Ui.lp(this, 12))
+        val ir = LinearLayout(this); ir.orientation = LinearLayout.HORIZONTAL; val ib = ArrayList<Button>()
+        for (on in listOf(false, true)) { val pb = Ui.pill(this, if (on) t("On", "Buka") else t("Off", "Tutup"), sp.getBoolean("iso", false) == on) {
+                if (on && !Auth.isPro) { needPro(); return@pill }; if (enc != null) return@pill
+                sp.edit().putBoolean("iso", on).apply(); ib.forEachIndexed { j, x -> Ui.setPill(this, x, (j == 1) == on) } }
+            ib.add(pb); ir.addView(pb, LinearLayout.LayoutParams(0, -2, 1f).apply { if (!on) rightMargin = 6 }) }
+        b.addView(ir, Ui.lp(this, 6))
+        b.addView(Ui.hint(this, t("Each camera phone (app) keeps its own 1080p video. After recording, the files come here over Wi-Fi and a sharper copy opens in the Editor.",
+            "Setiap telefon kamera (app) simpan video 1080p sendiri. Lepas rakam, fail dihantar ke sini melalui Wi-Fi dan versi lebih tajam dibuka dalam Editor.")))
         b.addView(Ui.label(this, t("Title (optional)", "Tajuk (pilihan)"), 13f, Ui.SUB, true), Ui.lp(this, 12))
         val ti = Ui.input(this, t("e.g. Nasi Lemak Sambal Sotong", "cth: Nasi Lemak Sambal Sotong"), brand.title); multi(ti); b.addView(ti, Ui.lp(this, 6))
         b.addView(Ui.hr(this))
@@ -954,6 +965,10 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
             }
             "probe" -> link.send(mapOf("t" to "info", "name" to t("Director", "Pengarah"), "cams" to srcs.size, "code" to code))
             "ph" -> onPhoto(s, msg)
+            "pong" -> { val a = (msg["a"] as? Number)?.toLong() ?: 0L; val b = (msg["b"] as? Number)?.toLong() ?: 0L; val now = System.currentTimeMillis(); clockOff[s.id] = b - (a + (now - a) / 2) }
+            "isoDone" -> isoInfo[s.id]?.let { i -> i.ok = msg["ok"] == true; i.size = (msg["size"] as? Number)?.toLong() ?: 0L; i.start = ((msg["start"] as? Number)?.toLong() ?: 0L) - (clockOff[s.id] ?: 0L) }
+            "isoPart" -> isoPart(s, msg)
+            "isoEnd" -> isoEnd(s, msg["ok"] == true)
             "wide" -> if (msg["ok"] == false) toast("📱 " + s.name + ": " + t("no ultra-wide lens", "tiada lensa lebar"))
             "hdr" -> if (msg["ok"] == true) toast("📱 " + s.name + ": " + t("phone's own HDR on", "HDR telefon dihidupkan"))
             "stat" -> { val b = (msg["batt"] as? Number)?.toInt() ?: -1; if (b in 0..15 && msg["charging"] != true) toast(s.name + ": " + t("battery ", "bateri ") + b + "%") }
@@ -1059,6 +1074,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         val tr = s.track ?: return
         val old = mainSrc
         if (old === s) { paintTiles(); return }
+        if (isoActive && enc != null) cuts.add(recMs() to s.id)   // where the full-quality copy switches angle
         if (secSrc === s) setSecond(null)
         old?.track?.let { o -> try { o.removeSink(prog.mainSink) } catch (e: Exception) {} }
         mainSrc = s
@@ -1097,6 +1113,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         if (resumeFile != null && useStill()) { if (stillReady) prog.fadeIn() else { stillReady = false } }
         if (sp.getBoolean("intro", false)) { prog.setOverlay(brand.card(W, H, false, sp.getString("introSub", "") ?: "")); main.postDelayed({ if (enc === e && !ending) refreshOverlay() }, 3000) }
         recStart = System.currentTimeMillis(); pausedMs = 0; pauseAt = 0; ending = false
+        isoStart()
         recBtn.text = "■ " + t("Stop", "Tamat"); pauseBtn.isEnabled = true; pauseBtn.alpha = 1f; qBtn.isEnabled = false
         timeTx.visibility = View.VISIBLE; tick()
         sendLive(); srcs.forEach { it.data?.send(mapOf("t" to "q", "hi" to true)) }
@@ -1139,10 +1156,84 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         timeTx.text = String.format(Locale.US, if (e.paused) "‖ %02d:%02d" else "● %02d:%02d", s / 60, s % 60)
         main.postDelayed({ tick() }, 500)
     }
+    /* ---------- full quality from every camera ----------
+       Each phone records its own camera at 1080p. The Director notes when it switched angles; after recording
+       the files come here over Wi-Fi and a sharper copy is put together in the Editor (sound from the Director's video). */
+    private class IsoInfo(val name: String) { var start = 0L; var ok = false; var got = false; var tried = false; var size = 0L; var file: File? = null }
+    private val isoInfo = HashMap<String, IsoInfo>(); private val clockOff = HashMap<String, Long>(); private val cuts = ArrayList<Pair<Long, String>>()
+    private var isoActive = false; private var isoSid = 0L; private var isoRecStart = 0L; private var isoTotalMs = 0L; private var isoProgram: File? = null
+    private val isoQ = java.util.concurrent.Executors.newSingleThreadExecutor()
+    private var isoOut: java.io.OutputStream? = null; private var isoCur: String? = null; private var isoStep = -1; private var isoWatch: Runnable? = null
+    private fun recMs(): Long = (if (pauseAt > 0) pauseAt else System.currentTimeMillis()) - recStart - pausedMs
+    private fun isoStart() {
+        if (!sp.getBoolean("iso", false) || !Auth.isPro || resumeFile != null) return
+        isoActive = true; isoSid = System.currentTimeMillis(); isoRecStart = recStart; cuts.clear(); isoInfo.clear()
+        mainSrc?.let { cuts.add(0L to it.id) }
+        srcs.forEach { s -> isoInfo[s.id] = IsoInfo(s.name)
+            if (s.local) { if (cam != null) Iso.rec = IsoRec(File(Iso.dir(this), "local_$isoSid.mp4")) }
+            else { s.data?.send(mapOf("t" to "ping", "a" to System.currentTimeMillis())); s.data?.send(mapOf("t" to "iso", "on" to true, "sid" to isoSid)) } }
+    }
+    private fun isoStop(program: File?) {
+        isoActive = false; isoProgram = program
+        val loc = Iso.rec; Iso.rec = null
+        loc?.stop { ok -> main.post { isoInfo["local"]?.let { i -> i.ok = ok; i.got = ok; i.tried = true; i.file = loc.file; i.start = loc.startWall } } }
+        srcs.filter { !it.local }.forEach { it.data?.send(mapOf("t" to "iso", "on" to false)) }
+        if (program == null) return
+        if (isoInfo.size > 0) toast(t("🎞 Collecting full-quality video from the cameras… keep the Director open", "🎞 Mengumpul video kualiti penuh dari kamera… jangan tutup Director"))
+        main.postDelayed({ isoNext() }, 4000)
+    }
+    private fun isoNext() {
+        val id = isoInfo.entries.firstOrNull { (k, i) -> i.ok && !i.tried && srcs.any { it.id == k && !it.local && it.data != null } }?.key
+        if (id == null) { isoBuild(); return }
+        val i = isoInfo[id]!!; i.tried = true; isoCur = id; isoStep = -1
+        val f = File(Iso.dir(this), "cam_${id.take(12)}_$isoSid.mp4"); i.file = f
+        isoOut = try { java.io.BufferedOutputStream(java.io.FileOutputStream(f), 512 * 1024) } catch (e: Exception) { null }
+        srcs.firstOrNull { it.id == id }?.data?.send(mapOf("t" to "isoGet", "sid" to isoSid)); isoArm()
+    }
+    private fun isoArm() { isoWatch?.let { main.removeCallbacks(it) }; isoWatch = Runnable { isoWatch = null; isoEndFor(isoCur ?: return@Runnable, false) }.also { main.postDelayed(it, 25_000) } }
+    private fun isoPart(s: Src, m: Map<String, Any?>) {
+        if (s.id != isoCur) return
+        val d = m["d"] as? ByteArray ?: return; val i = (m["i"] as? Number)?.toInt() ?: 0; val n = (m["n"] as? Number)?.toInt() ?: 1
+        val o = isoOut; isoQ.execute { try { o?.write(d) } catch (e: Exception) {} }
+        isoArm(); val step = i * 4 / maxOf(1, n)
+        if (step != isoStep) { isoStep = step; toast("🎞 " + s.name + ": " + (step * 25) + "%") }
+    }
+    private fun isoEnd(s: Src, ok: Boolean) { if (s.id == isoCur) isoEndFor(s.id, ok) }
+    private fun isoEndFor(id: String, ok: Boolean) {
+        isoWatch?.let { main.removeCallbacks(it) }; isoWatch = null
+        val o = isoOut; isoOut = null; isoCur = null
+        isoQ.execute { try { o?.close() } catch (e: Exception) {}
+            main.post { isoInfo[id]?.let { i -> i.got = ok && (i.file?.length() ?: 0L) > 0; if (!i.got) i.file?.delete() }
+                if (ok) srcs.firstOrNull { it.id == id }?.data?.send(mapOf("t" to "isoGot", "sid" to isoSid))
+                isoNext() } }
+    }
+    /* the sharper copy: the same cuts as the Director's video, each part from that camera's own file */
+    private fun isoBuild() {
+        val prog0 = isoProgram ?: return; isoProgram = null
+        val total = isoTotalMs; val clips = ArrayList<Clip>(); var used = 0
+        for (k in cuts.indices) {
+            val (t0, id) = cuts[k]; val t1 = if (k + 1 < cuts.size) cuts[k + 1].first else total
+            if (t1 - t0 < 100) continue
+            val inf = isoInfo[id]; val f = inf?.file
+            val c = if (inf != null && inf.got && f != null && f.exists()) { used++; val a = maxOf(0L, t0 - (inf.start - isoRecStart)) * 1000; Clip(f, a, a + (t1 - t0) * 1000, false) }
+                else Clip(prog0, t0 * 1000, t1 * 1000, false)   // no full-quality file for this part: the Director's own picture
+            c.vol = 0f; clips.add(c)
+        }
+        if (used == 0 || clips.isEmpty()) { if (isoInfo.isNotEmpty()) toast(t("Full-quality files did not arrive — your video is saved as usual.", "Fail kualiti penuh tidak sampai — video anda tetap disimpan seperti biasa.")); return }
+        val snd = Sound("rec", 0L, total * 1000).also { it.file = prog0.absolutePath; it.vol = 1f; it.fade = false }
+        val id = "iso_$isoSid"; val nm = brand.title.ifEmpty { "Video" } + " HD"
+        try { Drafts.save(this, id, nm, "", W, H, 1f, clips, emptyList(), listOf(snd)) } catch (e: Exception) { toast(t("Could not build the HD copy", "Versi HD tak dapat dibina")); return }
+        if (isFinishing) return
+        AlertDialog.Builder(this).setTitle("🎞 " + t("Full-quality copy ready", "Versi kualiti penuh siap"))
+            .setMessage(t("Same cuts as your video, from each camera's own 1080p file. Open it in the Editor, check it, then Save.", "Potongan sama macam video anda, dari fail 1080p setiap kamera. Buka dalam Editor, semak, kemudian Simpan."))
+            .setPositiveButton(t("Open Editor", "Buka Editor")) { _, _ -> startActivity(Intent(this, EditorActivity::class.java).putExtra("draft", id)) }
+            .setNegativeButton(t("Later (in Drafts)", "Nanti (dalam Draf)"), null).show()
+    }
     private fun togglePause() {
         val e = enc ?: return
         if (fading) return
         if (!e.paused && recFo() > 0 && !fadeOutDone) { fadeOut { togglePause(); prog.dim = 0f }; return }
+        if (isoActive) { val p = !e.paused; Iso.rec?.let { if (p) it.pause() else it.resume() }; srcs.forEach { it.data?.send(mapOf("t" to "iso", "pause" to p)) } }
         if (e.paused) { if (useStill()) prog.fadeIn(); fadeIn(e); e.resume(); pausedMs += System.currentTimeMillis() - pauseAt; pauseAt = 0; pauseBtn.text = "‖ " + t("Pause", "Jeda") }
         else { if (useStill()) prog.holdLast(); e.pause(); pauseAt = System.currentTimeMillis(); pauseBtn.text = "▶ " + t("Resume", "Sambung") }
     }
@@ -1175,6 +1266,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
     }
     private fun finishStop(e: Encoder) {
         recBtn.isEnabled = false; recBtn.text = t("Saving…", "Menyimpan…")
+        isoTotalMs = recMs()
         prog.detachEncoder { e.stop { ok -> main.post { finishRec(ok) } } }
     }
     private fun finishRec(ok: Boolean) {
@@ -1183,6 +1275,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         recPfd = null
         val part = recFile; recFile = null
         if (!ok) part?.delete()
+        if (isoActive) isoStop(if (ok) part else null)
         val base = resumeFile
         if (ok && base != null && part != null) joinInto(base, part)
         if (resumeFile != null && useStill()) { prog.holdLast(); stillReady = true }

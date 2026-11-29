@@ -27,6 +27,7 @@ import androidx.core.content.ContextCompat
 import com.promulticam.app.Ui.t
 import org.json.JSONObject
 import org.webrtc.AudioTrack
+import java.io.File
 import org.webrtc.MediaStreamTrack
 import org.webrtc.RendererCommon
 import org.webrtc.SurfaceViewRenderer
@@ -83,6 +84,7 @@ class CameraActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
     private fun tryJoin(n: Int) { if (target.isNotEmpty() || isFinishing) return; if (cam != null || n > 10) join() else main.postDelayed({ tryJoin(n + 1) }, 400) }
 
     override fun onDestroy() {
+        Iso.rec?.let { r -> Iso.rec = null; r.stop { } }
         super.onDestroy(); stopped = true; main.removeCallbacksAndMessages(null)
         dataLink?.close(); mediaLink?.close(); sig?.close()
         cam?.let { it.track.removeSink(view); it.stop() }; mic?.dispose(); view.release()
@@ -155,7 +157,8 @@ class CameraActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
     private fun startCam() {
         view.init(Rtc.egl.eglBaseContext, null)
         view.setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FILL)
-        cam = Rtc.camera(this, false, 1280, 720, "cam")
+        cam = Rtc.camera(this, false, 1920, 1080, "cam")   // full 1080p on this phone (full-quality recording); the live picture is sent at 720p
+        cam?.source?.adaptOutputFormat(1280, 720, 720, 1280, 30); Iso.clean(this)
         cam?.track?.addSink(view)
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) mic = Rtc.mic("cam")
     }
@@ -216,11 +219,16 @@ class CameraActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
     }
     override fun onData(link: PeerLink, msg: Map<String, Any?>) {
         when (msg["t"]) {
+            // full-quality recording on this phone (asked by the Director); clock check so the angles line up later
+            "ping" -> link.send(mapOf("t" to "pong", "a" to msg["a"], "b" to System.currentTimeMillis()))
+            "iso" -> isoMsg(link, msg)
+            "isoGet" -> isoSend(link, (msg["sid"] as? Number)?.toLong() ?: 0L)
+            "isoGot" -> { val f = File(Iso.dir(this), "cam_" + ((msg["sid"] as? Number)?.toLong() ?: 0L) + ".mp4"); f.delete() }
             "welcome" -> status.text = t("Connected to ", "Bersambung ke ") + (msg["name"] ?: t("Director", "Pengarah"))
             "live" -> onAir.visibility = if (msg["on"] == true) View.VISIBLE else View.GONE
             "tp" -> tp(msg)
             "photo" -> cam?.let { c -> toast(t("📸 HD photo…", "📸 Gambar HD…"))
-                Photo.still(this, c, 1280, 720) { j -> if (j == null) link.send(mapOf("t" to "ph", "fail" to true)) else sendPhoto(link, j) } }
+                Photo.still(this, c, 1920, 1080) { j -> if (j == null) link.send(mapOf("t" to "ph", "fail" to true)) else sendPhoto(link, j) } }
             "cc" -> cam?.let { c -> when (msg["op"]) {
                 "at" -> { val v = msg["v"] as? Map<*, *>; val x = (v?.get("x") as? Number)?.toFloat() ?: 0.5f; val y = (v?.get("y") as? Number)?.toFloat() ?: 0.5f
                     Focus.tap(c.capturer, x, y, c.front); val r = view.parent as? FrameLayout; if (r != null) Focus.ring(r, x * r.width, y * r.height); Unit }
@@ -303,6 +311,34 @@ class CameraActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
     private fun stopScan() { scanning = false; cam?.track?.removeSink(qrSink); scanBox.visibility = View.GONE; if (live.visibility != View.VISIBLE) setup.visibility = View.VISIBLE }
 
     /* the HD photo goes to the Director in small pieces */
+    private var isoSid = 0L
+    private fun isoMsg(link: PeerLink, msg: Map<String, Any?>) {
+        when {
+            msg["on"] == true -> { Iso.rec?.stop { }; isoSid = (msg["sid"] as? Number)?.toLong() ?: System.currentTimeMillis()
+                Iso.rec = IsoRec(File(Iso.dir(this), "cam_$isoSid.mp4")); toast(t("🎞 Full-quality recording on this phone", "🎞 Rakaman kualiti penuh dalam telefon ini")) }
+            msg["on"] == false -> { val r = Iso.rec ?: return; Iso.rec = null; val sid = isoSid
+                r.stop { ok -> main.post { link.send(mapOf("t" to "isoDone", "sid" to sid, "ok" to ok, "size" to r.file.length(), "start" to r.startWall)) } } }
+            msg["pause"] == true -> Iso.rec?.pause()
+            msg["pause"] == false -> Iso.rec?.resume()
+        }
+    }
+    /* the full-quality file to the Director, in small pieces (as fast as the connection allows) */
+    private fun isoSend(link: PeerLink, sid: Long) {
+        val f = File(Iso.dir(this), "cam_$sid.mp4")
+        Thread {
+            if (!f.exists()) { link.send(mapOf("t" to "isoEnd", "sid" to sid, "ok" to false)); return@Thread }
+            val sz = 48 * 1024; val total = f.length(); val n = ((total + sz - 1) / sz).toInt()
+            try { f.inputStream().buffered(256 * 1024).use { inp -> val buf = ByteArray(sz)
+                for (i in 0 until n) {
+                    var w = 0; while (link.buffered() > 2_000_000 && w < 2000) { Thread.sleep(10); w++ }
+                    if (link.closed) return@Thread
+                    var got = 0; while (got < sz) { val k = inp.read(buf, got, sz - got); if (k < 0) break; got += k }
+                    link.send(mapOf("t" to "isoPart", "sid" to sid, "i" to i, "n" to n, "d" to buf.copyOf(got)))
+                } }
+                link.send(mapOf("t" to "isoEnd", "sid" to sid, "ok" to true))
+            } catch (e: Exception) { link.send(mapOf("t" to "isoEnd", "sid" to sid, "ok" to false)) }
+        }.start()
+    }
     private fun sendPhoto(link: PeerLink, j: ByteArray) {
         Thread {
             val sz = 48 * 1024; val n = (j.size + sz - 1) / sz; val id = System.currentTimeMillis()
