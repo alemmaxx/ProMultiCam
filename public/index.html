@@ -1681,6 +1681,19 @@ function pinchZoom(el,get,set,lim,lab){if(!el)return;const P=new Map();let d0=0,
 setTimeout(()=>{
   pinchZoom($('stageFull'),()=>{const s=sources.find(x=>x.id===mainId);return s?Number(s.zoom)||1:1;},v=>{if(!sources.find(x=>x.id===mainId))return;setZoom(v);$('zoom').value=v;$('zoomVal').textContent=Number(v).toFixed(1)+'×';},
     ()=>{const z=$('zoom');return [Number(z.min)||1,Number(z.max)||4];},()=>$('zoomVal'));
+  /* tap the picture = focus there (like the app); hold = auto focus again */
+  {const sf=$('stageFull');let hold=0,held=false,sx=0,sy=0;
+    const at=(e,auto)=>{const cv=$('stage'),r=cv.getBoundingClientRect(),W=cv.width,H=cv.height;let w=r.width,h=w*H/W;if(h>r.height){h=r.height;w=h*W/H;}
+      let u=(e.clientX-r.left-(r.width-w)/2)/w,v=(e.clientY-r.top-(r.height-h)/2)/h;if(u<0||u>1||v<0||v>1)return;
+      const s=sources.find(x=>x.id===mainId);if(!s)return;const z=Number(s.zoom)||1;u=0.5+(u-0.5)/z;v=0.5+(v-0.5)/z;
+      if(s.local){const tr=localStream&&localStream.getVideoTracks()[0];if(!tr)return;Promise.resolve(ccDo(tr,auto?'auto':'at',auto?undefined:{x:u,y:v})).then(ok=>{if(ok===false&&!auto)toast(t('ccNoTap'));});}
+      else{try{s.conn&&s.conn.send(auto?{t:'cc',op:'auto'}:{t:'cc',op:'at',v:{x:u,y:v}});}catch(x){}}
+      if(auto){toast(t('ccAutoF'));return;}const f=document.createElement('div');f.className='cc-ring';f.style.left=e.clientX+'px';f.style.top=e.clientY+'px';document.body.appendChild(f);setTimeout(()=>f.remove(),1100);};
+    const ok=e=>e.target===$('stage')||e.target===$('stageOv')||e.target===sf;
+    sf.addEventListener('pointerdown',e=>{if(!ok(e)||!e.isPrimary)return;held=false;sx=e.clientX;sy=e.clientY;clearTimeout(hold);hold=setTimeout(()=>{held=true;at(e,true);},650);});
+    sf.addEventListener('pointermove',e=>{if(Math.hypot(e.clientX-sx,e.clientY-sy)>12)clearTimeout(hold);});
+    sf.addEventListener('pointerup',e=>{clearTimeout(hold);if(!ok(e)||held||!e.isPrimary||Math.hypot(e.clientX-sx,e.clientY-sy)>12)return;if($('ovStyle')&&$('ovStyle').value==='free')return;at(e,false);});
+    sf.addEventListener('pointercancel',()=>clearTimeout(hold));}
   pinchZoom($('camVideo'),()=>Number($('camZoom').value)||1,v=>camZoom(v),()=>{const z=$('camZoom');return [Number(z.min)||1,Number(z.max)||5];},()=>$('camZoomVal'));
 },500);
 function setZoom(v){
