@@ -314,7 +314,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         bar.addView(pauseBtn, android.widget.FrameLayout.LayoutParams(-2, Ui.px(c, 46), Gravity.CENTER_VERTICAL or Gravity.END))
         fun paintMode() { val ph = shootPhoto
             mPhoto.setTextColor(if (ph) Ui.GOLD else Ui.SUB); mVideo.setTextColor(if (ph) Ui.SUB else Ui.GOLD)
-            pauseBtn.visibility = if (ph) View.INVISIBLE else View.VISIBLE; shotBtn?.visibility = if (ph) View.GONE else View.VISIBLE; paintShutter() }
+            pauseBtn.visibility = if (ph) View.INVISIBLE else View.VISIBLE; shotBtn?.visibility = View.GONE; paintShutter() }
         fun setMode(ph: Boolean) { if (enc != null && ph != shootPhoto) { toast(t("Stop recording first", "Tamatkan rakaman dahulu")); return }
             shootPhoto = ph; sp.edit().putBoolean("shootPhoto", ph).apply(); paintMode() }
         mPhoto.setOnClickListener { setMode(true) }; mVideo.setOnClickListener { setMode(false) }
