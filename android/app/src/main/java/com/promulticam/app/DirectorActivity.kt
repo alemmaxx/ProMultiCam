@@ -469,15 +469,18 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
             cb.add(b); cr.addView(b, LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(4, 6, 4, 6) }) }
         s.body.addView(cr)
         s.body.addView(Ui.section(this, t("Layout", "Susun atur")))
-        val lay = LinearLayout(this); lay.orientation = LinearLayout.HORIZONTAL
+        val lay = Flow(this, Ui.px(this, 6))
         val lb = ArrayList<Button>()
-        for ((id, name) in listOf("full" to t("Full", "Penuh"), "split" to t("Split", "Belah"), "pip" to t("Small frame", "Bingkai kecil"))) {
+        // two cameras at once: top/bottom, side by side, big & small, corner, reaction
+        val lays = listOf("full" to t("Full", "Penuh"), "split" to "⬒ " + t("Top & bottom", "Atas & bawah"), "side" to "◧ " + t("Side by side", "Kiri & kanan"),
+            "big" to "▭ " + t("Big & small", "Besar & kecil"), "pip" to t("Small frame", "Bingkai kecil"), "corner" to "◳ " + t("Corner", "Penjuru"), "react" to "◰ " + t("Reaction", "Reaksi"))
+        for ((id, name) in lays) {
             val b = Ui.pill(this, name, layout == id) {
                 if (id != "full" && !Auth.isPro) { needPro(); return@pill }
                 if (id != "full" && srcs.count { it.track != null } < 2) { toast(t("Needs 2 cameras. Connect another phone.", "Perlu 2 kamera. Sambung telefon lain.")); return@pill }
-                layout = id; prog.layout = id; pickSecond(); lb.forEachIndexed { j, p -> Ui.setPill(this, p, listOf("full", "split", "pip")[j] == layout) }
+                layout = id; prog.layout = id; pickSecond(); lb.forEachIndexed { j, p -> Ui.setPill(this, p, lays[j].first == layout) }
             }
-            lb.add(b); lay.addView(b, LinearLayout.LayoutParams(0, -2, 1f).apply { rightMargin = 6 })
+            lb.add(b); lay.addView(b)
         }
         s.body.addView(lay, Ui.lp(this, 6))
         s.dialog.show()

@@ -211,6 +211,18 @@ class Program(@Volatile var W: Int, @Volatile var H: Int) {
                 fill(fd1, f, 0, H / 2, W, H - H / 2, zoomMain); fill(fd2, s, 0, 0, W, H / 2, zoomSec)
                 box(0, H / 2 - 2, W, 4, G[0], G[1], G[2])
             }
+            layout == "side" && s != null -> {   // left & right
+                fill(fd1, f, 0, 0, W / 2, H, zoomMain); fill(fd2, s, W / 2, 0, W - W / 2, H, zoomSec); box(W / 2 - 2, 0, 4, H, G[0], G[1], G[2])
+            }
+            layout == "big" && s != null -> {    // main 2/3 on top, second 1/3 below
+                val b3 = H / 3; fill(fd1, f, 0, b3, W, H - b3, zoomMain); fill(fd2, s, 0, 0, W, b3, zoomSec); box(0, b3 - 2, W, 4, G[0], G[1], G[2])
+            }
+            (layout == "corner" || layout == "react") && s != null -> {   // big box bottom-right, or small box top-left
+                fill(fd1, f, 0, 0, W, H, zoomMain)
+                val c = layout == "corner"; val pw = (minOf(W, H) * (if (c) 0.42f else 0.34f)).toInt(); val ph = (pw * (if (c) 1.33f else 1.15f)).toInt()
+                val px = if (c) W - pw - (W * 0.04f).toInt() else (W * 0.04f).toInt(); val py = if (c) (H * 0.1f).toInt() else H - ph - (H * 0.12f).toInt()
+                box(px - 4, py - 4, pw + 8, ph + 8, G[0], G[1], G[2]); fill(fd2, s, px, py, pw, ph, zoomSec)
+            }
             layout == "pip" && s != null -> {
                 fill(fd1, f, 0, 0, W, H, zoomMain)
                 val pw = (minOf(W, H) * 0.36f).toInt(); val ph = pw * 4 / 3; val px = W - pw - (W * 0.04f).toInt(); val py = (H * 0.12f).toInt()

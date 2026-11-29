@@ -599,10 +599,14 @@ body.land .cam-bot .g3 .btn,body.land .cam-tools .btn{min-height:40px;padding:6p
     <div class="seg" id="cmSeg"><button data-c="0" data-i18n="bl_off"></button><button data-c="1" data-i18n="bl_on"></button></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="blf1" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="table" tableValues="0.000 0.104 0.200 0.288 0.368 0.443 0.512 0.576 0.636 0.691 0.743 0.791 0.836 0.878 0.916 0.952 0.985"/><feFuncG type="table" tableValues="0.000 0.104 0.200 0.288 0.368 0.443 0.512 0.576 0.636 0.691 0.743 0.791 0.836 0.878 0.916 0.952 0.985"/><feFuncB type="table" tableValues="0.000 0.104 0.200 0.288 0.368 0.443 0.512 0.576 0.636 0.691 0.743 0.791 0.836 0.878 0.916 0.952 0.985"/></feComponentTransfer></filter><filter id="blf2" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="table" tableValues="0.000 0.143 0.263 0.366 0.454 0.532 0.600 0.660 0.713 0.760 0.803 0.840 0.874 0.904 0.929 0.951 0.970"/><feFuncG type="table" tableValues="0.000 0.143 0.263 0.366 0.454 0.532 0.600 0.660 0.713 0.760 0.803 0.840 0.874 0.904 0.929 0.951 0.970"/><feFuncB type="table" tableValues="0.000 0.143 0.263 0.366 0.454 0.532 0.600 0.660 0.713 0.760 0.803 0.840 0.874 0.904 0.929 0.951 0.970"/></feComponentTransfer></filter><filter id="blf3" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="table" tableValues="0.000 0.178 0.317 0.429 0.520 0.596 0.660 0.715 0.763 0.803 0.838 0.868 0.894 0.915 0.933 0.946 0.955"/><feFuncG type="table" tableValues="0.000 0.178 0.317 0.429 0.520 0.596 0.660 0.715 0.763 0.803 0.838 0.868 0.894 0.915 0.933 0.946 0.955"/><feFuncB type="table" tableValues="0.000 0.178 0.317 0.429 0.520 0.596 0.660 0.715 0.763 0.803 0.838 0.868 0.894 0.915 0.933 0.946 0.955"/></feComponentTransfer></filter><filter id="blf4" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="table" tableValues="0.000 0.211 0.364 0.480 0.571 0.645 0.705 0.755 0.797 0.832 0.862 0.886 0.906 0.921 0.932 0.938 0.940"/><feFuncG type="table" tableValues="0.000 0.211 0.364 0.480 0.571 0.645 0.705 0.755 0.797 0.832 0.862 0.886 0.906 0.921 0.932 0.938 0.940"/><feFuncB type="table" tableValues="0.000 0.211 0.364 0.480 0.571 0.645 0.705 0.755 0.797 0.832 0.862 0.886 0.906 0.921 0.932 0.938 0.940"/></feComponentTransfer></filter></svg>
     <span class="sec" data-i18n="layout"></span>
-    <div class="seg" id="modeSeg">
+    <div class="seg" id="modeSeg" style="flex-wrap:wrap">
       <button data-m="full" class="on" data-i18n="mFull"></button>
       <button data-m="split" data-i18n="mSplit"></button>
+      <button data-m="side" data-i18n="mSide"></button>
+      <button data-m="big" data-i18n="mBig"></button>
       <button data-m="pip" data-i18n="mPip"></button>
+      <button data-m="corner" data-i18n="mCorner"></button>
+      <button data-m="react" data-i18n="mReact"></button>
     </div>
   </div>
 </div>
@@ -1993,8 +1997,12 @@ function drawFrame(live){
   const R=videoRect(W,H),X=R.x,Y=R.y,VW=R.w,VH=R.h;
   if(R.bg){ctx.fillStyle=R.bg;ctx.fillRect(0,0,W,H);}
   ctx.filter=LF;
-  if(mode==='split'&&sc&&sc.stream){
-    if(VH>VW){drawCover(m.video,X,Y,VW,VH/2,dz(m));drawCover(sc.video,X,Y+VH/2,VW,VH/2,dz(sc));ctx.filter='none';ctx.fillStyle=ovCol().c;ctx.fillRect(X,Y+VH/2-2,VW,4);}
+  /* two cameras at once: top/bottom (split), side by side, big & small */
+  if(mode==='big'&&sc&&sc.stream){const c=ovCol().c;
+    if(VH>VW){const b=Math.round(VH*2/3);drawCover(m.video,X,Y,VW,b,dz(m));drawCover(sc.video,X,Y+b,VW,VH-b,dz(sc));ctx.filter='none';ctx.fillStyle=c;ctx.fillRect(X,Y+b-2,VW,4);}
+    else{const b=Math.round(VW*2/3);drawCover(m.video,X,Y,b,VH,dz(m));drawCover(sc.video,X+b,Y,VW-b,VH,dz(sc));ctx.filter='none';ctx.fillStyle=c;ctx.fillRect(X+b-2,Y,4,VH);}
+  }else if((mode==='split'||mode==='side')&&sc&&sc.stream){
+    if(VH>VW&&mode==='split'){drawCover(m.video,X,Y,VW,VH/2,dz(m));drawCover(sc.video,X,Y+VH/2,VW,VH/2,dz(sc));ctx.filter='none';ctx.fillStyle=ovCol().c;ctx.fillRect(X,Y+VH/2-2,VW,4);}
     else{drawCover(m.video,X,Y,VW/2,VH,dz(m));drawCover(sc.video,X+VW/2,Y,VW/2,VH,dz(sc));ctx.filter='none';ctx.fillStyle=ovCol().c;ctx.fillRect(X+VW/2-2,Y,4,VH);}
   }else{
     if(mainId!==fadeCur){fadePrev=fadeCur;fadeCur=mainId;fadeAt=performance.now();transNext();}
@@ -2004,9 +2012,9 @@ function drawFrame(live){
     else if(liveBg!=='none'&&window._edSeg&&heavy)drawLiveBg(m,X,Y,VW,VH);
     else drawCover(m.video,X,Y,VW,VH,dz(m));
     if(faceFx!=='none'&&window._faceLm&&heavy&&!(pv&&pv.stream))drawFaceFx(m,X,Y,VW,VH);
-    if(mode==='pip'&&sc&&sc.stream){
-      const pw=Math.round(Math.min(VW,VH)*0.36),ph=Math.round(pw*(VH>VW?4/3:3/4));
-      const px=X+VW-pw-Math.round(VW*0.04),py=Y+VH-ph-Math.round(VH*0.12);
+    if((mode==='pip'||mode==='corner'||mode==='react')&&sc&&sc.stream){
+      const k=mode==='corner'?0.42:mode==='react'?0.34:0.36,pw=Math.round(Math.min(VW,VH)*k),ph=Math.round(pw*(VH>VW?(mode==='react'?1.15:4/3):3/4));
+      const px=mode==='react'?X+Math.round(VW*0.04):X+VW-pw-Math.round(VW*0.04),py=mode==='react'?Y+Math.round(VH*0.12):mode==='corner'?Y+VH-ph-Math.round(VH*0.1):Y+VH-ph-Math.round(VH*0.12);
       ctx.filter='none';ctx.fillStyle=ovCol().c;ctx.fillRect(px-4,py-4,pw+8,ph+8);ctx.filter=LF;
       drawCover(sc.video,px,py,pw,ph,dz(sc));
     }

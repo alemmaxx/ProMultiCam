@@ -42,9 +42,9 @@ class Clip(val file: File, var inUs: Long, var outUs: Long, val still: Boolean) 
 class Layer(var kind: String, var s: Long, var e: Long) {
     var text = ""; var font = "bricolage"; var col = "white"; var style = "boxword"; var anim = "pop"
     var x = 0.5f; var y = 0.78f; var scale = 1f; var file = ""
-    var ar = 0.5625f; var vin = 0L; var vdur = 0L   // video over video: width/height, start inside the file, file length
+    var ar = 0.5625f; var vin = 0L; var vdur = 0L; var va = 0f   // va: the video's own width/height (when its box crops it)   // video over video: width/height, start inside the file, file length
     var kf = ""; var key = 0; var keyTol = 0.12f   // keyframes; green screen colour (0 = off) and how much
-    fun copy() = Layer(kind, s, e).also { it.text = text; it.font = font; it.col = col; it.style = style; it.anim = anim; it.x = x; it.y = y; it.scale = scale; it.file = file; it.ar = ar; it.vin = vin; it.vdur = vdur; it.kf = kf; it.key = key; it.keyTol = keyTol }
+    fun copy() = Layer(kind, s, e).also { it.va = va; it.text = text; it.font = font; it.col = col; it.style = style; it.anim = anim; it.x = x; it.y = y; it.scale = scale; it.file = file; it.ar = ar; it.vin = vin; it.vdur = vdur; it.kf = kf; it.key = key; it.keyTol = keyTol }
 }
 /* extra sound: music, sound effect, AI voice */
 class Sound(var kind: String, var s: Long, var e: Long) {
