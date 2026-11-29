@@ -290,8 +290,12 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
     }
     private lateinit var addTile: LinearLayout
     private var lastSwitch = 0L
+    private var slowN = 0; private val hdrOff = HashSet<String>()
     private fun fpsLoop() {
         fpsTx.text = "${prog.fps} fps"
+        // the phone's own HDR (backlight fix) can slow some phones: after 5 s under 24 fps, turn it off for that camera
+        mainSrc?.let { m -> if (blOn && prog.fps in 1..23 && m.id !in hdrOff) { slowN++; if (slowN >= 5) { slowN = 0; hdrOff.add(m.id)
+            if (m.local) cam?.let { c -> Focus.hdrBlock = true; Focus.light(c.capturer, c.front, Focus.torch, Focus.ev) } else m.data?.send(mapOf("t" to "cc", "op" to "hdrOff")) } } else slowN = 0 }
         val n = sp.getInt("auto", 0)
         if (n > 0 && System.currentTimeMillis() - lastSwitch >= n * 1000L) {
             val l = srcs.filter { it.track != null }
@@ -908,6 +912,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
             }
             "probe" -> link.send(mapOf("t" to "info", "name" to t("Director", "Pengarah"), "cams" to srcs.size, "code" to code))
             "ph" -> onPhoto(s, msg)
+            "wide" -> if (msg["ok"] == false) toast("📱 " + s.name + ": " + t("no ultra-wide lens", "tiada lensa lebar"))
             "hdr" -> if (msg["ok"] == true) toast("📱 " + s.name + ": " + t("phone's own HDR on", "HDR telefon dihidupkan"))
             "stat" -> { val b = (msg["batt"] as? Number)?.toInt() ?: -1; if (b in 0..15 && msg["charging"] != true) toast(s.name + ": " + t("battery ", "bateri ") + b + "%") }
         }
@@ -960,9 +965,12 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         fun send(m: Map<String, Any?>) { if (s.local) { val c = cam ?: return; when (m["op"]) {
                 "flip" -> { c.flip(); Focus.torch = false; sTorch = false }
                 "light" -> Focus.light(c.capturer, c.front, m["torch"] == true, (m["ev"] as? Int) ?: 0)
-                "auto" -> Focus.tap(c.capturer, 0.5f, 0.5f, c.front, true) } }
+                "auto" -> { Focus.lock = false; Focus.tap(c.capturer, 0.5f, 0.5f, c.front, true) }
+                "lock" -> { Focus.lock = m["v"] == true; Focus.light(c.capturer, c.front, Focus.torch, Focus.ev) }
+                "wide" -> { Focus.wide = m["v"] == true; Focus.light(c.capturer, c.front, Focus.torch, Focus.ev)
+                    if (Focus.wide) main.postDelayed({ if (!Focus.wideOk) toast(t("This phone has no ultra-wide lens", "Telefon ini tiada lensa lebar")) }, 700) } } }
             else s.data?.send(mapOf("t" to "cc") + m) }
-        val st = camState.getOrPut(s.id) { intArrayOf(0, 0) }   // [torch 0/1, brightness -2..2]
+        val st = camState.getOrPut(s.id) { intArrayOf(0, 0, 0, 0) }   // [torch 0/1, brightness -2..2, wide 0/1, lock 0/1]
         sh.body.addView(Ui.btn(this, "🔄  " + t("Switch front / back", "Tukar depan / belakang")) { st[0] = 0; send(mapOf("op" to "flip")); sh.dialog.dismiss() })
         val tb = Ui.btn(this, "") {}; fun paintT() { tb.text = "🔦  " + t("Torch: ", "Lampu suluh: ") + if (st[0] == 1) t("ON", "HIDUP") else t("OFF", "MATI") }; paintT()
         tb.setOnClickListener { st[0] = 1 - st[0]; paintT(); send(mapOf("op" to "light", "torch" to (st[0] == 1), "ev" to st[1])) }
@@ -971,7 +979,15 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         val r = Flow(this, Ui.px(this, 6)); val pills = ArrayList<android.widget.Button>()
         (-2..2).forEach { e -> pills.add(Ui.pill(this, if (e > 0) "+$e" else "$e", e == st[1]) { st[1] = e; pills.forEachIndexed { j, b -> Ui.setPill(this, b, j - 2 == e) }; send(mapOf("op" to "light", "torch" to (st[0] == 1), "ev" to e)) }.also { r.addView(it) }) }
         sh.body.addView(r, Ui.lp(this, 6))
-        sh.body.addView(Ui.btn(this, "🎯  " + t("Auto focus", "Fokus automatik")) { send(mapOf("op" to "auto")); toast(t("Auto focus", "Fokus automatik")) }, Ui.lp(this, 14))
+        // 0.5× ultra-wide lens: see the whole kitchen or table from one phone
+        val wb = Ui.btn(this, "") {}; fun paintW() { wb.text = "🔭  " + t("Wide lens 0.5×: ", "Lensa lebar 0.5×: ") + if (st[2] == 1) t("ON", "HIDUP") else t("OFF", "MATI") }; paintW()
+        wb.setOnClickListener { st[2] = 1 - st[2]; paintW(); send(mapOf("op" to "wide", "v" to (st[2] == 1))) }
+        sh.body.addView(wb, Ui.lp(this, 14))
+        // keep focus, brightness and colour: a hand or a pot in front of the camera changes nothing
+        val lb = Ui.btn(this, "") {}; fun paintL() { lb.text = "🔒  " + t("Lock focus & light: ", "Kunci fokus & cahaya: ") + if (st[3] == 1) t("ON", "HIDUP") else t("OFF", "MATI") }; paintL()
+        lb.setOnClickListener { st[3] = 1 - st[3]; paintL(); send(mapOf("op" to "lock", "v" to (st[3] == 1))) }
+        sh.body.addView(lb, Ui.lp(this, 8))
+        sh.body.addView(Ui.btn(this, "🎯  " + t("Auto focus", "Fokus automatik")) { st[3] = 0; paintL(); send(mapOf("op" to "auto")); toast(t("Auto focus", "Fokus automatik")) }, Ui.lp(this, 14))
         sh.body.addView(Ui.hint(this, t("Tip: long-press a camera to open this.", "Tip: tekan lama pada kamera untuk buka ini.")))
         sh.dialog.show()
     }

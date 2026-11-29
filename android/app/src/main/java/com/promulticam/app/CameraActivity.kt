@@ -224,8 +224,13 @@ class CameraActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
             "cc" -> cam?.let { c -> when (msg["op"]) {
                 "at" -> { val v = msg["v"] as? Map<*, *>; val x = (v?.get("x") as? Number)?.toFloat() ?: 0.5f; val y = (v?.get("y") as? Number)?.toFloat() ?: 0.5f
                     Focus.tap(c.capturer, x, y, c.front); val r = view.parent as? FrameLayout; if (r != null) Focus.ring(r, x * r.width, y * r.height); Unit }
-                "auto" -> Focus.tap(c.capturer, 0.5f, 0.5f, c.front, true)
-                "lock" -> { if (msg["v"] == false) Focus.tap(c.capturer, 0.5f, 0.5f, c.front, true) }
+                "auto" -> { Focus.lock = false; Focus.tap(c.capturer, 0.5f, 0.5f, c.front, true) }
+                "lock" -> { Focus.lock = msg["v"] == true; Focus.light(c.capturer, c.front, Focus.torch, Focus.ev); Unit }
+                // 0.5× ultra-wide lens; tell the Director when this phone has none
+                "wide" -> { Focus.wide = msg["v"] == true; Focus.light(c.capturer, c.front, Focus.torch, Focus.ev)
+                    if (Focus.wide) main.postDelayed({ link.send(mapOf("t" to "wide", "ok" to Focus.wideOk)) }, 600); Unit }
+                // the phone's HDR made this camera slow: keep only the app's backlight fix
+                "hdrOff" -> { Focus.hdrBlock = true; Focus.light(c.capturer, c.front, Focus.torch, Focus.ev); Unit }
                 // the Director changes this camera: front/back, torch, brightness
                 "flip" -> { c.flip(); view.setMirror(c.front); Focus.torch = false; toast(t("Camera switched by the Director", "Kamera ditukar oleh Pengarah")) }
                 // backlight fix from the Director: darker exposure + the phone's own HDR when it has it; tell the Director which

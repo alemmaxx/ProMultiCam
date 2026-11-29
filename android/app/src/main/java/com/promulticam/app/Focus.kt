@@ -23,6 +23,12 @@ object Focus {
     var torch = false; var ev = 0
     /* backlight fix: one stop darker, and the phone's own HDR scene mode when the phone has it */
     var hdr = false; @Volatile var hdrOk = false
+    /* hdrBlock: the phone's HDR made the video slow, so only the app's backlight fix is used
+       wide: the 0.5× ultra-wide lens (when the phone has one); lock: focus, brightness and colour stay as they are now */
+    var hdrBlock = false; var wide = false; @Volatile var wideOk = false; var lock = false
+    /* lamps flicker at the mains frequency: 60 Hz in these countries, 50 Hz elsewhere (Malaysia: 50) */
+    private val HZ60 = setOf("US", "CA", "MX", "BR", "CO", "VE", "PE", "EC", "KR", "TW", "PH", "SA", "PR", "GT", "HN", "NI", "CR", "PA", "DO", "BS", "JM", "BZ", "LR", "BM", "GU", "AS")
+    private fun antiBand(): Int = if (java.util.Locale.getDefault().country.uppercase() in HZ60) CameraMetadata.CONTROL_AE_ANTIBANDING_MODE_60HZ else CameraMetadata.CONTROL_AE_ANTIBANDING_MODE_50HZ
     fun light(cap: CameraVideoCapturer, front: Boolean, torchOn: Boolean, evStep: Int): Boolean { torch = torchOn; ev = evStep; return tap(cap, 0.5f, 0.5f, front, true) }
     private fun session(cap: Any): Any? {
         var c: Class<*>? = cap.javaClass
@@ -50,15 +56,29 @@ object Focus {
                 (fr?.filter { it.upper == 30 }?.minByOrNull { it.upper - it.lower } ?: fr?.maxByOrNull { it.upper })?.let { rb.set(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE, it as Range<Int>) }
                 if (ch.get(CameraCharacteristics.CONTROL_AVAILABLE_VIDEO_STABILIZATION_MODES)?.contains(CameraMetadata.CONTROL_VIDEO_STABILIZATION_MODE_ON) == true)
                     rb.set(CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE, CameraMetadata.CONTROL_VIDEO_STABILIZATION_MODE_ON)
+                // optical stabiliser too (steadier picture, no crop)
+                if (ch.get(CameraCharacteristics.LENS_INFO_AVAILABLE_OPTICAL_STABILIZATION)?.contains(CameraMetadata.LENS_OPTICAL_STABILIZATION_MODE_ON) == true)
+                    rb.set(CaptureRequest.LENS_OPTICAL_STABILIZATION_MODE, CameraMetadata.LENS_OPTICAL_STABILIZATION_MODE_ON)
+                // no flicker or moving bands under lamps
+                val ab = antiBand(); if (ch.get(CameraCharacteristics.CONTROL_AE_AVAILABLE_ANTIBANDING_MODES)?.contains(ab) == true) rb.set(CaptureRequest.CONTROL_AE_ANTIBANDING_MODE, ab)
+                // 0.5× ultra-wide lens (Android 11+, phones whose camera offers zoom below 1×)
+                wideOk = false
+                if (android.os.Build.VERSION.SDK_INT >= 30) ch.get(CameraCharacteristics.CONTROL_ZOOM_RATIO_RANGE)?.let { zr ->
+                    wideOk = zr.lower < 0.95f; if (wide && wideOk) rb.set(CaptureRequest.CONTROL_ZOOM_RATIO, maxOf(zr.lower, 0.5f)) }
                 rb.set(CaptureRequest.CONTROL_MODE, CameraMetadata.CONTROL_MODE_AUTO)
                 val scenes = ch.get(CameraCharacteristics.CONTROL_AVAILABLE_SCENE_MODES) ?: intArrayOf()
-                hdrOk = hdr && scenes.contains(CameraMetadata.CONTROL_SCENE_MODE_HDR)
+                hdrOk = hdr && !hdrBlock && scenes.contains(CameraMetadata.CONTROL_SCENE_MODE_HDR)
                 if (hdrOk) { rb.set(CaptureRequest.CONTROL_MODE, CameraMetadata.CONTROL_MODE_USE_SCENE_MODE); rb.set(CaptureRequest.CONTROL_SCENE_MODE, CameraMetadata.CONTROL_SCENE_MODE_HDR) }
                 if (torch && ch.get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true) rb.set(CaptureRequest.FLASH_MODE, CameraMetadata.FLASH_MODE_TORCH)
                 ch.get(CameraCharacteristics.CONTROL_AE_COMPENSATION_RANGE)?.let { r -> val st = ch.get(CameraCharacteristics.CONTROL_AE_COMPENSATION_STEP)?.toFloat() ?: 0.33f
                     // ev = -2..+2 (in half stops of light)
                     rb.set(CaptureRequest.CONTROL_AE_EXPOSURE_COMPENSATION, Math.round((ev - (if (hdr) 3 else 0)) * 0.5f / maxOf(0.05f, st)).coerceIn(r.lower, r.upper)) }
                 val afModes = ch.get(CameraCharacteristics.CONTROL_AF_AVAILABLE_MODES) ?: intArrayOf()
+                if (lock) {   // keep focus, brightness and colour as they are: a hand or a pot in front changes nothing
+                    rb.set(CaptureRequest.CONTROL_AE_LOCK, true); rb.set(CaptureRequest.CONTROL_AWB_LOCK, true)
+                    if (afModes.contains(CameraMetadata.CONTROL_AF_MODE_AUTO)) { rb.set(CaptureRequest.CONTROL_AF_MODE, CameraMetadata.CONTROL_AF_MODE_AUTO); rb.set(CaptureRequest.CONTROL_AF_TRIGGER, CameraMetadata.CONTROL_AF_TRIGGER_IDLE) }
+                    cs.setRepeatingRequest(rb.build(), null, h); return@post
+                }
                 if (auto) {
                     if (afModes.contains(CameraMetadata.CONTROL_AF_MODE_CONTINUOUS_VIDEO)) rb.set(CaptureRequest.CONTROL_AF_MODE, CameraMetadata.CONTROL_AF_MODE_CONTINUOUS_VIDEO)
                     cs.setRepeatingRequest(rb.build(), null, h); return@post
