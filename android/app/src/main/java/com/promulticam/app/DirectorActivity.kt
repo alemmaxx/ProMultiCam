@@ -55,7 +55,12 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         @Volatile var neu: FloatArray? = null; @Volatile var lum = 0f; @Volatile var n = 0; var cg = floatArrayOf(1f, 1f, 1f); var statOn = false; private var at = 0L
         val stat = org.webrtc.VideoSink { f -> val now = android.os.SystemClock.uptimeMillis(); if (now - at < 1500) return@VideoSink; at = now
             try { val b = f.buffer.cropAndScale(0, 0, f.buffer.width, f.buffer.height, 32, 32); val i = b.toI420(); b.release()
-                if (i != null) { try { Colour.measure(i)?.let { m -> neu = m.first; n = m.second; lum = m.third } } finally { i.release() } } } catch (e: Throwable) {} }
+                if (i != null) { try { Colour.measure(i)?.let { m -> neu = m.first; n = m.second; lum = m.third }
+                    // movement: how much the picture changed since the last look (smart auto switching)
+                    val yy = ByteArray(i.width * i.height); for (r0 in 0 until i.height) for (c0 in 0 until i.width) yy[r0 * i.width + c0] = i.dataY.get(r0 * i.strideY + c0)
+                    prevY?.let { p -> if (p.size == yy.size) { var d = 0L; for (k in yy.indices) d += kotlin.math.abs((yy[k].toInt() and 255) - (p[k].toInt() and 255)); motion = motion * 0.5f + (d.toFloat() / yy.size) * 0.5f } }
+                    prevY = yy } finally { i.release() } } } catch (e: Throwable) {} }
+        @Volatile var motion = 0f; private var prevY: ByteArray? = null
         var tile: FrameLayout? = null
         var tileView: SurfaceViewRenderer? = null
         var data: PeerLink? = null
@@ -314,6 +319,14 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         mainSrc?.let { m -> if (blOn && prog.fps in 1..23 && m.id !in hdrOff) { slowN++; if (slowN >= 5) { slowN = 0; hdrOff.add(m.id)
             if (m.local) cam?.let { c -> Focus.hdrBlock = true; Focus.light(c.capturer, c.front, Focus.torch, Focus.ev) } else m.data?.send(mapOf("t" to "cc", "op" to "hdrOff")) } } else slowN = 0 }
         val n = sp.getInt("auto", 0)
+        // smart: go to the camera where something is happening (most movement), hold each angle at least 4 s
+        if (n < 0 && System.currentTimeMillis() - lastSwitch >= 4000L) {
+            val l = srcs.filter { it.track != null }; val m = mainSrc
+            val best = l.maxByOrNull { it.motion }
+            if (best != null && m != null && best !== m && best.motion > 2.5f && best.motion > m.motion * 1.6f) { lastSwitch = System.currentTimeMillis(); setMain(best) }
+            else if (l.size >= 2 && m != null && System.currentTimeMillis() - lastSwitch >= 15_000L) {   // nothing moves: change the view now and then
+                val o = l.filter { it !== m }.maxByOrNull { it.motion }; if (o != null) { lastSwitch = System.currentTimeMillis(); setMain(o) } }
+        }
         if (n > 0 && System.currentTimeMillis() - lastSwitch >= n * 1000L) {
             val l = srcs.filter { it.track != null }
             if (l.size >= 2) { val i = l.indexOf(mainSrc); lastSwitch = System.currentTimeMillis(); setMain(l[(i + 1) % l.size]) }
@@ -467,11 +480,11 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         b.addView(Ui.check(this, t("3s countdown", "Kiraan 3 saat"), sp.getBoolean("count", true)) { v -> sp.edit().putBoolean("count", v).apply() })
         b.addView(Ui.label(this, t("Auto-switch angles", "Tukar sudut automatik"), 13f, Ui.SUB, true), Ui.lp(this, 12))
         fun demo(m: String) = DemoView(this).also { it.mode = m; b.addView(it, LinearLayout.LayoutParams(-1, Ui.px(this, 110)).apply { topMargin = Ui.px(this@DirectorActivity, 6) }) }
-        val dAuto = demo("auto"); dAuto.auto = sp.getInt("auto", 0)
+        val dAuto = demo("auto"); dAuto.auto = sp.getInt("auto", 0).let { if (it < 0) 6 else it }
         val ar = LinearLayout(this); ar.orientation = LinearLayout.HORIZONTAL; val ap = ArrayList<Button>()
-        for (n in listOf(0, 5, 10, 15)) { val pb = Ui.pill(this, if (n == 0) t("Off", "Tutup") else "${n}s", sp.getInt("auto", 0) == n) {
+        for (n in listOf(0, -1, 5, 10, 15)) { val pb = Ui.pill(this, when (n) { 0 -> t("Off", "Tutup"); -1 -> "🧠 " + t("Smart", "Pintar"); else -> "${n}s" }, sp.getInt("auto", 0) == n) {
                 if (n > 0 && !Auth.isPro) { needPro(); return@pill }
-                sp.edit().putInt("auto", n).apply(); dAuto.auto = n; ap.forEachIndexed { j, q -> Ui.setPill(this, q, listOf(0, 5, 10, 15)[j] == n) }; lastSwitch = System.currentTimeMillis() }
+                sp.edit().putInt("auto", n).apply(); dAuto.auto = maxOf(n, 0).let { if (n < 0) 6 else it }; ap.forEachIndexed { j, q -> Ui.setPill(this, q, listOf(0, -1, 5, 10, 15)[j] == n) }; lastSwitch = System.currentTimeMillis() }
             ap.add(pb); ar.addView(pb, LinearLayout.LayoutParams(0, -2, 1f).apply { rightMargin = 6 }) }
         b.addView(ar, Ui.lp(this, 6))
         b.addView(Ui.label(this, t("Switch effect", "Kesan tukar"), 13f, Ui.SUB, true), Ui.lp(this, 12))

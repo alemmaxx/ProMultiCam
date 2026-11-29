@@ -645,7 +645,7 @@ body.land .cam-bot .g3 .btn,body.land .cam-tools .btn{min-height:40px;padding:6p
     <div class="subsec pro-only adv">
       <div class="lockbar"><span>🔒 <span data-i18n="proOnly"></span></span><button class="btn btn-sm btn-gold" onclick="openPro()" data-i18n="upgrade"></button></div>
       <span class="sec" data-i18n="autoSw"></span>
-      <select class="input" id="autoSel"><option value="0" data-i18n="autoOff"></option><option value="5"></option><option value="10"></option><option value="15"></option><option value="30"></option><option value="b4" data-i18n="beat4"></option><option value="b8" data-i18n="beat8"></option></select>
+      <select class="input" id="autoSel"><option value="0" data-i18n="autoOff"></option><option value="smart" data-i18n="autoSmart"></option><option value="5"></option><option value="10"></option><option value="15"></option><option value="30"></option><option value="b4" data-i18n="beat4"></option><option value="b8" data-i18n="beat8"></option></select>
     </div>
     <div class="subsec" style="display:none">
       <span class="sec" data-i18n="music"></span>
@@ -1385,11 +1385,12 @@ setTimeout(blInit,800);
 let cmOn=lsGet('pmc_cm','1')==='1',cmRef='';const cmCv=document.createElement('canvas');cmCv.width=cmCv.height=32;
 function cmMeasure(v){try{const c=cmCv.getContext('2d',{willReadFrequently:true});c.drawImage(v,0,0,32,32);const d=c.getImageData(0,0,32,32).data;let r0=0,g0=0,b0=0,n=0,lt=0;
   for(let i=0;i<d.length;i+=4){const r=d[i]/255,g=d[i+1]/255,b=d[i+2]/255,y=.299*r+.587*g+.114*b;lt+=y;const mx=Math.max(r,g,b),mn=Math.min(r,g,b);if(y>=.25&&y<=.92&&mx>0&&(mx-mn)/mx<.2){r0+=r;g0+=g;b0+=b;n++;}}
-  return {neu:n?[r0/n,g0/n,b0/n]:null,n,lum:lt/1024};}catch(e){return null;}}
+  const Y=new Uint8Array(1024);for(let i=0,j=0;i<d.length;i+=4,j++)Y[j]=(.299*d[i]+.587*d[i+1]+.114*d[i+2])|0;
+  return {neu:n?[r0/n,g0/n,b0/n]:null,n,lum:lt/1024,Y};}catch(e){return null;}}
 function cmGains(R,S){const L=c=>.299*c[0]+.587*c[1]+.114*c[2];const rl=L(R.neu),sl=L(S.neu);if(rl<=.01||sl<=.01)return [1,1,1];
   const g=[0,1,2].map(k=>(R.neu[k]/rl)/Math.max(.01,S.neu[k]/sl));const gl=L(g);const br=S.lum>.02&&R.lum>.02?Math.min(1.12,Math.max(.88,Math.sqrt(R.lum/S.lum))):1;
   return g.map(x=>Math.min(1.28,Math.max(.78,x/Math.max(.01,gl)*br)));}
-setInterval(()=>{if(document.hidden)return;const live=sources.filter(s=>s.video&&s.video.readyState>=2&&s.video.videoWidth);live.forEach(s=>{const m=cmMeasure(s.video);if(m)s.cm=m;});
+setInterval(()=>{if(document.hidden)return;const live=sources.filter(s=>s.video&&s.video.readyState>=2&&s.video.videoWidth);live.forEach(s=>{const m=cmMeasure(s.video);if(m){const p=s.cm&&s.cm.Y;if(p){let d=0;for(let k=0;k<1024;k++)d+=Math.abs(m.Y[k]-p[k]);s.motion=(s.motion||0)*.5+d/1024*.5;}s.cm=m;}});
   const ok=s=>s.cm&&s.cm.n>=20&&s.cm.neu;const ref=live.find(s=>s.id===cmRef&&ok(s))||live.find(s=>s.local&&ok(s))||live.find(ok);
   live.forEach(s=>{const cur=s.video._cg||[1,1,1];const tg=!cmOn||!ref||s===ref?[1,1,1]:ok(s)?cmGains(ref.cm,s.cm):cur;const nx=cur.map((x,k)=>x*.7+tg[k]*.3);
     s.video._cg=Math.abs(nx[0]-1)+Math.abs(nx[1]-1)+Math.abs(nx[2]-1)<0.01?null:nx;});},2000);
@@ -2583,7 +2584,7 @@ function renderSetApk(){const box=$('setApk');if(!box)return;const keepDemo=$('t
     i.onchange=()=>{if(src){src.checked=i.checked;fire(id);}else lsSet(id,i.checked?'1':'0');onch&&onch(i.checked);};box.appendChild(l);};
   chk(LL('Use this phone\'s camera','Guna kamera telefon ini'),'optSelf',()=>toast(LL('Applies next time you open the Director','Berkuat kuasa bila buka Pengarah semula')));
   chk(LL('3s countdown','Kiraan 3 saat'),'optCount');
-  lab(LL('Auto-switch angles','Tukar sudut automatik'));pills([['0',LL('Off','Tutup')],['5','5s'],['10','10s'],['15','15s']],()=>['0','5','10','15'].includes($('autoSel').value)?$('autoSel').value:'0',v=>{if(v!=='0'&&!pro){openPro();return;}$('autoSel').value=v;fire('autoSel');});
+  lab(LL('Auto-switch angles','Tukar sudut automatik'));pills([['0',LL('Off','Tutup')],['smart','🧠 '+LL('Smart','Pintar')],['5','5s'],['10','10s'],['15','15s']],()=>['0','smart','5','10','15'].includes($('autoSel').value)?$('autoSel').value:'0',v=>{if(v!=='0'&&!pro){openPro();return;}$('autoSel').value=v;fire('autoSel');});
   lab(LL('Switch effect','Kesan tukar'));const trIds=['auto','cut','fade','black','white','flash','slide','slideup','zoom','whip','wipe','circle','doors','leak','bands','reveal','tilt'].filter(k=>k==='auto'||k==='cut'||TRANS[k]);
   pills(trIds.map(k=>[k,k==='auto'?'🎲 Auto':t('tr_'+k)]),()=>$('transSel').value||'fade',v=>{if(v!=='cut'&&!pro){openPro();return;}$('transSel').value=v;fire('transSel');try{transDemo();}catch(e){}},true);
   if(keepDemo)box.appendChild(keepDemo);
@@ -2666,8 +2667,13 @@ function setLogo(dataUrl){
 function initDirectorExtras(){
   if(initDirectorExtras.done)return;initDirectorExtras.done=true;initTrans();
   // auto-switch labels
-  [...$('autoSel').options].forEach(o=>{if(o.value!=='0'&&o.value[0]!=='b')o.textContent=t('autoN',{n:o.value});});
+  [...$('autoSel').options].forEach(o=>{if(o.value!=='0'&&o.value!=='smart'&&o.value[0]!=='b')o.textContent=t('autoN',{n:o.value});});
   setInterval(()=>{
+    /* smart: go to the camera where something is happening (most movement); hold each angle at least 4 s */
+    if($('autoSel').value==='smart'){if(directRec&&recActive())return;const list=sources.filter(x=>x.stream);const m=list.find(x=>x.id===mainId);if(list.length<2||!m||Date.now()-lastSwitch<4000)return;
+      const best=list.reduce((a,b)=>(b.motion||0)>(a.motion||0)?b:a);let to=null;
+      if(best!==m&&(best.motion||0)>2.5&&(best.motion||0)>(m.motion||0)*1.6)to=best;else if(Date.now()-lastSwitch>15000)to=list.filter(x=>x!==m).reduce((a,b)=>(b.motion||0)>(a.motion||0)?b:a);
+      if(to){mainId=to.id;if(secId===mainId)secId=null;lastSwitch=Date.now();renderTiles();sendLive();}return;}
     if($('autoSel').value[0]==='b'||(directRec&&recActive()))return;const sec=Number($('autoSel').value);if(!sec)return;
     const list=sources.filter(x=>x.stream);if(list.length<2||Date.now()-lastSwitch<sec*1000)return;
     const i=list.findIndex(x=>x.id===mainId);mainId=list[(i+1)%list.length].id;if(secId===mainId)secId=null;
