@@ -159,14 +159,14 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
     /* sideways: Photo / Video stacked beside a smaller big button, so the bottom row stays thin */
     private fun rowCompact(on: Boolean) {
         val row = rowV as? LinearLayout ?: return; val m = modesV ?: return; val b = barV ?: return
-        row.orientation = LinearLayout.VERTICAL; row.gravity = if (on) Gravity.CENTER else Gravity.NO_GRAVITY
-        m.orientation = if (on) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL; m.gravity = Gravity.CENTER
+        row.orientation = LinearLayout.VERTICAL; row.gravity = if (on) Gravity.TOP or Gravity.CENTER_HORIZONTAL else Gravity.NO_GRAVITY
+        m.orientation = LinearLayout.HORIZONTAL; m.gravity = Gravity.CENTER
         for (k in 0 until m.childCount) (m.getChildAt(k) as? TextView)?.let { tv -> val p = Ui.px(this, if (on) 6 else 24); tv.setPadding(p, Ui.px(this, if (on) 4 else 6), p, Ui.px(this, if (on) 4 else 6)); tv.textSize = if (on) 14f else 15f; tv.gravity = Gravity.CENTER }
-        b.layoutParams = if (on) LinearLayout.LayoutParams(Ui.px(this, 96), Ui.px(this, 140)).apply { topMargin = Ui.px(this@DirectorActivity, 4) } else LinearLayout.LayoutParams(-1, Ui.px(this, 84)).apply { topMargin = Ui.px(this@DirectorActivity, 4) }
+        b.layoutParams = if (on) LinearLayout.LayoutParams(Ui.px(this, 150), Ui.px(this, 130)).apply { topMargin = Ui.px(this@DirectorActivity, 4) } else LinearLayout.LayoutParams(-1, Ui.px(this, 84)).apply { topMargin = Ui.px(this@DirectorActivity, 4) }
         (shutter.layoutParams as? FrameLayout.LayoutParams)?.let { it.width = Ui.px(this, if (on) 88 else 96); it.height = Ui.px(this, if (on) 72 else 80); it.gravity = if (on) Gravity.TOP or Gravity.CENTER_HORIZONTAL else Gravity.CENTER; shutter.layoutParams = it }
         (pauseBtn.layoutParams as? FrameLayout.LayoutParams)?.let { it.width = if (on) Ui.px(this, 92) else -2; it.height = Ui.px(this, if (on) 44 else 46); it.gravity = if (on) Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL else Gravity.CENTER_VERTICAL or Gravity.END; pauseBtn.layoutParams = it }
         pauseBtn.textSize = if (on) 12f else 13f
-        row.setPadding(Ui.px(this, if (on) 14 else 8), Ui.px(this, if (on) 8 else 6), Ui.px(this, if (on) 10 else 8), if (on) Ui.px(this, 70) else Ui.px(this, 12))
+        row.setPadding(Ui.px(this, if (on) 8 else 8), Ui.px(this, if (on) 10 else 6), Ui.px(this, 8), Ui.px(this, 12))
     }
     private fun arrangeNow() = arrange(resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE)
     private fun arrange(sideUi: Boolean) {
@@ -175,6 +175,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         rootV.removeAllViews(); rootV.orientation = LinearLayout.VERTICAL
         val d0 = Ui.px(this, 12); val st = stageV as FrameLayout; val top = topV as LinearLayout; val tc = top.getChildAt(1)
         if (!sideUi) {
+            bandL = 0; bandR = 0; bandB = 0
             top.orientation = LinearLayout.HORIZONTAL; top.gravity = Gravity.CENTER_VERTICAL; top.background = null; top.setPadding(d0, d0 * 2, d0, d0); tc.visibility = View.VISIBLE
             tc.layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
             for (k in 0 until top.childCount) if (k != 1) top.getChildAt(k).layoutParams = LinearLayout.LayoutParams(Ui.px(this, 46), Ui.px(this, 46)).apply { if (k > 1) leftMargin = Ui.px(this@DirectorActivity, 5) }
@@ -192,15 +193,21 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
             top.background = shade(android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT); top.setPadding(d0, d0, d0 * 2, d0)
             for (k in 0 until top.childCount) if (k != 1) top.getChildAt(k).layoutParams = LinearLayout.LayoutParams(Ui.px(this, 44), Ui.px(this, 44)).apply { if (k > 1) topMargin = Ui.px(this@DirectorActivity, 6) }
             st.addView(top, FrameLayout.LayoutParams(-2, -1, Gravity.START))
-            st.addView(tilesV, FrameLayout.LayoutParams(-1, Ui.px(this, 84), Gravity.BOTTOM).apply { leftMargin = Ui.px(this@DirectorActivity, 84); rightMargin = Ui.px(this@DirectorActivity, 120) })
-            rowV.background = shade(android.graphics.drawable.GradientDrawable.Orientation.RIGHT_LEFT)
-            st.addView(rowV, FrameLayout.LayoutParams(-2, -1, Gravity.END))
+            bandL = Ui.px(this, 76); bandR = Ui.px(this, 168); bandB = Ui.px(this, 64)
+            st.addView(tilesV, FrameLayout.LayoutParams(-1, bandB, Gravity.BOTTOM).apply { leftMargin = bandL; rightMargin = bandR })
+            rowV.background = null
+            st.addView(rowV, FrameLayout.LayoutParams(bandR, -2, Gravity.END or Gravity.TOP))
         }
         if (!sideUi) rowV.background = null
         rowCompact(sideUi)
-        (chipsV?.layoutParams as? FrameLayout.LayoutParams)?.let { it.topMargin = d0; it.leftMargin = if (sideUi) Ui.px(this, 84) else d0; chipsV?.layoutParams = it }
-        (fpsTx.layoutParams as? FrameLayout.LayoutParams)?.let { it.topMargin = d0; it.rightMargin = d0; fpsTx.layoutParams = it }
-        (phThumb.layoutParams as? FrameLayout.LayoutParams)?.let { it.bottomMargin = d0; phThumb.layoutParams = it }
+        (chipsV?.layoutParams as? FrameLayout.LayoutParams)?.let { it.topMargin = d0; it.leftMargin = bandL + d0; chipsV?.layoutParams = it }
+        (fpsTx.layoutParams as? FrameLayout.LayoutParams)?.let { it.topMargin = d0; it.rightMargin = bandR + d0; fpsTx.layoutParams = it }
+        // the last photo: upright = left of the big button (under the camera tiles); sideways = right band, above the front/back button
+        (phThumb.parent as? android.view.ViewGroup)?.removeView(phThumb)
+        val tb = Ui.px(this, 54)
+        if (sideUi) st.addView(phThumb, FrameLayout.LayoutParams(tb, tb, Gravity.BOTTOM or Gravity.END).apply { rightMargin = (bandR - tb) / 2; bottomMargin = d0 + Ui.px(this@DirectorActivity, 62) })
+        else barV?.addView(phThumb, FrameLayout.LayoutParams(tb, tb, Gravity.START or Gravity.CENTER_VERTICAL).apply { leftMargin = d0 })
+        (flipV?.layoutParams as? FrameLayout.LayoutParams)?.let { it.rightMargin = if (sideUi) (bandR - Ui.px(this, 48)) / 2 else d0; it.bottomMargin = d0; flipV?.layoutParams = it }
         if (sideUi) { listOf(top, tilesV, rowV, phThumb).forEach { it.bringToFront() }; flipV?.bringToFront() }   // (in the upright column this would change the order)
         main.post { fitSv() }
     }
@@ -405,9 +412,11 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         main.postDelayed({ colourLoop() }, 2000)
     }
     /* the picture keeps its own shape; the squares show around it */
-    private fun fitSv() { val sv = mainSv ?: return; val st = sv.parent as? View ?: return; val sw = st.width; val sh = st.height; if (sw <= 0 || sh <= 0) return
+    private var bandL = 0; private var bandR = 0; private var bandB = 0   // sideways: room kept for the buttons
+    private fun fitSv() { val sv = mainSv ?: return; val st = sv.parent as? View ?: return; val sw = st.width - bandL - bandR; val sh = st.height - bandB; if (sw <= 0 || sh <= 0) return
         var w = sw; var h = w * H / W; if (h > sh) { h = sh; w = h * W / H }
-        val lp = sv.layoutParams as FrameLayout.LayoutParams; if (lp.width != w || lp.height != h) { lp.width = w; lp.height = h; lp.gravity = Gravity.CENTER; sv.layoutParams = lp } }
+        val lm = bandL + (sw - w) / 2; val tm = (sh - h) / 2
+        val lp = sv.layoutParams as FrameLayout.LayoutParams; if (lp.width != w || lp.height != h || lp.leftMargin != lm || lp.topMargin != tm) { lp.width = w; lp.height = h; lp.gravity = Gravity.TOP or Gravity.START; lp.leftMargin = lm; lp.topMargin = tm; sv.layoutParams = lp } }
     private fun fpsLoop() {
         fitSv()
         fpsTx.text = "${prog.fps} fps"
@@ -1468,9 +1477,8 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
 
     private fun focusAt(stage: FrameLayout, x: Float, y: Float, auto: Boolean) {
         val s = mainSrc ?: return
-        var w = stage.width.toFloat(); var hh = w * H / W; if (hh > stage.height) { hh = stage.height.toFloat(); w = hh * W / H }
-        val ox = (stage.width - w) / 2; val oy = (stage.height - hh) / 2
-        var u = (x - ox) / w; var v = (y - oy) / hh
+        val pv = mainSv; val w = (pv?.width ?: stage.width).toFloat(); val hh = (pv?.height ?: stage.height).toFloat(); if (w <= 0 || hh <= 0) return
+        var u = (x - (pv?.left ?: 0)) / w; var v = (y - (pv?.top ?: 0)) / hh
         if (u < 0 || u > 1 || v < 0 || v > 1) return
         u = 0.5f + (u - 0.5f) / s.zoom; v = 0.5f + (v - 0.5f) / s.zoom
         if (s.local) { val c = cam ?: return; if (!Focus.tap(c.capturer, u, v, c.front, auto)) { toast(t("This camera cannot focus by tap", "Kamera ini tidak boleh fokus dengan tekan")); return } }
