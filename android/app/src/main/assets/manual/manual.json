@@ -142,6 +142,36 @@
     "Director phone: Android 10+, 4 GB RAM, 5 GB free space. Use <b>Device check</b>.",
     "Good light, phones on stands, chargers plugged in for long videos."
    ]
+  },
+  {
+   "ic": "🌗",
+   "t": "Smart camera",
+   "b": [
+    "<b>Backlight fix</b> (Visual style): bright window behind? Keeps it visible. Auto by default.",
+    "<b>Match camera colours</b>: all phones look like one camera.",
+    "<b>Auto framing</b>: zooms in a little and follows movement.",
+    "Hold a camera tile: <b>Wide lens 0.5×</b>, <b>Lock focus & light</b>, <b>Use as colour reference</b>.",
+    "Recording settings → Auto-switch → <b>Smart</b>: goes to the camera where things move."
+   ]
+  },
+  {
+   "ic": "🛠",
+   "t": "Shooting aids & photos",
+   "b": [
+    "Visual style → <b>Shooting aids</b> (screen only, not recorded): Zebra, Focus edges, Histogram, Grid.",
+    "<b>Photo timer</b>: 3 s or 10 s.",
+    "Hold 📷 → <b>Photo mode</b>: HDR, Night, Portrait (if the phone has them)."
+   ]
+  },
+  {
+   "ic": "🎞",
+   "t": "Full quality",
+   "b": [
+    "Recording settings → <b>Full quality (each camera)</b> → On.",
+    "Each camera phone (app) keeps its own 1080p video.",
+    "After Stop, files come to the Director — keep it open.",
+    "Choose whose sound, then <b>Open Editor</b> → check → Save."
+   ]
   }
  ],
  "ms": [
@@ -286,6 +316,36 @@
    "b": [
     "Telefon Pengarah: Android 10+, RAM 4 GB, storan kosong 5 GB. Guna <b>Semak peranti</b>.",
     "Cahaya terang, telefon atas tripod, sambung pengecas untuk video panjang."
+   ]
+  },
+  {
+   "ic": "🌗",
+   "t": "Kamera pintar",
+   "b": [
+    "<b>Lawan cahaya</b> (Gaya Visual): tingkap terang di belakang tetap nampak. Auto sebagai asal.",
+    "<b>Padankan warna kamera</b>: semua telefon nampak macam satu kamera.",
+    "<b>Bingkai automatik</b>: zoom sikit dan ikut pergerakan.",
+    "Tekan lama kotak kamera: <b>Lensa lebar 0.5×</b>, <b>Kunci fokus & cahaya</b>, <b>Jadikan rujukan warna</b>.",
+    "Tetapan rakaman → Tukar sudut → <b>Pintar</b>: pergi ke kamera yang ada pergerakan."
+   ]
+  },
+  {
+   "ic": "🛠",
+   "t": "Alat bantu & gambar",
+   "b": [
+    "Gaya Visual → <b>Alat bantu</b> (skrin sahaja, tak dirakam): Zebra, Tepi fokus, Histogram, Grid.",
+    "<b>Pemasa gambar</b>: 3 atau 10 saat.",
+    "Tekan lama 📷 → <b>Mod gambar</b>: HDR, Malam, Potret (jika telefon ada)."
+   ]
+  },
+  {
+   "ic": "🎞",
+   "t": "Kualiti penuh",
+   "b": [
+    "Tetapan rakaman → <b>Kualiti penuh (setiap kamera)</b> → Buka.",
+    "Setiap telefon kamera (app) simpan video 1080p sendiri.",
+    "Lepas Tamat, fail dihantar ke Pengarah — jangan tutup.",
+    "Pilih bunyi dari mana, kemudian <b>Buka Editor</b> → semak → Simpan."
    ]
   }
  ],
