@@ -130,7 +130,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         blMode = sp.getString("bl", "auto") ?: "auto"; if (blMode == "on") main.postDelayed({ blSet(true) }, 1500)
         resumeFile = intent.getStringExtra("resume")?.let { File(it) }
         main.postDelayed({ loadStill() }, 800)
-        prog = Program(W, H); prog.zebra = sp.getBoolean("zebra", false); prog.setLook(look.f); prog.layout = layout; prog.trans = trans
+        prog = Program(W, H); prog.zebra = sp.getBoolean("zebra", false); prog.peak = sp.getBoolean("peak", false); prog.setLook(look.f); prog.layout = layout; prog.trans = trans
         setContentView(buildUi())
         val need = arrayOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO)
         if (need.all { ContextCompat.checkSelfPermission(this, it) == PackageManager.PERMISSION_GRANTED }) startAll() else perms.launch(need)
@@ -248,9 +248,14 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         // photo: a still of the picture on screen, or a full-size HD photo from the camera
         val shotB = android.widget.ImageView(c); shotB.setImageResource(R.drawable.ic_camera); shotB.imageTintList = android.content.res.ColorStateList.valueOf(Color.WHITE)
         shotB.background = Ui.round(0x88000000.toInt(), Ui.dp(c, 99f)); shotB.setPadding(d, d, d, d)
-        shotB.setOnClickListener { askHd() }   // one tap: HD photo straight to the gallery
+        shotB.setOnClickListener { val n = sp.getInt("ptimer", 0); if (n > 0) countdown(n) { askHd() } else askHd() }   // one tap: HD photo (after the timer, when set)
         shotB.setOnLongClickListener { photoSheet(); true }   // hold: choose screen photo / brand on or off
         stage.addView(shotB, Ui.fl(Ui.px(c, 48), Ui.px(c, 48), Gravity.BOTTOM or Gravity.END).apply { rightMargin = d; bottomMargin = d + Ui.px(c, 58) })
+        // shooting aids (screen only): grid lines, brightness graph, photo countdown
+        gridV = GridView(c, { W }, { H }); stage.addView(gridV, 0.let { Ui.fl(-1, -1) }); gridV.isClickable = false
+        histV = HistView(c); stage.addView(histV, Ui.fl(Ui.px(c, 112), Ui.px(c, 56), Gravity.TOP or Gravity.START).apply { leftMargin = d; topMargin = Ui.px(c, 52) })
+        cdTx = Ui.label(c, "", 96f, Color.WHITE, true); cdTx.setShadowLayer(12f, 0f, 0f, Color.BLACK); cdTx.visibility = View.GONE
+        stage.addView(cdTx, Ui.fl(-2, -2, Gravity.CENTER)); applyAids()
         // the last photo, small, like a phone camera: tap to look, then save / share / delete
         phThumb = android.widget.ImageView(c); phThumb.scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
         phThumb.background = Ui.round(0xFF000000.toInt(), Ui.dp(c, 10f), Ui.GOLD, Ui.px(c, 2)); phThumb.setPadding(Ui.px(c, 2), Ui.px(c, 2), Ui.px(c, 2), Ui.px(c, 2)); phThumb.clipToOutline = true
@@ -339,9 +344,24 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
 
     /* Auto style: every 1.5 s look at the scene (dark place, food, faces, white product); change only after it is the same 3 times, and slowly */
     private var autoLook = false; private var autoVote = ""; private var autoN = 0
+    private lateinit var gridV: GridView; private lateinit var histV: HistView; private lateinit var cdTx: TextView
+    private fun applyAids() {
+        if (!::gridV.isInitialized) return
+        prog.zebra = sp.getBoolean("zebra", false); prog.peak = sp.getBoolean("peak", false)
+        gridV.visibility = if (sp.getBoolean("grid", false)) View.VISIBLE else View.GONE; gridV.invalidate()
+        histV.visibility = if (sp.getBoolean("hist", false)) View.VISIBLE else View.GONE
+    }
+    /* photo timer: big 3, 2, 1 in the middle, then the photo */
+    private fun countdown(n: Int, done: () -> Unit) {
+        if (n <= 0) { cdTx.visibility = View.GONE; done(); return }
+        cdTx.text = n.toString(); cdTx.visibility = View.VISIBLE; cdTx.alpha = 1f; cdTx.scaleX = 1.4f; cdTx.scaleY = 1.4f
+        cdTx.animate().scaleX(1f).scaleY(1f).alpha(0.6f).setDuration(900).start()
+        main.postDelayed({ if (!isDestroyed) countdown(n - 1, done) }, 1000)
+    }
     private val autoTick: Runnable = object : Runnable { override fun run() {
         if (isDestroyed) return
-        if ((autoLook || blMode == "auto") && mainSrc != null) prog.sample { px -> val sc = Looks.scene(px); val bk = Looks.backlit(px); main.post { autoVote(sc); blVote(bk) } }
+        val hist = ::histV.isInitialized && histV.visibility == View.VISIBLE
+        if ((autoLook || blMode == "auto" || hist) && mainSrc != null) prog.sample { px -> val sc = Looks.scene(px); val bk = Looks.backlit(px); if (hist) histV.update(px); main.post { autoVote(sc); blVote(bk) } }
         main.postDelayed(this, 1500) } }
     /* Backlight fix (off / auto / on): the cameras go one stop darker (and use the phone's own HDR when it has it), the Director lifts the dark parts */
     private var blMode = "off"; private var blOn = false; private var blN = 0; private var blSince = 0L
@@ -410,12 +430,18 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
             val b = Ui.pill(this, name, blMode == id) { blMode = id; sp.edit().putString("bl", id).apply(); blN = 0; blSet(id == "on"); blb.forEachIndexed { j, p -> Ui.setPill(this, p, listOf("off", "auto", "on")[j] == blMode) } }
             blb.add(b); blRow.addView(b, LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(4, 6, 4, 6) }) }
         s.body.addView(blRow)
-        // zebra: stripes on the screen over parts that are too bright (not recorded)
-        s.body.addView(Ui.section(this, "🦓 " + t("Zebra (too bright)", "Zebra (terlalu terang)")))
-        val zr = LinearLayout(this); zr.orientation = LinearLayout.HORIZONTAL; val zb = ArrayList<Button>()
-        for (on in listOf(false, true)) { val b = Ui.pill(this, if (on) t("On", "Buka") else t("Off", "Tutup"), prog.zebra == on) { prog.zebra = on; sp.edit().putBoolean("zebra", on).apply(); zb.forEachIndexed { j, p -> Ui.setPill(this, p, (j == 1) == on) } }
-            zb.add(b); zr.addView(b, LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(4, 6, 4, 6) }) }
-        s.body.addView(zr)
+        // shooting aids: on this screen only, never in the recording
+        s.body.addView(Ui.section(this, "🛠 " + t("Shooting aids", "Alat bantu")))
+        val aid = Flow(this, Ui.px(this, 6))
+        for ((k, nm) in listOf("zebra" to "🦓 Zebra", "peak" to "🎯 " + t("Focus edges", "Tepi fokus"), "hist" to "📊 Histogram", "grid" to "▦ Grid")) {
+            var on = sp.getBoolean(k, false); lateinit var b: Button
+            b = Ui.pill(this, nm, on) { on = !on; sp.edit().putBoolean(k, on).apply(); Ui.setPill(this, b, on); applyAids() }; aid.addView(b) }
+        s.body.addView(aid, Ui.lp(this, 6))
+        s.body.addView(Ui.section(this, "⏱ " + t("Photo timer", "Pemasa gambar")))
+        val tmr = LinearLayout(this); tmr.orientation = LinearLayout.HORIZONTAL; val tb2 = ArrayList<Button>()
+        for (n in listOf(0, 3, 10)) { val b = Ui.pill(this, if (n == 0) t("Off", "Tutup") else "${n}s", sp.getInt("ptimer", 0) == n) { sp.edit().putInt("ptimer", n).apply(); tb2.forEachIndexed { q, x -> Ui.setPill(this, x, listOf(0, 3, 10)[q] == n) } }
+            tb2.add(b); tmr.addView(b, LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(4, 6, 4, 6) }) }
+        s.body.addView(tmr)
         // colour match: all cameras look like the same camera (white stays white when the angle changes)
         s.body.addView(Ui.section(this, "🎨 " + t("Match camera colours", "Padankan warna kamera")))
         val cr = LinearLayout(this); cr.orientation = LinearLayout.HORIZONTAL; val cb = ArrayList<Button>()

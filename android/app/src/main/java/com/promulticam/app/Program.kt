@@ -32,6 +32,8 @@ class Program(@Volatile var W: Int, @Volatile var H: Int) {
     /* colour match: gains for the main and the second camera (set by the Director) */
     @Volatile var cgMain = floatArrayOf(1f, 1f, 1f); @Volatile var cgSec = floatArrayOf(1f, 1f, 1f)
     @Volatile var zebra = false; private val zeb = Zebra()
+    /* focus peaking: sharp edges turn red on the screen (where the picture is in focus) — screen only */
+    @Volatile var peak = false; private val pk = Zebra(true)
     private val fd1 = VideoFrameDrawer(); private val fd2 = VideoFrameDrawer()
     private val mat = Matrix()
     private val fbo = IntArray(2); private val tex = IntArray(2); private var cur = 0; private var fbW = 0; private var fbH = 0
@@ -236,6 +238,7 @@ class Program(@Volatile var W: Int, @Volatile var H: Int) {
                 var w = pvW; var hh = w * H / W; if (hh > pvH) { hh = pvH; w = hh * W / H }
                 GLES20.glViewport(0, 0, pvW, pvH); GLES20.glClearColor(0f, 0f, 0f, 1f); GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
                 show((pvW - w) / 2, (pvH - hh) / 2, w, hh)
+                if (peak) pk.draw(tex[cur], (pvW - w) / 2, (pvH - hh) / 2, w, hh, 0L, 1f / W, 1f / H)
                 if (zebra) zeb.draw(tex[cur], (pvW - w) / 2, (pvH - hh) / 2, w, hh, SystemClock.uptimeMillis())
                 v.swapBuffers()
             } catch (x: Exception) {}
@@ -318,21 +321,24 @@ class Program(@Volatile var W: Int, @Volatile var H: Int) {
 }
 
 /* stripes where the picture is almost white (too bright to keep detail) */
-class Zebra {
-    private var prog = 0; private var aPos = 0; private var uTex = 0; private var uT = 0
+class Zebra(private val peaking: Boolean = false) {
+    private var prog = 0; private var aPos = 0; private var uTex = 0; private var uT = 0; private var uPx = 0
     private val quad = java.nio.ByteBuffer.allocateDirect(8 * 4).order(java.nio.ByteOrder.nativeOrder()).asFloatBuffer().apply { put(floatArrayOf(-1f, -1f, 1f, -1f, -1f, 1f, 1f, 1f)); position(0) }
     private fun sh(type: Int, src: String) = GLES20.glCreateShader(type).also { GLES20.glShaderSource(it, src); GLES20.glCompileShader(it) }
-    fun draw(tex: Int, x: Int, y: Int, w: Int, h: Int, ms: Long) {
+    fun draw(tex: Int, x: Int, y: Int, w: Int, h: Int, ms: Long, pxW: Float = 0f, pxH: Float = 0f) {
         if (prog == 0) {
             prog = GLES20.glCreateProgram()
             GLES20.glAttachShader(prog, sh(GLES20.GL_VERTEX_SHADER, "attribute vec2 p; varying vec2 tc; void main(){ gl_Position = vec4(p, 0.0, 1.0); tc = p * 0.5 + 0.5; }"))
-            GLES20.glAttachShader(prog, sh(GLES20.GL_FRAGMENT_SHADER, "precision mediump float; varying vec2 tc; uniform sampler2D tex; uniform float t;" +
+            GLES20.glAttachShader(prog, sh(GLES20.GL_FRAGMENT_SHADER, if (peaking) "precision mediump float; varying vec2 tc; uniform sampler2D tex; uniform float t; uniform vec2 px;" +
+                "float L(vec2 o){ return dot(texture2D(tex, tc + o).rgb, vec3(0.299, 0.587, 0.114)); }" +
+                "void main(){ float gx = L(vec2(px.x, 0.0)) - L(vec2(-px.x, 0.0)); float gy = L(vec2(0.0, px.y)) - L(vec2(0.0, -px.y)); float g = sqrt(gx * gx + gy * gy);" +
+                " if (g < 0.22) discard; gl_FragColor = vec4(1.0, 0.15, 0.15, 0.9); }" else "precision mediump float; varying vec2 tc; uniform sampler2D tex; uniform float t;" +
                 "void main(){ vec3 c = texture2D(tex, tc).rgb; float l = dot(c, vec3(0.299, 0.587, 0.114)); if (l < 0.96) discard;" +
                 " float s = step(0.5, fract((gl_FragCoord.x + gl_FragCoord.y + t) / 18.0)); gl_FragColor = vec4(vec3(s), 0.85); }"))
-            GLES20.glLinkProgram(prog); aPos = GLES20.glGetAttribLocation(prog, "p"); uTex = GLES20.glGetUniformLocation(prog, "tex"); uT = GLES20.glGetUniformLocation(prog, "t")
+            GLES20.glLinkProgram(prog); aPos = GLES20.glGetAttribLocation(prog, "p"); uTex = GLES20.glGetUniformLocation(prog, "tex"); uT = GLES20.glGetUniformLocation(prog, "t"); uPx = GLES20.glGetUniformLocation(prog, "px")
         }
         GLES20.glViewport(x, y, w, h); GLES20.glUseProgram(prog)
-        GLES20.glActiveTexture(GLES20.GL_TEXTURE0); GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, tex); GLES20.glUniform1i(uTex, 0); GLES20.glUniform1f(uT, (ms / 40 % 18).toFloat())
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE0); GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, tex); GLES20.glUniform1i(uTex, 0); GLES20.glUniform1f(uT, (ms / 40 % 18).toFloat()); if (uPx >= 0) GLES20.glUniform2f(uPx, pxW * 1.5f, pxH * 1.5f)
         GLES20.glEnable(GLES20.GL_BLEND); GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA)
         GLES20.glEnableVertexAttribArray(aPos); GLES20.glVertexAttribPointer(aPos, 2, GLES20.GL_FLOAT, false, 0, quad)
         GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4); GLES20.glDisableVertexAttribArray(aPos); GLES20.glDisable(GLES20.GL_BLEND)
