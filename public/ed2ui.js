@@ -64,7 +64,7 @@ function restore(s){const keep=ED.p.clips.reduce((m,c)=>{if(c._frames)m[c.id]=c.
 /* ---------------- stage: tap a text to choose it, drag to move, two fingers to size ---------------- */
 function stageTouch(){const pts=new Map();let drag=null;
   const at=e=>{const r=stage.getBoundingClientRect();return [(e.clientX-r.left)*stage.width/r.width,(e.clientY-r.top)*stage.height/r.height];};
-  stage.addEventListener('pointerdown',e=>{if(!ED.p)return;stage.setPointerCapture(e.pointerId);pts.set(e.pointerId,at(e));
+  stage.addEventListener('pointerdown',e=>{if(!ED.p)return;if(trackPick){const r=stage.getBoundingClientRect(),l=trackPick;trackPick=null;trackRun(l,(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height);return;}stage.setPointerCapture(e.pointerId);pts.set(e.pointerId,at(e));
     if(pts.size===2&&sel.k==='l'){const [a,b]=[...pts.values()];drag={pinch:Math.hypot(a[0]-b[0],a[1]-b[1]),s0:ED.p.layers[sel.i].scale};return;}
     const [x,y]=at(e);let hit=-1;Object.entries(ED.rects).forEach(([i,r])=>{if(x>=r[0]&&x<=r[0]+r[2]&&y>=r[1]&&y<=r[1]+r[3])hit=+i;});
     if(hit>=0){if(ED.playing)ED.pause();sel={k:'l',i:hit};snap();drag={x,y,x0:ED.p.layers[hit].x,y0:ED.p.layers[hit].y,moved:false};refreshTools();paint();drawTl();}
@@ -182,7 +182,7 @@ function layerTools(i){const l=ED.p.layers[i];back();
   if(l.kind==='text'){tool('✎',L('Edit','Ubah'),()=>textSheet(l));tool('Aa',L('Style','Gaya'),()=>textSheet(l));}
   if(l.kind==='deco'){tool('＋',L('More','Lebih'),()=>{snap();l.scale=Math.min(3,l.scale*1.3);changed();});tool('－',L('Less','Kurang'),()=>{snap();l.scale=Math.max(0.3,l.scale/1.3);changed();});tool('🔄',L('Change','Tukar'),()=>decoSheet(l));}
   else if(l.kind!=='brand'){tool('＋',L('Bigger','Besar'),()=>{snap();l.scale=Math.min(4,l.scale*1.15);changed();});tool('－',L('Smaller','Kecil'),()=>{snap();l.scale=Math.max(0.3,l.scale/1.15);changed();});
-    tool('✨',L('Animation','Animasi'),()=>{const s=sheet(L('Animation','Animasi'));pills(s.b,ANIMS(),()=>l.anim,v=>{snap();l.anim=v;changed();});},l.anim!=='none');tool('◆','Keyframe',()=>layerKf(l),!!l.kf);}
+    tool('✨',L('Animation','Animasi'),()=>{const s=sheet(L('Animation','Animasi'));pills(s.b,ANIMS(),()=>l.anim,v=>{snap();l.anim=v;changed();});},l.anim!=='none');tool('◆','Keyframe',()=>layerKf(l),!!l.kf);tool('🎯',L('Follow object','Ikut objek'),()=>trackStart(l));}
   if(l.kind==='pip')tool('🟩',L('Green screen','Skrin hijau'),()=>keySheet(l),!!l.key);
   tool('⇤',L('Start here','Mula sini'),()=>{if(ED.t<l.e-0.3){snap();l.s=ED.t;changed();}});tool('⇥',L('End here','Tamat sini'),()=>{if(ED.t>l.s+0.3){snap();l.e=ED.t;changed();}});
   if(l.kind!=='brand')tool('⧉',L('Duplicate','Salin'),()=>{snap();const n=JSON.parse(JSON.stringify(l));n.id=ED.uid();n.y=Math.min(0.95,n.y+0.06);ED.p.layers.push(n);sel={k:'l',i:ED.p.layers.length-1};changed();});
@@ -221,6 +221,31 @@ async function addLayout(fs,y){if(!fs.length)return;const p=ED.p,W=p.W,H=p.H,m=M
   ms.forEach((md,k)=>{const c0=y[6][k];if(!c0)return;const bw=c0[2]*W,bh=c0[3]*H;const l=ED.newLayer('pip',0,ED.total());l.media=md.key;l.va=(md.w||9)/(md.h||16);l.ar=bw/bh;l.x=c0[0];l.y=c0[1];l.scale=bw/(m*0.42);l.anim='none';l.lay=1;p.layers.push(l);});
   if(y[7])[[L('BEFORE','SEBELUM'),.25],[L('AFTER','SELEPAS'),.75]].forEach(([tx,x])=>{const l=ED.newLayer('text',0,ED.total());l.text=tx;l.x=x;l.y=.1;l.anim='none';l.lay=1;p.layers.push(l);});
   changed();toast(L('Done — each video can still be moved or resized','Siap — setiap video masih boleh dialih atau diubah saiz'));}
+/* ---------- follow an object: tap it once, the text (or sticker) moves with it ----------
+   each next picture is searched around the last place for the part that looks most like it (small grey pictures) */
+let trackPick=null;
+function trackStart(l){const [i]=ED.locate(ED.t);const c=ED.p.clips[i];if(!c||c.kind!=='video'){toast(L('Put the playhead on a video first','Letak penanda pada video dahulu'));return;}ED.pause();trackPick=l;toast(L('Tap the thing to follow','Tekan objek untuk diikut'));}
+async function trackRun(l,fx,fy){const p=ED.p,W=p.W,H=p.H,t0=ED.t,[i,local]=ED.locate(t0),c=p.clips[i];const pv=ED.vidFor(c.media);if(!pv)return;
+  const cStart=t0-local,end=Math.min(l.e,cStart+ED.clipDur(c),t0+20);if(end-t0<0.3){toast(L('Too short','Terlalu pendek'));return;}
+  const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.src=pv.currentSrc||pv.src;await new Promise(r=>{v.onloadeddata=r;v.onerror=r;setTimeout(r,6000);});
+  const vw=v.videoWidth,vh=v.videoHeight;if(!vw){toast(L('Could not follow it','Tidak dapat diikut'));return;}
+  const sc=c.fill?Math.max(W/vw,H/vh):Math.min(W/vw,H/vh),dw=vw*sc,dh=vh*sc,ox=(W-dw)/2,oy=(H-dh)/2;
+  const vx=Math.min(1,Math.max(0,(fx*W-ox)/dw)),vy=Math.min(1,Math.max(0,(fy*H-oy)/dh));
+  const kf0=ED.kfParse(l.kf),k0=kf0.length?ED.kfAt(kf0,t0-l.s):null,ax=k0?0.5+k0.x:l.x,ay=k0?0.5+k0.y:l.y,as=k0?k0.s:l.scale,offX=ax-fx,offY=ay-fy;
+  const GW=192,GH=Math.max(16,Math.round(GW*vh/vw)),cv2=document.createElement('canvas');cv2.width=GW;cv2.height=GH;const g=cv2.getContext('2d',{willReadFrequently:true});
+  const grab=async t=>{v.currentTime=t;await new Promise(r=>{const f=()=>{v.removeEventListener('seeked',f);r();};v.addEventListener('seeked',f);setTimeout(r,3000);});g.drawImage(v,0,0,GW,GH);const d=g.getImageData(0,0,GW,GH).data,o=new Uint8Array(GW*GH);for(let j=0,q=0;q<o.length;j+=4,q++)o[q]=(d[j]*77+d[j+1]*150+d[j+2]*29)>>8;return o;};
+  const b=busy(L('Following…','Mengikut…'));const step=0.15,R=9,S=12;let px=Math.min(GW-R-1,Math.max(R,Math.round(vx*GW))),py=Math.min(GH-R-1,Math.max(R,Math.round(vy*GH)));
+  try{const f0=await grab(c.inS+local*c.speed);const tp=new Float32Array((2*R+1)**2);let q=0;for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++)tp[q++]=f0[(py+dy)*GW+px+dx];
+    const pts=[[vx,vy]];
+    for(let t=t0+step;t<=end;t+=step){const f=await grab(c.inS+(t-cStart)*c.speed);let best=1e18,bx=px,by=py;
+      for(let sy=-S;sy<=S;sy++)for(let sx=-S;sx<=S;sx++){const cx=px+sx,cy=py+sy;if(cx<R||cy<R||cx>=GW-R||cy>=GH-R)continue;let d=0,k=0;
+        for(let dy=-R;dy<=R&&d<best;dy++){const row=(cy+dy)*GW+cx;for(let dx=-R;dx<=R;dx++){d+=Math.abs(f[row+dx]-tp[k]);k++;}}if(d<best){best=d;bx=cx;by=cy;}}
+      px=bx;py=by;q=0;for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++){tp[q]=tp[q]*.8+f[(py+dy)*GW+px+dx]*.2;q++;}
+      pts.push([px/GW,py/GH]);b.set((t-t0)/(end-t0),Math.round((t-t0)/(end-t0)*100)+'%');}
+    b.close();if(pts.length<2){toast(L('Could not follow it','Tidak dapat diikut'));return;}
+    snap();l.kf=pts.map(([x,y],n)=>{const X=(ox+x*dw)/W+offX,Y=(oy+y*dh)/H+offY;return `${Math.round(Math.max(0,t0+n*step-l.s)*1e6)},${as.toFixed(4)},${Math.max(-.48,Math.min(.48,X-.5)).toFixed(4)},${Math.max(-.48,Math.min(.48,Y-.5)).toFixed(4)}`;}).join(';');
+    changed();toast(L('✅ Now it follows','✅ Kini ia mengikut'));
+  }catch(e){b.close();toast(L('Could not follow it','Tidak dapat diikut'));}finally{v.removeAttribute('src');v.load();}}
 function addMedia(){chooser(addFiles,true,0);}
 function chooser(done,multi,tab0,title){if(!window.pmcSaved){pickFile('video/*,image/*',multi,done);return;}const s=sheet(title||L('Add video & photo','Tambah video & gambar'),true);let tab=tab0||0;const picked=new Map();
   const tabs=$e('div','e2pills');const body=$e('div');body.style.cssText='flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;align-content:start;padding:4px 0';

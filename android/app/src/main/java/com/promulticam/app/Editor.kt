@@ -286,6 +286,7 @@ class Stage(c: Context, private val ed: EditorActivity) : View(c) {
         if (sel >= 0) rects[sel]?.let { r -> val k = width.toFloat() / ed.W; cv.drawRect(r.left * k - 6, r.top * k - 6, r.right * k + 6, r.bottom * k + 6, dash) }
     }
     override fun onTouchEvent(e: MotionEvent): Boolean {
+        if (ed.trackPick != null) { if (e.actionMasked == MotionEvent.ACTION_UP) ed.onTrackTap(e.x / width, e.y / height); return true }   // "follow object": this tap picks the object
         scaleDet.onTouchEvent(e)
         val k = width.toFloat() / ed.W
         when (e.actionMasked) {
@@ -655,6 +656,35 @@ class EditorActivity : AppCompatActivity() {
     fun onSelect(s: Sel) {
         if (s is Sel.C && clips.getOrNull(s.i)?.img == "slot") { replaceAt = s.i; pickReplace.launch(PickMedia.Req(false, start = clips[s.i].sk)) }
         tl.sel = s; stage.sel = (s as? Sel.L)?.i ?: -1; tl.invalidate(); stage.invalidate(); refreshTools() }
+    /* ---------- follow an object: the text (or sticker) moves with it ---------- */
+    var trackPick: Layer? = null
+    private fun trackStart(l: Layer) {
+        val (ci, _) = locate(tl.time); val c = clips.getOrNull(ci)
+        if (c == null || c.still) { toast(t("Put the playhead on a video first", "Letak penanda pada video dahulu")); return }
+        try { player.pause() } catch (e: Exception) {}
+        trackPick = l; toast(t("Tap the thing to follow", "Tekan objek untuk diikut"))
+    }
+    fun onTrackTap(fx: Float, fy: Float) {
+        val l = trackPick ?: return; trackPick = null
+        val t0 = tl.time; val (ci, local) = locate(t0); val c = clips.getOrNull(ci) ?: return
+        val cStart = t0 - local; val end = minOf(l.e, cStart + c.dur, t0 + 20_000_000L)
+        if (end - t0 < 300_000) { toast(t("Too short", "Terlalu pendek")); return }
+        val pr = probe(c.file); val vw = pr.first.toFloat(); val vh = pr.second.toFloat()
+        // where the video sits in the picture (fitted or filled, centred)
+        val sc = if (c.fill) maxOf(W / vw, H / vh) else minOf(W / vw, H / vh); val dw = vw * sc; val dh = vh * sc; val ox = (W - dw) / 2; val oy = (H - dh) / 2
+        val vx = ((fx * W - ox) / dw).coerceIn(0f, 1f); val vy = ((fy * H - oy) / dh).coerceIn(0f, 1f)
+        val at = l.at(t0); val offX = at.x - fx; val offY = at.y - fy
+        val dlg = wait(t("Following… 0%", "Mengikut… 0%"))
+        Thread {
+            val step = 150_000L
+            val pts = Track.run(c.file, c.inUs + (local * c.speed).toLong(), c.inUs + ((end - cStart) * c.speed).toLong(), (step * c.speed).toLong(), vx, vy) { p -> main.post { dlg.setMessage(t("Following… ", "Mengikut… ") + p + "%") } }
+            main.post { dlg.dismiss()
+                if (pts.size < 2) { toast(t("Could not follow it", "Tidak dapat diikut")); return@post }
+                snap()
+                val kf = pts.mapIndexed { i, (_, x, y) -> val tp = t0 + i * step; val px = (ox + x * dw) / W + offX; val py = (oy + y * dh) / H + offY
+                    Kf(maxOf(0L, tp - l.s), at.scale, (px - 0.5f).coerceIn(-0.48f, 0.48f), (py - 0.5f).coerceIn(-0.48f, 0.48f)) }
+                l.kf = Keys.str(kf); rebuild(t0); toast(t("✅ Now it follows", "✅ Kini ia mengikut")) } }.start()
+    }
     fun onStageTap(i: Int) { if (i >= 0) { onSelect(Sel.L(i)); if (layers[i].kind == "text") textSheet(layers[i]) } else if (tl.sel is Sel.L) onSelect(Sel.None) else togglePlay() }
     fun moveLayer(i: Int, dx: Float, dy: Float) { val l = layers.getOrNull(i) ?: return
         if (l.kf.isNotBlank()) { val e = l.at(tl.time); l.kf = Keys.put(l.kf, Kf(tl.time - l.s, e.scale, (e.x + dx).coerceIn(0.05f, 0.95f) - 0.5f, (e.y + dy).coerceIn(0.05f, 0.95f) - 0.5f)) }
@@ -750,7 +780,8 @@ class EditorActivity : AppCompatActivity() {
         else if (l.kind != "brand") { tool("＋", t("Bigger", "Besar")) { snap(); l.scale = minOf(4f, l.scale * 1.15f); paintOverlay(tl.time, true) }
             tool("－", t("Smaller", "Kecil")) { snap(); l.scale = maxOf(0.3f, l.scale / 1.15f); paintOverlay(tl.time, true) }
             tool("✨", t("Animation", "Animasi"), l.anim != "none") { animSheet(l) }
-            tool("◆", "Keyframe", l.kf.isNotBlank()) { layerKf(l) } }
+            tool("◆", "Keyframe", l.kf.isNotBlank()) { layerKf(l) }
+            tool("🎯", t("Follow object", "Ikut objek")) { trackStart(l) } }
         if (l.kind == "pip") tool("🟩", t("Green screen", "Skrin hijau"), l.key != 0) { keySheet(l) }
         tool("⇤", t("Start here", "Mula sini")) { if (tl.time < l.e - 300_000) { snap(); l.s = tl.time; rebuild(tl.time) } }
         tool("⇥", t("End here", "Tamat sini")) { if (tl.time > l.s + 300_000) { snap(); l.e = tl.time; rebuild(tl.time) } }
