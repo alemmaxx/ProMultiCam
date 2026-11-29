@@ -211,7 +211,7 @@ input[type=range]{accent-color:var(--gold);width:100%}
 .stage-full #stage{position:absolute;left:0;right:0;top:var(--ovt,0px);bottom:var(--ovb,0px);width:100%;height:calc(100% - var(--ovt,0px) - var(--ovb,0px));object-fit:contain;display:block}
 #stageOv{position:absolute;left:0;right:0;top:var(--ovt,0px);bottom:var(--ovb,0px);width:100%;height:calc(100% - var(--ovt,0px) - var(--ovb,0px));object-fit:contain;pointer-events:none;display:none}
 #stageOv.on{display:block}
-#zebCv{position:absolute;left:0;right:0;top:var(--ovt,0px);bottom:var(--ovb,0px);width:100%;height:calc(100% - var(--ovt,0px) - var(--ovb,0px));object-fit:contain;pointer-events:none;display:none}#zebCv.on{display:block}
+#zebCv{position:absolute;left:0;right:0;top:var(--ovt,0px);bottom:var(--ovb,0px);width:100%;height:calc(100% - var(--ovt,0px) - var(--ovb,0px));object-fit:contain;pointer-events:none;display:none}#zebCv.on{display:block}#histCv{position:absolute;left:10px;top:calc(var(--ovt,0px) + 52px);width:112px;height:56px;border-radius:8px;pointer-events:none;display:none}#histCv.on{display:block}#cdTx{position:absolute;inset:0;display:none;align-items:center;justify-content:center;font:800 96px/1 "Bricolage Grotesque",sans-serif;color:#fff;text-shadow:0 0 14px #000;pointer-events:none}.aidrow{display:flex;flex-wrap:wrap;gap:6px}.aidrow button{padding:9px 14px;border-radius:999px;border:1px solid var(--line,#333);background:transparent;color:inherit;font-weight:700}.aidrow button.on{background:var(--gold,#d9b44a);color:#1a1405;border-color:transparent}
 #master:has(#mFoot.rec) #phThumb{display:none!important}
 .ov-top{position:absolute;top:0;left:0;right:0;padding:10px 12px 10px;padding-top:max(10px,env(safe-area-inset-top));display:flex;gap:8px;align-items:center;background:#0e0e0f;z-index:3}
 .ov-top .icon-btn{background:rgba(14,14,15,.55);width:40px;height:40px}
@@ -555,7 +555,7 @@ body.land .cam-bot .g3 .btn,body.land .cam-tools .btn{min-height:40px;padding:6p
 <!-- ================= MASTER (Director) ================= -->
 <div id="master" class="screen">
   <div class="stage-full" id="stageFull">
-    <canvas id="stage" width="720" height="1280"></canvas><canvas id="stageOv" width="720" height="1280" aria-hidden="true"></canvas><canvas id="zebCv" width="180" height="320" aria-hidden="true"></canvas>
+    <canvas id="stage" width="720" height="1280"></canvas><canvas id="stageOv" width="720" height="1280" aria-hidden="true"></canvas><canvas id="zebCv" width="180" height="320" aria-hidden="true"></canvas><canvas id="histCv" width="224" height="112" aria-hidden="true"></canvas><div id="cdTx" aria-hidden="true"></div>
     <div class="countdown" id="countdown"></div>
     <div class="ov-top">
       <button class="icon-btn" aria-label="Back" onclick="leave()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
@@ -567,7 +567,7 @@ body.land .cam-bot .g3 .btn,body.land .cam-tools .btn{min-height:40px;padding:6p
     </div>
     <div class="ov-tags"><span id="lblAngle" style="color:var(--gold)"></span><span id="lblLook"></span><span id="lblScene" style="background:var(--gold);color:var(--on-gold)"></span><span id="lblPerf" style="display:none;cursor:pointer;pointer-events:auto" onclick="SPD.show=!SPD.show;try{localStorage.setItem('pmc_spd',SPD.show?'1':'0');}catch(e){}spdShow();"></span><span id="lblAI" style="display:none;cursor:pointer;pointer-events:auto" onclick="openSheet('styleSheet')"></span></div>
     <div class="recbadge" id="recBadge"><span id="recLbl">● REC</span> <span id="recTime">00:00</span></div>
-    <div class="zoomv"><span id="zoomVal">1.0×</span><input type="range" id="zoom" min="1" max="4" step="0.1" value="1" aria-label="Zoom"><button class="cc-mini" id="ccDirBtn" type="button" onclick="ccDirOpen()" aria-label="Camera controls"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><circle cx="12" cy="12" r="3"/></svg></button><button class="cc-mini" type="button" onclick="snapPhoto()" aria-label="Photo" style="top:calc(100% + 60px)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button><button class="cc-mini" id="dirFlipBtn" type="button" onclick="dirFlip()" aria-label="Flip camera" style="display:none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9a8 8 0 0 1 14-3l2 2M20 15a8 8 0 0 1-14 3l-2-2"/><path d="M20 4v4h-4M4 20v-4h4"/></svg></button></div>
+    <div class="zoomv"><span id="zoomVal">1.0×</span><input type="range" id="zoom" min="1" max="4" step="0.1" value="1" aria-label="Zoom"><button class="cc-mini" id="ccDirBtn" type="button" onclick="ccDirOpen()" aria-label="Camera controls"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><circle cx="12" cy="12" r="3"/></svg></button><button class="cc-mini" type="button" onclick="snapTimed()" aria-label="Photo" style="top:calc(100% + 60px)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button><button class="cc-mini" id="dirFlipBtn" type="button" onclick="dirFlip()" aria-label="Flip camera" style="display:none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9a8 8 0 0 1 14-3l2 2M20 15a8 8 0 0 1-14 3l-2-2"/><path d="M20 4v4h-4M4 20v-4h4"/></svg></button></div>
     <div class="ov-bot">
       <span id="tileHint"></span>
       <div class="strip" id="tiles"></div>
@@ -589,8 +589,10 @@ body.land .cam-bot .g3 .btn,body.land .cam-tools .btn{min-height:40px;padding:6p
     <div class="looks" id="looks" style="flex-wrap:wrap"></div>
     <span class="sec" data-i18n="blT"></span>
     <div class="seg" id="blSeg"><button data-b="off" data-i18n="bl_off"></button><button data-b="auto" data-i18n="bl_auto"></button><button data-b="on" data-i18n="bl_on"></button></div>
-    <span class="sec" data-i18n="zebT"></span>
-    <div class="seg" id="zebSeg"><button data-z="0" data-i18n="bl_off"></button><button data-z="1" data-i18n="bl_on"></button></div>
+    <span class="sec" data-i18n="aidT"></span>
+    <div class="aidrow" id="aidRow"><button data-k="zebra">🦓 Zebra</button><button data-k="peak" data-i18n="aidPeak"></button><button data-k="hist">📊 Histogram</button><button data-k="grid">▦ Grid</button></div>
+    <span class="sec" data-i18n="ptT"></span>
+    <div class="seg" id="ptSeg"><button data-n="0" data-i18n="bl_off"></button><button data-n="3">3s</button><button data-n="10">10s</button></div>
     <span class="sec" data-i18n="cmT"></span>
     <div class="seg" id="cmSeg"><button data-c="0" data-i18n="bl_off"></button><button data-c="1" data-i18n="bl_on"></button></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="blf1" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="table" tableValues="0.000 0.104 0.200 0.288 0.368 0.443 0.512 0.576 0.636 0.691 0.743 0.791 0.836 0.878 0.916 0.952 0.985"/><feFuncG type="table" tableValues="0.000 0.104 0.200 0.288 0.368 0.443 0.512 0.576 0.636 0.691 0.743 0.791 0.836 0.878 0.916 0.952 0.985"/><feFuncB type="table" tableValues="0.000 0.104 0.200 0.288 0.368 0.443 0.512 0.576 0.636 0.691 0.743 0.791 0.836 0.878 0.916 0.952 0.985"/></feComponentTransfer></filter><filter id="blf2" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="table" tableValues="0.000 0.143 0.263 0.366 0.454 0.532 0.600 0.660 0.713 0.760 0.803 0.840 0.874 0.904 0.929 0.951 0.970"/><feFuncG type="table" tableValues="0.000 0.143 0.263 0.366 0.454 0.532 0.600 0.660 0.713 0.760 0.803 0.840 0.874 0.904 0.929 0.951 0.970"/><feFuncB type="table" tableValues="0.000 0.143 0.263 0.366 0.454 0.532 0.600 0.660 0.713 0.760 0.803 0.840 0.874 0.904 0.929 0.951 0.970"/></feComponentTransfer></filter><filter id="blf3" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="table" tableValues="0.000 0.178 0.317 0.429 0.520 0.596 0.660 0.715 0.763 0.803 0.838 0.868 0.894 0.915 0.933 0.946 0.955"/><feFuncG type="table" tableValues="0.000 0.178 0.317 0.429 0.520 0.596 0.660 0.715 0.763 0.803 0.838 0.868 0.894 0.915 0.933 0.946 0.955"/><feFuncB type="table" tableValues="0.000 0.178 0.317 0.429 0.520 0.596 0.660 0.715 0.763 0.803 0.838 0.868 0.894 0.915 0.933 0.946 0.955"/></feComponentTransfer></filter><filter id="blf4" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="table" tableValues="0.000 0.211 0.364 0.480 0.571 0.645 0.705 0.755 0.797 0.832 0.862 0.886 0.906 0.921 0.932 0.938 0.940"/><feFuncG type="table" tableValues="0.000 0.211 0.364 0.480 0.571 0.645 0.705 0.755 0.797 0.832 0.862 0.886 0.906 0.921 0.932 0.938 0.940"/><feFuncB type="table" tableValues="0.000 0.211 0.364 0.480 0.571 0.645 0.705 0.755 0.797 0.832 0.862 0.886 0.906 0.921 0.932 0.938 0.940"/></feComponentTransfer></filter></svg>
@@ -1398,14 +1400,27 @@ window.cmSetRef=(id,name)=>{cmRef=id;toast(t('cmRefSet',{name:name||''}));};
 function cmPaint(){const g=$('cmSeg');if(g)[...g.children].forEach(b=>b.classList.toggle('on',(b.dataset.c==='1')===cmOn));}
 setTimeout(()=>{const g=$('cmSeg');if(g)[...g.children].forEach(b=>b.onclick=()=>{cmOn=b.dataset.c==='1';lsSet('pmc_cm',cmOn?'1':'0');cmPaint();});cmPaint();},800);
 /* zebra: stripes over parts that are too bright — on this screen only, never in the recording */
-let zebOn=lsGet('pmc_zeb','0')==='1';const zebS=document.createElement('canvas');
-function zebPaint(){const g=$('zebSeg');if(g)[...g.children].forEach(b=>b.classList.toggle('on',(b.dataset.z==='1')===zebOn));const z=$('zebCv');if(z){z.classList.toggle('on',zebOn);if(!zebOn)z.getContext('2d').clearRect(0,0,z.width,z.height);}}
-setTimeout(()=>{const g=$('zebSeg');if(g)[...g.children].forEach(b=>b.onclick=()=>{zebOn=b.dataset.z==='1';lsSet('pmc_zeb',zebOn?'1':'0');zebPaint();});zebPaint();},800);
-setInterval(()=>{if(!zebOn||document.hidden)return;const st=$('stage'),z=$('zebCv');if(!st||!z||!st.width)return;const w=180,hh=Math.round(180*st.height/st.width);
+/* shooting aids (this screen only, never in the recording): zebra, focus edges, histogram, grid; photo timer */
+const AID={zebra:lsGet('pmc_zeb','0')==='1',peak:lsGet('pmc_peak','0')==='1',hist:lsGet('pmc_hist','0')==='1',grid:lsGet('pmc_grid','0')==='1'};const zebS=document.createElement('canvas');
+function aidPaint(){const g=$('aidRow');if(g)[...g.children].forEach(b=>b.classList.toggle('on',!!AID[b.dataset.k]));const z=$('zebCv'),hc=$('histCv'),on=AID.zebra||AID.peak||AID.grid;
+  if(z){z.classList.toggle('on',on);if(!on)z.getContext('2d').clearRect(0,0,z.width,z.height);}if(hc)hc.classList.toggle('on',AID.hist);
+  const p=$('ptSeg');if(p)[...p.children].forEach(b=>b.classList.toggle('on',b.dataset.n===lsGet('pmc_pt','0')));}
+setTimeout(()=>{const g=$('aidRow');if(g)[...g.children].forEach(b=>b.onclick=()=>{const k=b.dataset.k;AID[k]=!AID[k];lsSet('pmc_'+(k==='zebra'?'zeb':k),AID[k]?'1':'0');aidPaint();});
+  const p=$('ptSeg');if(p)[...p.children].forEach(b=>b.onclick=()=>{lsSet('pmc_pt',b.dataset.n);aidPaint();});aidPaint();},800);
+function snapTimed(){const n=Number(lsGet('pmc_pt','0'))||0,c=$('cdTx');if(!n||!c){snapPhoto();return;}let k=n;const tick=()=>{if(k<=0){c.style.display='none';snapPhoto();return;}c.textContent=k;c.style.display='flex';k--;setTimeout(tick,1000);};tick();}
+let aidN=0;
+setInterval(()=>{const want=AID.zebra||AID.peak||AID.grid||AID.hist;if(!want||document.hidden)return;const st=$('stage'),z=$('zebCv');if(!st||!z||!st.width)return;const w=180,hh=Math.round(180*st.height/st.width);
   if(z.width!==w||z.height!==hh){z.width=w;z.height=hh;zebS.width=w;zebS.height=hh;}const sc=zebS.getContext('2d',{willReadFrequently:true});sc.drawImage(st,0,0,w,hh);
-  const src=sc.getImageData(0,0,w,hh),d=src.data,o=z.getContext('2d').createImageData(w,hh),od=o.data,ph=Math.floor(performance.now()/60)%8;
-  for(let y=0;y<hh;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4;if(.299*d[i]+.587*d[i+1]+.114*d[i+2]>244){const s=((x+y+ph)>>2)&1?255:0;od[i]=od[i+1]=od[i+2]=s;od[i+3]=210;}}
-  z.getContext('2d').putImageData(o,0,0);},100);
+  const d=sc.getImageData(0,0,w,hh).data,zc=z.getContext('2d'),o=zc.createImageData(w,hh),od=o.data,ph=Math.floor(performance.now()/60)%8;const L=new Float32Array(w*hh);
+  for(let i=0,j=0;j<w*hh;i+=4,j++)L[j]=.299*d[i]+.587*d[i+1]+.114*d[i+2];
+  for(let y=0;y<hh;y++)for(let x=0;x<w;x++){const j=y*w+x,i=j*4;
+    if(AID.zebra&&L[j]>244){const s=((x+y+ph)>>2)&1?255:0;od[i]=od[i+1]=od[i+2]=s;od[i+3]=210;continue;}
+    if(AID.peak&&x>0&&y>0&&x<w-1&&y<hh-1){const gx=L[j+1]-L[j-1],gy=L[j+w]-L[j-w];if(gx*gx+gy*gy>56*56){od[i]=255;od[i+1]=40;od[i+2]=40;od[i+3]=230;}}}
+  zc.putImageData(o,0,0);
+  if(AID.grid){zc.strokeStyle='rgba(255,255,255,.6)';zc.lineWidth=.7;zc.beginPath();for(let k=1;k<3;k++){zc.moveTo(w*k/3,0);zc.lineTo(w*k/3,hh);zc.moveTo(0,hh*k/3);zc.lineTo(w,hh*k/3);}zc.stroke();}
+  if(AID.hist&&(aidN++%5===0)){const hc=$('histCv');if(hc){const b=new Array(32).fill(0);let hi=0;for(let j=0;j<L.length;j++){b[Math.min(31,L[j]>>3)]++;if(L[j]>=250)hi++;}const mx=Math.max(1,...b),x=hc.getContext('2d'),W2=hc.width,H2=hc.height,pd=10,bw=(W2-2*pd)/32;
+    x.clearRect(0,0,W2,H2);x.fillStyle='rgba(0,0,0,.6)';x.fillRect(0,0,W2,H2);x.fillStyle='rgba(255,255,255,.85)';for(let k=0;k<32;k++){const v=b[k]/mx*(H2-2*pd);x.fillRect(pd+k*bw,H2-pd-v,bw-1,v);}
+    if(hi/L.length>.02){x.fillStyle='#ff4d4d';x.fillRect(W2-pd-bw,pd,bw,H2-2*pd);}}}},100);
 let peers=[], roomCode='', sources=[], mainId=null, secId=null, mode='full', wantMain=null;
 let statTimer=null;
 let recorder=null, saver=null, recStart=0, recTimer=null, drawTimer=null, actx=null, adest=null, aNode=null, localStream=null;
