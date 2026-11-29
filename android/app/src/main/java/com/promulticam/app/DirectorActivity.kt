@@ -323,6 +323,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
             val target = when { !cmOn || ref == null || s === ref -> floatArrayOf(1f, 1f, 1f); s.n < 20 || nu == null || rn == null -> s.cg.clone(); else -> Colour.gains(rn, ref!!.lum, nu, s.lum) }
             for (k in 0..2) s.cg[k] = s.cg[k] * 0.7f + target[k] * 0.3f }
         prog.cgMain = mainSrc?.cg?.clone() ?: floatArrayOf(1f, 1f, 1f); prog.cgSec = secSrc?.cg?.clone() ?: floatArrayOf(1f, 1f, 1f)
+        prog.cgX = Array(4) { k -> xSrc[k]?.cg?.clone() ?: floatArrayOf(1f, 1f, 1f) }
         main.postDelayed({ colourLoop() }, 2000)
     }
     private fun fpsLoop() {
@@ -473,7 +474,8 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         val lb = ArrayList<Button>()
         // two cameras at once: top/bottom, side by side, big & small, corner, reaction
         val lays = listOf("full" to t("Full", "Penuh"), "split" to "⬒ " + t("Top & bottom", "Atas & bawah"), "side" to "◧ " + t("Side by side", "Kiri & kanan"),
-            "big" to "▭ " + t("Big & small", "Besar & kecil"), "pip" to t("Small frame", "Bingkai kecil"), "corner" to "◳ " + t("Corner", "Penjuru"), "react" to "◰ " + t("Reaction", "Reaksi"))
+            "big" to "▭ " + t("Big & small", "Besar & kecil"), "pip" to t("Small frame", "Bingkai kecil"), "corner" to "◳ " + t("Corner", "Penjuru"), "react" to "◰ " + t("Reaction", "Reaksi"),
+            "g3" to "☰ " + t("3 cameras", "3 kamera"), "g4" to "⊞ " + t("4 cameras", "4 kamera"), "b13" to "⬓ " + t("1 big + 3", "1 besar + 3"), "g6" to "▦ " + t("6 cameras", "6 kamera"))
         for ((id, name) in lays) {
             val b = Ui.pill(this, name, layout == id) {
                 if (id != "full" && !Auth.isPro) { needPro(); return@pill }
@@ -1145,8 +1147,17 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         paintTiles()
     }
     private fun pickSecond() {
-        if (layout == "full") { if (secSrc != null) setSecond(null); return }
+        if (layout == "full") { if (secSrc != null) setSecond(null); pickExtras(); return }
         if (secSrc == null || secSrc === mainSrc || secSrc?.track == null) setSecond(srcs.firstOrNull { it !== mainSrc && it.track != null })
+        pickExtras()
+    }
+    /* 3-, 4- and 6-camera layouts: the other cameras fill the remaining boxes */
+    private val xSrc = arrayOfNulls<Src>(4)
+    private fun pickExtras() {
+        val need = when (layout) { "g3" -> 1; "g4", "b13" -> 2; "g6" -> 4; else -> 0 }
+        val others = srcs.filter { it.track != null && it !== mainSrc && it !== secSrc }
+        for (k in 0 until 4) { val want = if (k < need) others.getOrNull(k) else null
+            if (xSrc[k] !== want) { xSrc[k]?.track?.let { tr -> try { tr.removeSink(prog.xSinks[k]) } catch (e: Exception) {} }; prog.clearExtra(k); xSrc[k] = want; want?.track?.addSink(prog.xSinks[k]) } }
     }
     private fun paintTiles() { srcs.forEach { s -> s.tile?.background = Ui.round(if (s === mainSrc) Ui.GOLD else if (s === secSrc) 0xFF7FB3FF.toInt() else Ui.CARD, Ui.dp(this, 10f)) } }
     private fun sendLive() { srcs.forEach { s -> s.data?.send(mapOf("t" to "live", "on" to ((s === mainSrc || s === secSrc) && enc != null))) } }

@@ -54,6 +54,21 @@ class Program(@Volatile var W: Int, @Volatile var H: Int) {
 
     val mainSink = VideoSink { f -> onMain(f) }
     val secSink = VideoSink { f -> f.retain(); h.post { second?.release(); second = f } }
+    /* up to 4 more cameras for the 3-, 4- and 6-camera layouts */
+    private val xf = arrayOfNulls<VideoFrame>(4); private val fdx = Array(4) { VideoFrameDrawer() }
+    val xSinks = Array(4) { k -> VideoSink { f -> f.retain(); h.post { xf[k]?.release(); xf[k] = f } } }
+    @Volatile var cgX = Array(4) { floatArrayOf(1f, 1f, 1f) }
+    fun clearExtra(k: Int) { h.post { xf[k]?.release(); xf[k] = null } }
+    /* cells (x, y from the top, w, h) of the many-camera layouts; null = not one of them */
+    fun cells(l: String): List<IntArray>? { val land = W > H
+        fun grid(cols: Int, rows: Int) = List(cols * rows) { i -> val c = i % cols; val r = i / cols; intArrayOf(W * c / cols, H * r / rows, W * (c + 1) / cols - W * c / cols, H * (r + 1) / rows - H * r / rows) }
+        return when (l) {
+            "g3" -> if (land) grid(3, 1) else grid(1, 3)
+            "g4" -> grid(2, 2)
+            "g6" -> if (land) grid(3, 2) else grid(2, 3)
+            "b13" -> if (land) { val bw = W * 2 / 3; listOf(intArrayOf(0, 0, bw, H)) + List(3) { r -> intArrayOf(bw, H * r / 3, W - bw, H * (r + 1) / 3 - H * r / 3) } }
+                else { val bh = H * 2 / 3; listOf(intArrayOf(0, 0, W, bh)) + List(3) { c -> intArrayOf(W * c / 3, bh, W * (c + 1) / 3 - W * c / 3, H - bh) } }
+            else -> null } }
 
     init {
         h.post {
@@ -184,7 +199,7 @@ class Program(@Volatile var W: Int, @Volatile var H: Int) {
         if (zz > 1.001f) mat.preScale(1f / zz, 1f / zz)
         if (fa > oa) mat.preScale(oa / fa, 1f) else mat.preScale(1f, fa / oa)
         mat.preTranslate(-0.5f, -0.5f)
-        look.cg = if (fd === fd2) cgSec else cgMain
+        look.cg = if (fd === fd2) cgSec else fdx.indexOf(fd).let { i -> if (i >= 0) cgX[i] else cgMain }
         fd.drawFrame(f, look, mat, x, y, w, hh)
         look.cg = ONE
     }
@@ -206,7 +221,15 @@ class Program(@Volatile var W: Int, @Volatile var H: Int) {
         look.alpha = 1f
         val s = second
         val G = floatArrayOf(0.784f, 0.643f, 0.361f)
+        val cl = cells(layout)
         when {
+            cl != null -> {   // 3 to 6 cameras at once: main, second, then the others; thin gold lines between
+                val frames = listOf<VideoFrame?>(f, s) + xf.toList()
+                cl.forEachIndexed { k, c -> val fr = frames.getOrNull(k); val gy = H - c[1] - c[3]
+                    if (fr == null) box(c[0], gy, c[2], c[3], 0.07f, 0.07f, 0.07f)
+                    else when (k) { 0 -> fill(fd1, fr, c[0], gy, c[2], c[3], zoomMain); 1 -> fill(fd2, fr, c[0], gy, c[2], c[3], zoomSec); else -> fill(fdx[k - 2], fr, c[0], gy, c[2], c[3]) } }
+                cl.forEach { c -> val gy = H - c[1] - c[3]; if (c[0] > 0) box(c[0] - 2, gy, 4, c[3], G[0], G[1], G[2]); if (c[1] > 0) box(c[0], H - c[1] - 2, c[2], 4, G[0], G[1], G[2]) }
+            }
             layout == "split" && s != null -> {
                 fill(fd1, f, 0, H / 2, W, H - H / 2, zoomMain); fill(fd2, s, 0, 0, W, H / 2, zoomSec)
                 box(0, H / 2 - 2, W, 4, G[0], G[1], G[2])
