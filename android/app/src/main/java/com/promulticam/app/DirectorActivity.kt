@@ -205,19 +205,19 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         root.addView(top); topV = top
 
         // the program picture
-        val stage = FrameLayout(c); stage.setBackgroundColor(Color.BLACK)
+        val stage = FrameLayout(c); stage.background = Ui.checker(c)
         val sv = SurfaceView(c); mainSv = sv
         sv.holder.addCallback(object : SurfaceHolder.Callback {
             override fun surfaceCreated(h: SurfaceHolder) {}
             override fun surfaceChanged(h: SurfaceHolder, f: Int, w: Int, hh: Int) { prog.setPreview(h.surface, w, hh) }
             override fun surfaceDestroyed(h: SurfaceHolder) { prog.setPreview(null, 0, 0) }
         })
-        stage.addView(sv, Ui.fl(-1, -1))
+        stage.addView(sv, Ui.fl(-1, -1, Gravity.CENTER)); stage.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> stage.post { fitSv() } }
         // tap = focus there (like the phone camera); hold = back to auto focus
         val tapper = android.view.GestureDetector(c, object : android.view.GestureDetector.SimpleOnGestureListener() {
             override fun onDown(e: android.view.MotionEvent) = true
-            override fun onSingleTapUp(e: android.view.MotionEvent): Boolean { focusAt(stage, e.x, e.y, false); return true }
-            override fun onLongPress(e: android.view.MotionEvent) { focusAt(stage, e.x, e.y, true) }
+            override fun onSingleTapUp(e: android.view.MotionEvent): Boolean { focusAt(stage, e.x + sv.left, e.y + sv.top, false); return true }
+            override fun onLongPress(e: android.view.MotionEvent) { focusAt(stage, e.x + sv.left, e.y + sv.top, true) }
         })
         var pinching = false
         val pinch = android.view.ScaleGestureDetector(c, object : android.view.ScaleGestureDetector.SimpleOnScaleGestureListener() {
@@ -309,7 +309,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         for (mv in listOf(mPhoto, mVideo)) { mv.setPadding(d * 2, d / 2, d * 2, d / 2); modes.addView(mv) }
         shutter = Shutter(c)
         val bar = android.widget.FrameLayout(c)
-        bar.addView(shutter, android.widget.FrameLayout.LayoutParams(Ui.px(c, 76), Ui.px(c, 76), Gravity.CENTER))
+        bar.addView(shutter, android.widget.FrameLayout.LayoutParams(Ui.px(c, 96), Ui.px(c, 80), Gravity.CENTER))
         pauseBtn.textSize = 13f; pauseBtn.minWidth = 0; pauseBtn.minimumWidth = 0
         bar.addView(pauseBtn, android.widget.FrameLayout.LayoutParams(-2, Ui.px(c, 46), Gravity.CENTER_VERTICAL or Gravity.END))
         fun paintMode() { val ph = shootPhoto
@@ -336,16 +336,22 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
     private var shootPhoto = false; private var shotBtn: View? = null; private lateinit var shutter: Shutter
     private fun paintShutter() { if (!::shutter.isInitialized) return; shutter.photo = shootPhoto; shutter.rec = enc != null; shutter.alpha = if (shootPhoto || recBtn.isEnabled) 1f else 0.5f; shutter.invalidate()
         shutter.contentDescription = if (shootPhoto) t("Take photo", "Ambil foto") else recBtn.text }
-    /* the big round button: white = photo, red dot = record, red square = stop */
+    /* the big button has the app logo's shape: red = ready (photo or record), green = recording */
     private class Shutter(c: android.content.Context) : View(c) {
         var photo = false; var rec = false; private val pa = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
         init { isClickable = true; isFocusable = true }
-        override fun onDraw(g: android.graphics.Canvas) { val r = minOf(width, height) / 2f; val cx = width / 2f; val cy = height / 2f; val sw = r * 0.09f
-            pa.style = android.graphics.Paint.Style.STROKE; pa.strokeWidth = sw; pa.color = Color.WHITE; g.drawCircle(cx, cy, r - sw, pa)
-            pa.style = android.graphics.Paint.Style.FILL; val pr = if (isPressed) 0.9f else 1f
-            when { photo -> { pa.color = Color.WHITE; g.drawCircle(cx, cy, (r - sw * 2.6f) * pr, pa) }
-                rec -> { pa.color = 0xFFE53935.toInt(); val h = r * 0.42f * pr; g.drawRoundRect(cx - h, cy - h, cx + h, cy + h, r * 0.12f, r * 0.12f, pa) }
-                else -> { pa.color = 0xFFE53935.toInt(); g.drawCircle(cx, cy, (r - sw * 2.6f) * pr, pa) } } }
+        private fun rr(g: android.graphics.Canvas, x: Float, y: Float, k: Float, ox: Float, oy: Float) = g.drawRoundRect(ox + x * k, oy + y * k, ox + (x + 46) * k, oy + (y + 34) * k, 7 * k, 7 * k, pa)
+        override fun onDraw(g: android.graphics.Canvas) {
+            val k = minOf(width / 74f, height / 62f) * (if (isPressed) 0.92f else 1f); val ox = width / 2f - 50 * k; val oy = height / 2f - 50 * k
+            val col = if (rec) 0xFF2FBF62.toInt() else 0xFFE53935.toInt()
+            pa.style = android.graphics.Paint.Style.STROKE; pa.strokeWidth = 4.5f * k; pa.color = 0xFF9FB1CC.toInt(); rr(g, 16f, 22f, k, ox, oy)
+            pa.style = android.graphics.Paint.Style.FILL; pa.color = 0xFF171718.toInt(); rr(g, 27f, 33f, k, ox, oy)
+            pa.style = android.graphics.Paint.Style.STROKE; pa.color = 0xFFC8C4BB.toInt(); rr(g, 27f, 33f, k, ox, oy)
+            pa.style = android.graphics.Paint.Style.FILL; pa.color = col; rr(g, 38f, 44f, k, ox, oy)
+            val cx = ox + 61 * k; val cy = oy + 61 * k; pa.color = 0xFF17130B.toInt(); g.drawCircle(cx, cy, 9 * k, pa); pa.color = Color.WHITE
+            when { rec -> g.drawRoundRect(cx - 3.6f * k, cy - 3.6f * k, cx + 3.6f * k, cy + 3.6f * k, k, k, pa)
+                photo -> { pa.style = android.graphics.Paint.Style.STROKE; pa.strokeWidth = 1.8f * k; g.drawCircle(cx, cy, 5 * k, pa); pa.style = android.graphics.Paint.Style.FILL; g.drawCircle(cx, cy, 2.6f * k, pa) }
+                else -> g.drawCircle(cx, cy, 4 * k, pa) } }
         override fun drawableStateChanged() { super.drawableStateChanged(); invalidate() }
     }
     private var lastSwitch = 0L
@@ -363,7 +369,12 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         prog.cgX = Array(4) { k -> xSrc[k]?.cg?.clone() ?: floatArrayOf(1f, 1f, 1f) }
         main.postDelayed({ colourLoop() }, 2000)
     }
+    /* the picture keeps its own shape; the squares show around it */
+    private fun fitSv() { val sv = mainSv ?: return; val st = sv.parent as? View ?: return; val sw = st.width; val sh = st.height; if (sw <= 0 || sh <= 0) return
+        var w = sw; var h = w * H / W; if (h > sh) { h = sh; w = h * W / H }
+        val lp = sv.layoutParams as FrameLayout.LayoutParams; if (lp.width != w || lp.height != h) { lp.width = w; lp.height = h; lp.gravity = Gravity.CENTER; sv.layoutParams = lp } }
     private fun fpsLoop() {
+        fitSv()
         fpsTx.text = "${prog.fps} fps"
         // the phone's own HDR (backlight fix) can slow some phones: after 5 s under 24 fps, turn it off for that camera
         mainSrc?.let { m -> if (blOn && prog.fps in 1..23 && m.id !in hdrOff) { slowN++; if (slowN >= 5) { slowN = 0; hdrOff.add(m.id)

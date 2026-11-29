@@ -18,7 +18,7 @@ function css(){if(document.getElementById('ed2css'))return;const s=$e('style');s
 #ed2 .e2-top .ttl{flex:1;font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #ed2 .e2b{min-width:42px;height:40px;border-radius:12px;border:1px solid #2a2824;background:#1a1916;color:#f2efe8;font:700 14px inherit;padding:0 10px;cursor:pointer}
 #ed2 .e2b.gold{background:linear-gradient(#e9c86a,#c9a44a);color:#1a1405;border:0}#ed2 .e2b:disabled{opacity:.4}
-#ed2 .e2-stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;position:relative;padding:4px}
+#ed2 .e2-stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;position:relative;padding:4px;background:repeating-conic-gradient(#e9e6df 0 25%,#0b0b0c 0 50%) 0 0/28px 28px}
 #ed2 #e2cv{max-width:100%;max-height:100%;background:#000;border-radius:6px;touch-action:none}
 #ed2 .e2-bar{display:flex;align-items:center;gap:10px;padding:2px 12px;font:700 13px inherit;color:#b8b2a6}
 #ed2 #e2tl{width:100%;height:168px;display:block;touch-action:none;background:#101010}

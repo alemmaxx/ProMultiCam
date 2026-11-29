@@ -351,7 +351,7 @@ class EditorActivity : AppCompatActivity() {
         root.addView(top)
 
         // picture
-        val area = FrameLayout(this)
+        val area = FrameLayout(this); area.background = Ui.checker(this)
         frame = AspectRatioFrameLayout(this); frame.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
         box = FrameLayout(this); box.setBackgroundColor(Color.BLACK); box.clipChildren = true
         bgBlur = android.widget.ImageView(this); bgBlur.scaleType = android.widget.ImageView.ScaleType.CENTER_CROP; bgBlur.visibility = View.INVISIBLE

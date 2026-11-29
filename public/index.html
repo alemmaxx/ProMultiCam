@@ -139,11 +139,10 @@ body.ur90 .sheet,body.ur270 .sheet{max-height:92vw}
 #recBtn{flex:1}
 /* phone-camera style: Photo | Video and one big round button */
 .m-foot{justify-content:center;align-items:center}
-#recBtn.shut,#master #recBtn.shut,body.land #master #recBtn.shut{flex:0 0 76px;width:76px;height:76px;min-height:76px;border-radius:50%;background:transparent;background-image:none;border:4px solid #fff;box-shadow:none;font-size:0;color:transparent;position:relative;padding:0;margin:0 18px}
-#recBtn.shut::after{content:'';position:absolute;inset:6px;border-radius:50%;background:#e53935;transition:all .15s}
-#recBtn.shut.recording::after{inset:19px;border-radius:6px}
-#recBtn.shut:active::after{transform:scale(.9)}
-body.shootPh #recBtn.shut::after{background:#fff}
+#recBtn.shut,#master #recBtn.shut,body.land #master #recBtn.shut{flex:0 0 96px;width:96px;height:80px;min-height:80px;border:0;border-radius:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='12 18 76 64'%3E%3Crect x='16' y='22' width='46' height='34' rx='7' fill='none' stroke='%239fb1cc' stroke-width='4.5'/%3E%3Crect x='27' y='33' width='46' height='34' rx='7' fill='%23171718' stroke='%23c8c4bb' stroke-width='4.5'/%3E%3Crect x='38' y='44' width='46' height='34' rx='7' fill='%23e53935'/%3E%3Ccircle cx='61' cy='61' r='9' fill='%2317130b'/%3E%3Ccircle cx='61' cy='61' r='4' fill='%23fff'/%3E%3C/svg%3E") center/contain no-repeat;box-shadow:none;font-size:0;color:transparent;padding:0;margin:0 14px;transition:transform .08s}
+#recBtn.shut.recording,#master #recBtn.shut.recording{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='12 18 76 64'%3E%3Crect x='16' y='22' width='46' height='34' rx='7' fill='none' stroke='%239fb1cc' stroke-width='4.5'/%3E%3Crect x='27' y='33' width='46' height='34' rx='7' fill='%23171718' stroke='%23c8c4bb' stroke-width='4.5'/%3E%3Crect x='38' y='44' width='46' height='34' rx='7' fill='%232fbf62'/%3E%3Ccircle cx='61' cy='61' r='9' fill='%2317130b'/%3E%3Crect x='57.4' y='57.4' width='7.2' height='7.2' rx='1' fill='%23fff'/%3E%3C/svg%3E") center/contain no-repeat;box-shadow:none}
+body.shootPh #recBtn.shut{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='12 18 76 64'%3E%3Crect x='16' y='22' width='46' height='34' rx='7' fill='none' stroke='%239fb1cc' stroke-width='4.5'/%3E%3Crect x='27' y='33' width='46' height='34' rx='7' fill='%23171718' stroke='%23c8c4bb' stroke-width='4.5'/%3E%3Crect x='38' y='44' width='46' height='34' rx='7' fill='%23e53935'/%3E%3Ccircle cx='61' cy='61' r='9' fill='%2317130b'/%3E%3Ccircle cx='61' cy='61' r='5' fill='none' stroke='%23fff' stroke-width='1.8'/%3E%3Ccircle cx='61' cy='61' r='2.6' fill='%23fff'/%3E%3C/svg%3E") center/contain no-repeat}
+#recBtn.shut:active{transform:scale(.92);box-shadow:none}
 body.shootPh #snapMini{display:none}
 .shoot-modes{display:flex;justify-content:center;gap:6px;padding-top:6px}
 .shoot-modes button{border:0;background:none;color:var(--sub);font:800 15px var(--f);padding:6px 16px}
@@ -217,7 +216,7 @@ input[type=range]{accent-color:var(--gold);width:100%}
 
 /* Director: full-phone main view */
 #master.show{position:fixed;inset:0;background:#070605}
-.stage-full{position:absolute;inset:0;overflow:hidden;background:radial-gradient(75% 40% at 100% 0%,rgba(200,164,92,.16),transparent 70%),radial-gradient(70% 35% at 0% 100%,rgba(200,164,92,.10),transparent 70%),linear-gradient(180deg,#14110b 0%,#0a0907 55%,#060504 100%)}
+.stage-full{position:absolute;inset:0;overflow:hidden;background:repeating-conic-gradient(#e9e6df 0 25%,#0b0b0c 0 50%) 0 0/28px 28px}
 /* the picture sits between the top bar and the bottom controls, so nothing in the video is hidden or darkened */
 .stage-full #stage{position:absolute;left:0;right:0;top:var(--ovt,0px);bottom:var(--ovb,0px);width:100%;height:calc(100% - var(--ovt,0px) - var(--ovb,0px));object-fit:contain;display:block}
 #stageOv{position:absolute;left:0;right:0;top:var(--ovt,0px);bottom:var(--ovb,0px);width:100%;height:calc(100% - var(--ovt,0px) - var(--ovb,0px));object-fit:contain;pointer-events:none;display:none}
