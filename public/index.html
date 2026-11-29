@@ -211,6 +211,7 @@ input[type=range]{accent-color:var(--gold);width:100%}
 .stage-full #stage{position:absolute;left:0;right:0;top:var(--ovt,0px);bottom:var(--ovb,0px);width:100%;height:calc(100% - var(--ovt,0px) - var(--ovb,0px));object-fit:contain;display:block}
 #stageOv{position:absolute;left:0;right:0;top:var(--ovt,0px);bottom:var(--ovb,0px);width:100%;height:calc(100% - var(--ovt,0px) - var(--ovb,0px));object-fit:contain;pointer-events:none;display:none}
 #stageOv.on{display:block}
+#zebCv{position:absolute;left:0;right:0;top:var(--ovt,0px);bottom:var(--ovb,0px);width:100%;height:calc(100% - var(--ovt,0px) - var(--ovb,0px));object-fit:contain;pointer-events:none;display:none}#zebCv.on{display:block}
 #master:has(#mFoot.rec) #phThumb{display:none!important}
 .ov-top{position:absolute;top:0;left:0;right:0;padding:10px 12px 10px;padding-top:max(10px,env(safe-area-inset-top));display:flex;gap:8px;align-items:center;background:#0e0e0f;z-index:3}
 .ov-top .icon-btn{background:rgba(14,14,15,.55);width:40px;height:40px}
@@ -554,7 +555,7 @@ body.land .cam-bot .g3 .btn,body.land .cam-tools .btn{min-height:40px;padding:6p
 <!-- ================= MASTER (Director) ================= -->
 <div id="master" class="screen">
   <div class="stage-full" id="stageFull">
-    <canvas id="stage" width="720" height="1280"></canvas><canvas id="stageOv" width="720" height="1280" aria-hidden="true"></canvas>
+    <canvas id="stage" width="720" height="1280"></canvas><canvas id="stageOv" width="720" height="1280" aria-hidden="true"></canvas><canvas id="zebCv" width="180" height="320" aria-hidden="true"></canvas>
     <div class="countdown" id="countdown"></div>
     <div class="ov-top">
       <button class="icon-btn" aria-label="Back" onclick="leave()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
@@ -588,6 +589,8 @@ body.land .cam-bot .g3 .btn,body.land .cam-tools .btn{min-height:40px;padding:6p
     <div class="looks" id="looks" style="flex-wrap:wrap"></div>
     <span class="sec" data-i18n="blT"></span>
     <div class="seg" id="blSeg"><button data-b="off" data-i18n="bl_off"></button><button data-b="auto" data-i18n="bl_auto"></button><button data-b="on" data-i18n="bl_on"></button></div>
+    <span class="sec" data-i18n="zebT"></span>
+    <div class="seg" id="zebSeg"><button data-z="0" data-i18n="bl_off"></button><button data-z="1" data-i18n="bl_on"></button></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="blf1" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="table" tableValues="0.000 0.104 0.200 0.288 0.368 0.443 0.512 0.576 0.636 0.691 0.743 0.791 0.836 0.878 0.916 0.952 0.985"/><feFuncG type="table" tableValues="0.000 0.104 0.200 0.288 0.368 0.443 0.512 0.576 0.636 0.691 0.743 0.791 0.836 0.878 0.916 0.952 0.985"/><feFuncB type="table" tableValues="0.000 0.104 0.200 0.288 0.368 0.443 0.512 0.576 0.636 0.691 0.743 0.791 0.836 0.878 0.916 0.952 0.985"/></feComponentTransfer></filter><filter id="blf2" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="table" tableValues="0.000 0.143 0.263 0.366 0.454 0.532 0.600 0.660 0.713 0.760 0.803 0.840 0.874 0.904 0.929 0.951 0.970"/><feFuncG type="table" tableValues="0.000 0.143 0.263 0.366 0.454 0.532 0.600 0.660 0.713 0.760 0.803 0.840 0.874 0.904 0.929 0.951 0.970"/><feFuncB type="table" tableValues="0.000 0.143 0.263 0.366 0.454 0.532 0.600 0.660 0.713 0.760 0.803 0.840 0.874 0.904 0.929 0.951 0.970"/></feComponentTransfer></filter><filter id="blf3" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="table" tableValues="0.000 0.178 0.317 0.429 0.520 0.596 0.660 0.715 0.763 0.803 0.838 0.868 0.894 0.915 0.933 0.946 0.955"/><feFuncG type="table" tableValues="0.000 0.178 0.317 0.429 0.520 0.596 0.660 0.715 0.763 0.803 0.838 0.868 0.894 0.915 0.933 0.946 0.955"/><feFuncB type="table" tableValues="0.000 0.178 0.317 0.429 0.520 0.596 0.660 0.715 0.763 0.803 0.838 0.868 0.894 0.915 0.933 0.946 0.955"/></feComponentTransfer></filter><filter id="blf4" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="table" tableValues="0.000 0.211 0.364 0.480 0.571 0.645 0.705 0.755 0.797 0.832 0.862 0.886 0.906 0.921 0.932 0.938 0.940"/><feFuncG type="table" tableValues="0.000 0.211 0.364 0.480 0.571 0.645 0.705 0.755 0.797 0.832 0.862 0.886 0.906 0.921 0.932 0.938 0.940"/><feFuncB type="table" tableValues="0.000 0.211 0.364 0.480 0.571 0.645 0.705 0.755 0.797 0.832 0.862 0.886 0.906 0.921 0.932 0.938 0.940"/></feComponentTransfer></filter></svg>
     <span class="sec" data-i18n="layout"></span>
     <div class="seg" id="modeSeg">
@@ -1375,6 +1378,15 @@ setInterval(()=>{if(blMode!=='auto')return;const src=sources.find(x=>x.id===main
 function blPaint(){const g=$('blSeg');if(g)[...g.children].forEach(b=>b.classList.toggle('on',b.dataset.b===blMode));const l=$('lblLook');if(l)l.textContent=(blOn?'🌗 ':'')+(lookAuto?'Auto · ':'')+t('l_'+look.id);}
 function blInit(){const g=$('blSeg');if(!g||g.dataset.ok)return;g.dataset.ok=1;[...g.children].forEach(b=>b.onclick=()=>{blMode=b.dataset.b;lsSet('pmc_bl',blMode);blVote=0;blSet(blMode==='on');blPaint();});blSet(blMode==='on');blPaint();}
 setTimeout(blInit,800);
+/* zebra: stripes over parts that are too bright — on this screen only, never in the recording */
+let zebOn=lsGet('pmc_zeb','0')==='1';const zebS=document.createElement('canvas');
+function zebPaint(){const g=$('zebSeg');if(g)[...g.children].forEach(b=>b.classList.toggle('on',(b.dataset.z==='1')===zebOn));const z=$('zebCv');if(z){z.classList.toggle('on',zebOn);if(!zebOn)z.getContext('2d').clearRect(0,0,z.width,z.height);}}
+setTimeout(()=>{const g=$('zebSeg');if(g)[...g.children].forEach(b=>b.onclick=()=>{zebOn=b.dataset.z==='1';lsSet('pmc_zeb',zebOn?'1':'0');zebPaint();});zebPaint();},800);
+setInterval(()=>{if(!zebOn||document.hidden)return;const st=$('stage'),z=$('zebCv');if(!st||!z||!st.width)return;const w=180,hh=Math.round(180*st.height/st.width);
+  if(z.width!==w||z.height!==hh){z.width=w;z.height=hh;zebS.width=w;zebS.height=hh;}const sc=zebS.getContext('2d',{willReadFrequently:true});sc.drawImage(st,0,0,w,hh);
+  const src=sc.getImageData(0,0,w,hh),d=src.data,o=z.getContext('2d').createImageData(w,hh),od=o.data,ph=Math.floor(performance.now()/60)%8;
+  for(let y=0;y<hh;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4;if(.299*d[i]+.587*d[i+1]+.114*d[i+2]>244){const s=((x+y+ph)>>2)&1?255:0;od[i]=od[i+1]=od[i+2]=s;od[i+3]=210;}}
+  z.getContext('2d').putImageData(o,0,0);},100);
 let peers=[], roomCode='', sources=[], mainId=null, secId=null, mode='full', wantMain=null;
 let statTimer=null;
 let recorder=null, saver=null, recStart=0, recTimer=null, drawTimer=null, actx=null, adest=null, aNode=null, localStream=null;

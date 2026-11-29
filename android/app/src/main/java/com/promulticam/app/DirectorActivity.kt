@@ -51,6 +51,11 @@ import java.util.Locale
 class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
     private class Src(val id: String, var name: String, val local: Boolean) {
         var track: VideoTrack? = null
+        /* colour match: what is grey/white in this camera's picture (its colour cast), how bright it is, and the gains that match it */
+        @Volatile var neu: FloatArray? = null; @Volatile var lum = 0f; @Volatile var n = 0; var cg = floatArrayOf(1f, 1f, 1f); var statOn = false; private var at = 0L
+        val stat = org.webrtc.VideoSink { f -> val now = android.os.SystemClock.uptimeMillis(); if (now - at < 1500) return@VideoSink; at = now
+            try { val b = f.buffer.cropAndScale(0, 0, f.buffer.width, f.buffer.height, 32, 32); val i = b.toI420(); b.release()
+                if (i != null) { try { Colour.measure(i)?.let { m -> neu = m.first; n = m.second; lum = m.third } } finally { i.release() } } } catch (e: Throwable) {} }
         var tile: FrameLayout? = null
         var tileView: SurfaceViewRenderer? = null
         var data: PeerLink? = null
@@ -120,7 +125,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         blMode = sp.getString("bl", "auto") ?: "auto"; if (blMode == "on") main.postDelayed({ blSet(true) }, 1500)
         resumeFile = intent.getStringExtra("resume")?.let { File(it) }
         main.postDelayed({ loadStill() }, 800)
-        prog = Program(W, H); prog.setLook(look.f); prog.layout = layout; prog.trans = trans
+        prog = Program(W, H); prog.zebra = sp.getBoolean("zebra", false); prog.setLook(look.f); prog.layout = layout; prog.trans = trans
         setContentView(buildUi())
         val need = arrayOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO)
         if (need.all { ContextCompat.checkSelfPermission(this, it) == PackageManager.PERMISSION_GRANTED }) startAll() else perms.launch(need)
@@ -285,12 +290,24 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         root.addView(row); rowV = row
         qBtn = Ui.btn(c, "") {}   // quality lives in Settings
         lookBtn = Ui.btn(c, "") {}; layBtn = Ui.btn(c, "") {}; trBtn = Ui.btn(c, "") {}
-        paintChips(); fpsLoop(); main.postDelayed({ visLoop() }, 500)
+        paintChips(); fpsLoop(); cmOn = sp.getBoolean("cm", true); main.postDelayed({ colourLoop() }, 2000); main.postDelayed({ visLoop() }, 500)
         return root
     }
     private lateinit var addTile: LinearLayout
     private var lastSwitch = 0L
     private var slowN = 0; private val hdrOff = HashSet<String>()
+    /* colour match: every 2 s, each camera's grey is compared with the reference camera (the Director's own, or the one chosen) */
+    private var cmOn = true; private var cmRef = ""
+    private fun colourLoop() {
+        if (stopped) return
+        srcs.forEach { s -> val tr = s.track; if (tr != null && !s.statOn) { try { tr.addSink(s.stat); s.statOn = true } catch (e: Exception) {} } }
+        val ref = srcs.firstOrNull { it.id == cmRef && it.n >= 20 } ?: srcs.firstOrNull { it.track != null && it.n >= 20 }
+        srcs.forEach { s -> val nu = s.neu; val rn = ref?.neu
+            val target = when { !cmOn || ref == null || s === ref -> floatArrayOf(1f, 1f, 1f); s.n < 20 || nu == null || rn == null -> s.cg.clone(); else -> Colour.gains(rn, ref!!.lum, nu, s.lum) }
+            for (k in 0..2) s.cg[k] = s.cg[k] * 0.7f + target[k] * 0.3f }
+        prog.cgMain = mainSrc?.cg?.clone() ?: floatArrayOf(1f, 1f, 1f); prog.cgSec = secSrc?.cg?.clone() ?: floatArrayOf(1f, 1f, 1f)
+        main.postDelayed({ colourLoop() }, 2000)
+    }
     private fun fpsLoop() {
         fpsTx.text = "${prog.fps} fps"
         // the phone's own HDR (backlight fix) can slow some phones: after 5 s under 24 fps, turn it off for that camera
@@ -382,6 +399,18 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
             val b = Ui.pill(this, name, blMode == id) { blMode = id; sp.edit().putString("bl", id).apply(); blN = 0; blSet(id == "on"); blb.forEachIndexed { j, p -> Ui.setPill(this, p, listOf("off", "auto", "on")[j] == blMode) } }
             blb.add(b); blRow.addView(b, LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(4, 6, 4, 6) }) }
         s.body.addView(blRow)
+        // zebra: stripes on the screen over parts that are too bright (not recorded)
+        s.body.addView(Ui.section(this, "🦓 " + t("Zebra (too bright)", "Zebra (terlalu terang)")))
+        val zr = LinearLayout(this); zr.orientation = LinearLayout.HORIZONTAL; val zb = ArrayList<Button>()
+        for (on in listOf(false, true)) { val b = Ui.pill(this, if (on) t("On", "Buka") else t("Off", "Tutup"), prog.zebra == on) { prog.zebra = on; sp.edit().putBoolean("zebra", on).apply(); zb.forEachIndexed { j, p -> Ui.setPill(this, p, (j == 1) == on) } }
+            zb.add(b); zr.addView(b, LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(4, 6, 4, 6) }) }
+        s.body.addView(zr)
+        // colour match: all cameras look like the same camera (white stays white when the angle changes)
+        s.body.addView(Ui.section(this, "🎨 " + t("Match camera colours", "Padankan warna kamera")))
+        val cr = LinearLayout(this); cr.orientation = LinearLayout.HORIZONTAL; val cb = ArrayList<Button>()
+        for (on in listOf(false, true)) { val b = Ui.pill(this, if (on) t("On", "Buka") else t("Off", "Tutup"), cmOn == on) { cmOn = on; sp.edit().putBoolean("cm", on).apply(); cb.forEachIndexed { j, p -> Ui.setPill(this, p, (j == 1) == on) } }
+            cb.add(b); cr.addView(b, LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(4, 6, 4, 6) }) }
+        s.body.addView(cr)
         s.body.addView(Ui.section(this, t("Layout", "Susun atur")))
         val lay = LinearLayout(this); lay.orientation = LinearLayout.HORIZONTAL
         val lb = ArrayList<Button>()
@@ -987,6 +1016,8 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         val lb = Ui.btn(this, "") {}; fun paintL() { lb.text = "🔒  " + t("Lock focus & light: ", "Kunci fokus & cahaya: ") + if (st[3] == 1) t("ON", "HIDUP") else t("OFF", "MATI") }; paintL()
         lb.setOnClickListener { st[3] = 1 - st[3]; paintL(); send(mapOf("op" to "lock", "v" to (st[3] == 1))) }
         sh.body.addView(lb, Ui.lp(this, 8))
+        // colour match: the other cameras follow this one's colours
+        sh.body.addView(Ui.btn(this, "⭐  " + t("Use as colour reference", "Jadikan rujukan warna") + if (cmRef == s.id) " ✓" else "") { cmRef = s.id; toast(t("Other cameras now match ", "Kamera lain kini ikut warna ") + s.name); sh.dialog.dismiss() }, Ui.lp(this, 8))
         sh.body.addView(Ui.btn(this, "🎯  " + t("Auto focus", "Fokus automatik")) { st[3] = 0; paintL(); send(mapOf("op" to "auto")); toast(t("Auto focus", "Fokus automatik")) }, Ui.lp(this, 14))
         sh.body.addView(Ui.hint(this, t("Tip: long-press a camera to open this.", "Tip: tekan lama pada kamera untuk buka ini.")))
         sh.dialog.show()
