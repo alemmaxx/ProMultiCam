@@ -162,11 +162,11 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         row.orientation = LinearLayout.VERTICAL; row.gravity = if (on) Gravity.TOP or Gravity.CENTER_HORIZONTAL else Gravity.NO_GRAVITY
         m.orientation = LinearLayout.HORIZONTAL; m.gravity = Gravity.CENTER
         for (k in 0 until m.childCount) (m.getChildAt(k) as? TextView)?.let { tv -> val p = Ui.px(this, if (on) 6 else 24); tv.setPadding(p, Ui.px(this, if (on) 4 else 6), p, Ui.px(this, if (on) 4 else 6)); tv.textSize = if (on) 14f else 15f; tv.gravity = Gravity.CENTER }
-        b.layoutParams = if (on) LinearLayout.LayoutParams(Ui.px(this, 150), Ui.px(this, 130)).apply { topMargin = Ui.px(this@DirectorActivity, 4) } else LinearLayout.LayoutParams(-1, Ui.px(this, 84)).apply { topMargin = Ui.px(this@DirectorActivity, 4) }
+        b.layoutParams = if (on) LinearLayout.LayoutParams(Ui.px(this, 150), Ui.px(this, 130)).apply { topMargin = Ui.px(this@DirectorActivity, 14) } else LinearLayout.LayoutParams(-1, Ui.px(this, 84)).apply { topMargin = Ui.px(this@DirectorActivity, 4) }
         (shutter.layoutParams as? FrameLayout.LayoutParams)?.let { it.width = Ui.px(this, if (on) 88 else 96); it.height = Ui.px(this, if (on) 72 else 80); it.gravity = if (on) Gravity.TOP or Gravity.CENTER_HORIZONTAL else Gravity.CENTER; shutter.layoutParams = it }
         (pauseBtn.layoutParams as? FrameLayout.LayoutParams)?.let { it.width = if (on) Ui.px(this, 92) else -2; it.height = Ui.px(this, if (on) 44 else 46); it.gravity = if (on) Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL else Gravity.CENTER_VERTICAL or Gravity.END; pauseBtn.layoutParams = it }
         pauseBtn.textSize = if (on) 12f else 13f
-        row.setPadding(Ui.px(this, if (on) 8 else 8), Ui.px(this, if (on) 10 else 6), Ui.px(this, 8), Ui.px(this, 12))
+        row.setPadding(Ui.px(this, 8), Ui.px(this, if (on) 28 else 6), Ui.px(this, 8), Ui.px(this, 12))
     }
     private fun arrangeNow() = arrange(resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE)
     private fun arrange(sideUi: Boolean) {
@@ -199,6 +199,9 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
             st.addView(rowV, FrameLayout.LayoutParams(bandR, -2, Gravity.END or Gravity.TOP))
         }
         if (!sideUi) rowV.background = null
+        // camera tiles: thinner when sideways, the "+" centred (its word hidden)
+        val dd = Ui.px(this, 12); tiles.setPadding(dd, if (sideUi) dd / 2 else dd, dd, if (sideUi) dd / 2 else 0)
+        if (addTile.childCount > 1) addTile.getChildAt(1).visibility = if (sideUi) View.GONE else View.VISIBLE
         rowCompact(sideUi)
         (chipsV?.layoutParams as? FrameLayout.LayoutParams)?.let { it.topMargin = d0; it.leftMargin = bandL + d0; chipsV?.layoutParams = it }
         (fpsTx.layoutParams as? FrameLayout.LayoutParams)?.let { it.topMargin = d0; it.rightMargin = bandR + d0; fpsTx.layoutParams = it }
