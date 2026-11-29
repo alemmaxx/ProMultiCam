@@ -137,6 +137,17 @@ body.ur90 .sheet,body.ur270 .sheet{max-height:92vw}
 .draft-bar{display:none;align-items:center;gap:8px;padding:8px 10px;margin-bottom:8px;border-radius:12px;background:rgba(14,14,15,.82);border:1px solid var(--gold);font-size:13px;color:var(--ink)}.draft-bar.show{display:flex}.draft-bar span{flex:1;min-width:0}.draft-bar button{flex:0 0 auto}
 .m-foot .side.resume{background:var(--gold);color:var(--on-gold)}
 #recBtn{flex:1}
+/* phone-camera style: Photo | Video and one big round button */
+.m-foot{justify-content:center;align-items:center}
+#recBtn.shut,#master #recBtn.shut,body.land #master #recBtn.shut{flex:0 0 76px;width:76px;height:76px;min-height:76px;border-radius:50%;background:transparent;background-image:none;border:4px solid #fff;box-shadow:none;font-size:0;color:transparent;position:relative;padding:0;margin:0 18px}
+#recBtn.shut::after{content:'';position:absolute;inset:6px;border-radius:50%;background:#e53935;transition:all .15s}
+#recBtn.shut.recording::after{inset:19px;border-radius:6px}
+#recBtn.shut:active::after{transform:scale(.9)}
+body.shootPh #recBtn.shut::after{background:#fff}
+body.shootPh #snapMini{display:none}
+.shoot-modes{display:flex;justify-content:center;gap:6px;padding-top:6px}
+.shoot-modes button{border:0;background:none;color:var(--sub);font:800 15px var(--f);padding:6px 16px}
+.shoot-modes button.on{color:var(--gold)}
 .countdown{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(5,8,13,.55);font-size:96px;font-weight:800;color:var(--gold)}
 .countdown.show{display:flex}
 .recbadge.paused{background:var(--gold);color:var(--on-gold);animation:none}
@@ -567,14 +578,15 @@ body.land .cam-bot .g3 .btn,body.land .cam-tools .btn{min-height:40px;padding:6p
     </div>
     <div class="ov-tags"><span id="lblAngle" style="color:var(--gold)"></span><span id="lblLook"></span><span id="lblScene" style="background:var(--gold);color:var(--on-gold)"></span><span id="lblPerf" style="display:none;cursor:pointer;pointer-events:auto" onclick="SPD.show=!SPD.show;try{localStorage.setItem('pmc_spd',SPD.show?'1':'0');}catch(e){}spdShow();"></span><span id="lblAI" style="display:none;cursor:pointer;pointer-events:auto" onclick="openSheet('styleSheet')"></span></div>
     <div class="recbadge" id="recBadge"><span id="recLbl">● REC</span> <span id="recTime">00:00</span></div>
-    <div class="zoomv"><span id="zoomVal">1.0×</span><input type="range" id="zoom" min="1" max="4" step="0.1" value="1" aria-label="Zoom"><button class="cc-mini" id="ccDirBtn" type="button" onclick="ccDirOpen()" aria-label="Camera controls"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><circle cx="12" cy="12" r="3"/></svg></button><button class="cc-mini" type="button" onclick="snapTimed()" aria-label="Photo" style="top:calc(100% + 60px)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button><button class="cc-mini" id="dirFlipBtn" type="button" onclick="dirFlip()" aria-label="Flip camera" style="display:none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9a8 8 0 0 1 14-3l2 2M20 15a8 8 0 0 1-14 3l-2-2"/><path d="M20 4v4h-4M4 20v-4h4"/></svg></button></div>
+    <div class="zoomv"><span id="zoomVal">1.0×</span><input type="range" id="zoom" min="1" max="4" step="0.1" value="1" aria-label="Zoom"><button class="cc-mini" id="ccDirBtn" type="button" onclick="ccDirOpen()" aria-label="Camera controls"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><circle cx="12" cy="12" r="3"/></svg></button><button class="cc-mini" id="snapMini" type="button" onclick="snapTimed()" aria-label="Photo" style="top:calc(100% + 60px)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button><button class="cc-mini" id="dirFlipBtn" type="button" onclick="dirFlip()" aria-label="Flip camera" style="display:none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9a8 8 0 0 1 14-3l2 2M20 15a8 8 0 0 1-14 3l-2-2"/><path d="M20 4v4h-4M4 20v-4h4"/></svg></button></div>
     <div class="ov-bot">
       <span id="tileHint"></span>
       <div class="strip" id="tiles"></div>
       <div class="draft-bar" id="draftBar"></div>
+      <div class="shoot-modes" id="shootModes"><button type="button" data-m="ph" onclick="shootMode('ph')" data-i18n="mPhoto"></button><button type="button" data-m="vd" onclick="shootMode('vd')">Video</button></div>
       <div class="m-foot" id="mFoot">
         <button class="side" id="pauseBtn" onclick="togglePause()"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg><span id="pauseLbl" data-i18n="pause"></span></button>
-        <button id="recBtn" onclick="toggleRec()"></button>
+        <button id="recBtn" class="shut" onclick="shutterTap()"></button>
         <button class="side" id="draftBtn" onclick="saveDraft()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></svg><span data-i18n="draftBtn"></span></button>
       </div>
     </div>
@@ -1426,6 +1438,11 @@ function aidPaint(){const g=$('aidRow');if(g)[...g.children].forEach(b=>b.classL
   const p=$('ptSeg');if(p)[...p.children].forEach(b=>b.classList.toggle('on',b.dataset.n===lsGet('pmc_pt','0')));}
 setTimeout(()=>{const g=$('aidRow');if(g)[...g.children].forEach(b=>b.onclick=()=>{const k=b.dataset.k;AID[k]=!AID[k];lsSet('pmc_'+(k==='zebra'?'zeb':k),AID[k]?'1':'0');aidPaint();});
   const p=$('ptSeg');if(p)[...p.children].forEach(b=>b.onclick=()=>{lsSet('pmc_pt',b.dataset.n);aidPaint();});aidPaint();},800);
+function shootMode(m){const rec=typeof recorder!=='undefined'&&recorder&&recorder.state!=='inactive';const ph=document.body.classList.contains('shootPh');
+  if(rec&&(m==='ph')!==ph){toast(t('stopFirst'));return;}document.body.classList.toggle('shootPh',m==='ph');lsSet('pmc_shoot',m);
+  document.querySelectorAll('#shootModes button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));}
+function shutterTap(){if(document.body.classList.contains('shootPh'))snapTimed();else toggleRec();}
+setTimeout(()=>{try{shootMode(lsGet('pmc_shoot','vd')==='ph'?'ph':'vd');}catch(e){}},0);
 function snapTimed(){const n=Number(lsGet('pmc_pt','0'))||0,c=$('cdTx');if(!n||!c){snapPhoto();return;}let k=n;const tick=()=>{if(k<=0){c.style.display='none';snapPhoto();return;}c.textContent=k;c.style.display='flex';k--;setTimeout(tick,1000);};tick();}
 let aidN=0;
 setInterval(()=>{const want=AID.zebra||AID.peak||AID.grid||AID.hist;if(!want||document.hidden)return;const st=$('stage'),z=$('zebCv');if(!st||!z||!st.width)return;const w=180,hh=Math.round(180*st.height/st.width);

@@ -256,6 +256,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         shotB.background = Ui.round(0x88000000.toInt(), Ui.dp(c, 99f)); shotB.setPadding(d, d, d, d)
         shotB.setOnClickListener { val n = sp.getInt("ptimer", 0); if (n > 0) countdown(n) { askHd() } else askHd() }   // one tap: HD photo (after the timer, when set)
         shotB.setOnLongClickListener { photoSheet(); true }   // hold: choose screen photo / brand on or off
+        shotBtn = shotB
         stage.addView(shotB, Ui.fl(Ui.px(c, 48), Ui.px(c, 48), Gravity.BOTTOM or Gravity.END).apply { rightMargin = d; bottomMargin = d + Ui.px(c, 58) })
         // shooting aids (screen only): grid lines, brightness graph, photo countdown
         gridV = GridView(c, { W }, { H }); stage.addView(gridV, 0.let { Ui.fl(-1, -1) }); gridV.isClickable = false
@@ -299,11 +300,32 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         addTile.setOnClickListener { connectSheet() }
         tiles.addView(addTile, LinearLayout.LayoutParams(Ui.px(c, 60), -1))
 
-        val row = LinearLayout(c); row.orientation = LinearLayout.HORIZONTAL; row.setPadding(d, d, d, d * 2)
+        // like a phone camera: Photo | Video, then one big round button in the middle
+        val row = LinearLayout(c); row.orientation = LinearLayout.VERTICAL; row.setPadding(d, d / 2, d, d)
         pauseBtn = Ui.btn(c, "‖ " + t("Pause", "Jeda")) { togglePause() }; pauseBtn.isEnabled = false; pauseBtn.alpha = 0.5f
         recBtn = Ui.btn(c, "● " + t("Start Recording", "Mula Rakam"), true) { if (enc == null) countdown() else stopRec() }
-        row.addView(pauseBtn, LinearLayout.LayoutParams(0, Ui.px(c, 56), 1f))
-        row.addView(recBtn, LinearLayout.LayoutParams(0, Ui.px(c, 56), 2f).apply { leftMargin = d })
+        val modes = LinearLayout(c); modes.orientation = LinearLayout.HORIZONTAL; modes.gravity = Gravity.CENTER
+        val mPhoto = Ui.label(c, t("Photo", "Foto"), 15f, Ui.SUB, true); val mVideo = Ui.label(c, "Video", 15f, Ui.SUB, true)
+        for (mv in listOf(mPhoto, mVideo)) { mv.setPadding(d * 2, d / 2, d * 2, d / 2); modes.addView(mv) }
+        shutter = Shutter(c)
+        val bar = android.widget.FrameLayout(c)
+        bar.addView(shutter, android.widget.FrameLayout.LayoutParams(Ui.px(c, 76), Ui.px(c, 76), Gravity.CENTER))
+        pauseBtn.textSize = 13f; pauseBtn.minWidth = 0; pauseBtn.minimumWidth = 0
+        bar.addView(pauseBtn, android.widget.FrameLayout.LayoutParams(-2, Ui.px(c, 46), Gravity.CENTER_VERTICAL or Gravity.END))
+        fun paintMode() { val ph = shootPhoto
+            mPhoto.setTextColor(if (ph) Ui.GOLD else Ui.SUB); mVideo.setTextColor(if (ph) Ui.SUB else Ui.GOLD)
+            pauseBtn.visibility = if (ph) View.INVISIBLE else View.VISIBLE; shotBtn?.visibility = if (ph) View.GONE else View.VISIBLE; paintShutter() }
+        fun setMode(ph: Boolean) { if (enc != null && ph != shootPhoto) { toast(t("Stop recording first", "Tamatkan rakaman dahulu")); return }
+            shootPhoto = ph; sp.edit().putBoolean("shootPhoto", ph).apply(); paintMode() }
+        mPhoto.setOnClickListener { setMode(true) }; mVideo.setOnClickListener { setMode(false) }
+        shutter.setOnClickListener {
+            if (shootPhoto) { val n = sp.getInt("ptimer", 0); if (n > 0) countdown(n) { askHd() } else askHd() }
+            else if (recBtn.isEnabled) recBtn.performClick() }
+        shutter.setOnLongClickListener { if (shootPhoto) { photoSheet(); true } else false }
+        recBtn.addTextChangedListener(object : android.text.TextWatcher { override fun beforeTextChanged(a: CharSequence?, b: Int, cc: Int, e: Int) {}
+            override fun onTextChanged(a: CharSequence?, b: Int, cc: Int, e: Int) {}; override fun afterTextChanged(e: android.text.Editable?) { paintShutter() } })
+        row.addView(modes); row.addView(bar, LinearLayout.LayoutParams(-1, Ui.px(c, 84)).apply { topMargin = d / 3 })
+        shootPhoto = sp.getBoolean("shootPhoto", false); paintMode()
         root.addView(row); rowV = row
         qBtn = Ui.btn(c, "") {}   // quality lives in Settings
         lookBtn = Ui.btn(c, "") {}; layBtn = Ui.btn(c, "") {}; trBtn = Ui.btn(c, "") {}
@@ -311,6 +333,21 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         return root
     }
     private lateinit var addTile: LinearLayout
+    private var shootPhoto = false; private var shotBtn: View? = null; private lateinit var shutter: Shutter
+    private fun paintShutter() { if (!::shutter.isInitialized) return; shutter.photo = shootPhoto; shutter.rec = enc != null; shutter.alpha = if (shootPhoto || recBtn.isEnabled) 1f else 0.5f; shutter.invalidate()
+        shutter.contentDescription = if (shootPhoto) t("Take photo", "Ambil foto") else recBtn.text }
+    /* the big round button: white = photo, red dot = record, red square = stop */
+    private class Shutter(c: android.content.Context) : View(c) {
+        var photo = false; var rec = false; private val pa = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        init { isClickable = true; isFocusable = true }
+        override fun onDraw(g: android.graphics.Canvas) { val r = minOf(width, height) / 2f; val cx = width / 2f; val cy = height / 2f; val sw = r * 0.09f
+            pa.style = android.graphics.Paint.Style.STROKE; pa.strokeWidth = sw; pa.color = Color.WHITE; g.drawCircle(cx, cy, r - sw, pa)
+            pa.style = android.graphics.Paint.Style.FILL; val pr = if (isPressed) 0.9f else 1f
+            when { photo -> { pa.color = Color.WHITE; g.drawCircle(cx, cy, (r - sw * 2.6f) * pr, pa) }
+                rec -> { pa.color = 0xFFE53935.toInt(); val h = r * 0.42f * pr; g.drawRoundRect(cx - h, cy - h, cx + h, cy + h, r * 0.12f, r * 0.12f, pa) }
+                else -> { pa.color = 0xFFE53935.toInt(); g.drawCircle(cx, cy, (r - sw * 2.6f) * pr, pa) } } }
+        override fun drawableStateChanged() { super.drawableStateChanged(); invalidate() }
+    }
     private var lastSwitch = 0L
     private var slowN = 0; private val hdrOff = HashSet<String>()
     /* colour match: every 2 s, each camera's grey is compared with the reference camera (the Director's own, or the one chosen) */
@@ -407,8 +444,8 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
     private fun countdown() {
         if (mainSrc?.track == null) { toast(t("No camera yet", "Belum ada kamera")); return }
         if (!sp.getBoolean("count", true)) { startRec(); return }
-        recBtn.isEnabled = false; countTx.visibility = View.VISIBLE
-        fun step(n: Int) { if (n == 0) { countTx.visibility = View.GONE; recBtn.isEnabled = true; startRec(); return }; countTx.text = n.toString(); main.postDelayed({ step(n - 1) }, 1000) }
+        recBtn.isEnabled = false; paintShutter(); countTx.visibility = View.VISIBLE
+        fun step(n: Int) { if (n == 0) { countTx.visibility = View.GONE; recBtn.isEnabled = true; startRec(); paintShutter(); return }; countTx.text = n.toString(); main.postDelayed({ step(n - 1) }, 1000) }
         step(3)
     }
 
