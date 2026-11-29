@@ -501,16 +501,31 @@ class EditorActivity : AppCompatActivity() {
         Thread { val got = us.mapNotNull { u -> val f = copyIn(u, "pip_", ".mp4"); val pr = f?.let { probe(it) }; if (f != null && pr != null && pr.third > 0) f to pr else null }
             main.post { w.dismiss(); if (got.isEmpty()) { toast(t("This video cannot be opened", "Video ini tidak boleh dibuka")); return@post }
                 snap(); clearLayout()
-                // the main video moves (and shrinks, for the grid) into its box
-                if (y.kx != 0f || y.ky != 0f || y.ks != 1f) clips.forEach { it.kf = Keys.str(listOf(Kf(0, y.ks, y.kx, y.ky))) }
-                // the other videos fill the other boxes, cropped to fit
+                // when a video ends, the ones left fill the screen again (4 → 3 → 2 → 1 full)
+                val byId = LAYS.associateBy { it.id }
+                fun layFor(n: Int): Lay? { if (n <= 1) return null; if (n == y.cells.size + 1) return y
+                    val fam = when (y.id) { "g4", "t3", "tb" -> mapOf(3 to "t3", 2 to "tb"); "c3", "lr", "ba" -> mapOf(2 to "lr"); "b13", "b12", "big" -> mapOf(3 to "b12", 2 to "big"); else -> mapOf() }
+                    return fam[n]?.let { byId[it] } ?: if (n == 2) byId["tb"] else null }
+                val T = total(); val lens = got.map { minOf(it.second.third, T) }
+                val cuts = (listOf(0L) + lens.filter { it in 1 until T }.distinct().sorted() + listOf(T)).distinct()
+                val G = ArrayList<Kf>(); val GL = 200_000L
                 val m = minOf(W, H).toFloat(); val made = ArrayList<Layer>()
-                got.forEachIndexed { k, (f, pr) -> val c0 = y.cells.getOrNull(k) ?: return@forEachIndexed; val bw = c0[2] * W; val bh = c0[3] * H
-                    val l = Layer("pip", 0L, total()); l.file = f.absolutePath; l.vdur = pr.third; l.va = pr.first.toFloat() / pr.second; l.ar = bw / bh
-                    l.x = c0[0]; l.y = c0[1]; l.scale = bw / (m * 0.42f); l.anim = "none"; l.style = "layout"; layers.add(l); made.add(l) }
+                for (si in 0 until cuts.size - 1) { val a = cuts[si]; val b = cuts[si + 1]; if (b - a < 50_000) continue
+                    val alive = got.indices.filter { lens[it] > a }; val L = layFor(alive.size + 1)
+                    val k1 = if (L == null) Kf(a, 1f, 0f, 0f) else Kf(a, L.ks, L.kx, L.ky)
+                    if (G.isNotEmpty()) { val pv = G.last(); G.add(Kf(maxOf(pv.t + 1, a - GL), pv.s, pv.x, pv.y)) }; G.add(k1)
+                    if (L == null) continue
+                    alive.forEachIndexed { j, gi -> val (f, pr) = got[gi]; val c0 = L.cells.getOrNull(j) ?: return@forEachIndexed; val bw = c0[2] * W; val bh = c0[3] * H
+                        val l = Layer("pip", a, minOf(b, lens[gi])); l.file = f.absolutePath; l.vdur = pr.third; l.vin = a; l.va = pr.first.toFloat() / pr.second; l.ar = bw / bh
+                        l.x = c0[0]; l.y = c0[1]; l.scale = bw / (m * 0.42f); l.anim = "none"; l.style = "layout"; layers.add(l); made.add(l) } }
+                // the main video moves (and shrinks, for the grid) into its box, following the changes above
+                var cs = 0L
+                clips.forEach { c -> val d = c.dur; val pts = ArrayList<Kf>(); Keys.at(G, cs)?.let { pts.add(Kf(0, it.s, it.x, it.y)) }
+                    G.filter { it.t > cs && it.t < cs + d }.forEach { pts.add(Kf(it.t - cs, it.s, it.x, it.y)) }
+                    c.kf = if (pts.all { it.s == 1f && it.x == 0f && it.y == 0f }) "" else Keys.str(pts); cs += d }
                 y.labels?.let { (en, ms) -> for (tx in listOf(t(en, ms) to 0.25f, t("AFTER", "SELEPAS") to 0.75f)) {
                     val tl0 = Layer("text", 0L, total()); tl0.text = tx.first; tl0.x = tx.second; tl0.y = 0.1f; tl0.key = 7; tl0.anim = "none"; layers.add(tl0) } }
-                rebuild(0); toast(t("Done — each video can still be moved or resized", "Siap — setiap video masih boleh dialih atau diubah saiz")); made.forEach { makeProxy(it) } } }.start()
+                rebuild(0); toast(t("Done — each video can still be moved or resized", "Siap — setiap video masih boleh dialih atau diubah saiz")); made.distinctBy { it.file }.forEach { makeProxy(it) } } }.start()
     }
     private fun addPip(u: Uri) {
         if (clips.isEmpty()) return

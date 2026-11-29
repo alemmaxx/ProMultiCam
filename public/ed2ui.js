@@ -216,9 +216,18 @@ function layoutSheet(){const p=ED.p;if(!p||!p.clips.length){toast(L('Add a video
   if(p.layers.some(l=>l.lay)){const x=$e('button','e2b',L('✕ Remove layout','✕ Buang susun atur'));x.style.marginTop='12px';x.onclick=()=>{s.close();snap();clearLayout();changed();};s.b.append(x);}}
 function clearLayout(){const p=ED.p;p.layers=p.layers.filter(l=>!l.lay);p.clips.forEach(c=>{if(c.layKf){c.kf='';delete c.layKf;}});}
 async function addLayout(fs,y){if(!fs.length)return;const p=ED.p,W=p.W,H=p.H,m=Math.min(W,H);const ms=[];for(const f of fs){try{ms.push(await ED.addMedia(f,'video'));}catch(e){}}if(!ms.length){toast(L('This video cannot be opened','Video ini tidak boleh dibuka'));return;}
-  snap();clearLayout();const kx=y[4],ky=y[5],ks=y[8]||1;
-  if(kx||ky||ks!==1)p.clips.forEach(c=>{c.kf=`0,${ks.toFixed(4)},${kx.toFixed(4)},${ky.toFixed(4)}`;c.layKf=1;});
-  ms.forEach((md,k)=>{const c0=y[6][k];if(!c0)return;const bw=c0[2]*W,bh=c0[3]*H;const l=ED.newLayer('pip',0,ED.total());l.media=md.key;l.va=(md.w||9)/(md.h||16);l.ar=bw/bh;l.x=c0[0];l.y=c0[1];l.scale=bw/(m*0.42);l.anim='none';l.lay=1;p.layers.push(l);});
+  snap();clearLayout();
+  /* when a video ends, the ones left fill the screen again (4 → 3 → 2 → 1 full), same as the app */
+  const byId=Object.fromEntries(LAYS.map(z=>[z[0],z]));
+  const layFor=n=>{if(n<=1)return null;if(n===y[6].length+1)return y;const fam={g4:{3:'t3',2:'tb'},t3:{2:'tb'},tb:{},c3:{2:'lr'},lr:{},ba:{2:'lr'},b13:{3:'b12',2:'big'},b12:{2:'big'},big:{}}[y[0]]||{};return byId[fam[n]]||(n===2?byId.tb:null);};
+  const T=ED.total(),lens=ms.map(md=>Math.min(md.dur||T,T));
+  const cuts=[...new Set([0,...lens.filter(x=>x>0&&x<T).sort((a,b)=>a-b),T])];const G=[],GL=0.2;
+  for(let si=0;si<cuts.length-1;si++){const a=cuts[si],b=cuts[si+1];if(b-a<0.05)continue;const alive=ms.map((_,k)=>k).filter(k=>lens[k]>a),Y=layFor(alive.length+1);
+    const k1=Y?{t:a,s:Y[8]||1,x:Y[4],y:Y[5]}:{t:a,s:1,x:0,y:0};if(G.length){const pv=G[G.length-1];G.push({t:Math.max(pv.t+1e-6,a-GL),s:pv.s,x:pv.x,y:pv.y});}G.push(k1);
+    if(!Y)continue;
+    alive.forEach((gi,j)=>{const md=ms[gi],c0=Y[6][j];if(!c0)return;const bw=c0[2]*W,bh=c0[3]*H;const l=ED.newLayer('pip',a,Math.min(b,lens[gi]));l.media=md.key;l.vin=a;l.va=(md.w||9)/(md.h||16);l.ar=bw/bh;l.x=c0[0];l.y=c0[1];l.scale=bw/(m*0.42);l.anim='none';l.lay=1;p.layers.push(l);});}
+  let cs=0;p.clips.forEach(c=>{const d=ED.clipDur(c),pts=[];const k0=ED.kfAt(G,cs);if(k0)pts.push({t:0,s:k0.s,x:k0.x,y:k0.y});G.filter(k=>k.t>cs&&k.t<cs+d).forEach(k=>pts.push({t:k.t-cs,s:k.s,x:k.x,y:k.y}));
+    if(pts.some(k=>k.s!==1||k.x||k.y)){c.kf=ED.kfStr(pts);c.layKf=1;}cs+=d;});
   if(y[7])[[L('BEFORE','SEBELUM'),.25],[L('AFTER','SELEPAS'),.75]].forEach(([tx,x])=>{const l=ED.newLayer('text',0,ED.total());l.text=tx;l.x=x;l.y=.1;l.anim='none';l.lay=1;p.layers.push(l);});
   changed();toast(L('Done — each video can still be moved or resized','Siap — setiap video masih boleh dialih atau diubah saiz'));}
 /* ---------- follow an object: tap it once, the text (or sticker) moves with it ----------
