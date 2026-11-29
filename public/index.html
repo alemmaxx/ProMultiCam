@@ -2157,7 +2157,8 @@ function drawFree(W,H,S,m,barH){
   const d=ftGet(),out={};drawLogoAt(W-m-Math.round(S*0.15),m+barH,Math.round(S*0.15));
   d.l.forEach((l,i)=>{const tx=String(l.t||'').trim();if(!tx)return;const [bc,tc]=FT_LOOKS[l.s%FT_LOOKS.length];
     let fs=S*0.062*(l.z||1);ctx.font=fT(fs);let tw=ctx.measureText(capT(tx)).width;while(tw>W*.94&&fs>8){fs*=.94;ctx.font=fT(fs);tw=ctx.measureText(capT(tx)).width;}
-    const pad=fs*.42,bw=tw+pad*2,bh=fs*1.45,x=Math.min(Math.max(0,l.x*W-bw/2),W-bw),y=Math.min(Math.max(0,l.y*H-bh/2),H-bh);
+    const pad=fs*.42,bw=tw+pad*2,bh=fs*1.45,x=Math.min(Math.max(0,l.x*W-bw/2),W-bw);let y=Math.min(Math.max(0,l.y*H-bh/2),H-bh);
+    {const gap=bh*.12;for(let k=0;k<8;k++){const h=Object.values(out).find(r=>x<r[0]+r[2]&&x+bw>r[0]&&y<r[1]+r[3]&&y+bh>r[1]);if(!h)break;y=h[1]+h[3]+gap+bh<=H?h[1]+h[3]+gap:Math.max(0,h[1]-gap-bh);}}
     ctx.save();if(bc){ctx.fillStyle=bc;rr(x,y,bw,bh,bh*.22);ctx.fill();}else shadowOn(S);
     ctx.fillStyle=tc;ctx.textBaseline='middle';ctx.fillText(capT(tx),x+pad,y+bh*.52);ctx.restore();out['l'+i]=[x,y,bw,bh];});
   const b=d.b,lines=String(b.t||'').split('\n').map(x=>x.trim()).filter(Boolean).slice(0,8);

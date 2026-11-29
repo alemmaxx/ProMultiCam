@@ -32,7 +32,11 @@ object FreeText {
             tp.textSize = S * 0.062f * s.getFloat("fz$n", 1f); tp.color = tc
             var tw = tp.measureText(txt); val maxW = W * 0.94f; while (tw > maxW && tp.textSize > 8f) { tp.textSize *= 0.94f; tw = tp.measureText(txt) }   // long line shrinks to fit
             val pad = tp.textSize * 0.42f; val bw = tw + pad * 2; val bh = tp.textSize * 1.45f
-            val l = (cx * W - bw / 2).coerceIn(0f, W - bw); val t = (cy * H - bh / 2).coerceIn(0f, H - bh)
+            val l = (cx * W - bw / 2).coerceIn(0f, W - bw); var t = (cy * H - bh / 2).coerceIn(0f, H - bh)
+            // lines never cover each other (a wide 16:9 picture is short): move down, or up when there is no room
+            val gap = bh * 0.12f; var tries = 0
+            while (tries++ < 8) { val hit = out.values.firstOrNull { RectF.intersects(it, RectF(l, t, l + bw, t + bh)) } ?: break
+                t = if (hit.bottom + gap + bh <= H) hit.bottom + gap else (hit.top - gap - bh).coerceAtLeast(0f) }
             if (bc != 0) { bg.color = bc; cv.drawRoundRect(l, t, l + bw, t + bh, bh * 0.22f, bh * 0.22f, bg); tp.clearShadowLayer() } else tp.setShadowLayer(tp.textSize * 0.12f, 0f, 2f, 0xCC000000.toInt())
             cv.drawText(txt, l + pad, t + bh * 0.5f - (tp.descent() + tp.ascent()) / 2, tp); tp.clearShadowLayer()
             out["fp$n"] = RectF(l, t, l + bw, t + bh)

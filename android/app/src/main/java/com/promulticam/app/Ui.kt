@@ -55,6 +55,9 @@ object Ui {
     fun checker(c: Context): android.graphics.drawable.Drawable = GradientDrawable().apply {
         gradientType = GradientDrawable.RADIAL_GRADIENT; colors = intArrayOf(0xFF1D1913.toInt(), 0xFF0D0C0A.toInt(), 0xFF030303.toInt())
         gradientRadius = c.resources.displayMetrics.heightPixels * 0.6f; setGradientCenter(0.5f, 0.5f) }
+    /* a bullet line whose wrapped lines start under the text, not under the dot */
+    fun hang(tv: TextView, body: CharSequence) { val head = "•  "; val ind = tv.paint.measureText(head).toInt()
+        val sb = android.text.SpannableStringBuilder(head).append(body); sb.setSpan(android.text.style.LeadingMarginSpan.Standard(0, ind), 0, sb.length, 0); tv.text = sb }
     fun round(color: Int, r: Float, stroke: Int = 0, sw: Int = 0): GradientDrawable {
         val d = GradientDrawable(); d.cornerRadius = r; d.setColor(color); if (sw > 0) d.setStroke(sw, stroke); return d
     }

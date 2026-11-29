@@ -155,13 +155,18 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
     }
     override fun onConfigurationChanged(c: android.content.res.Configuration) { super.onConfigurationChanged(c); arrange(c.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) }
     private lateinit var rootV: LinearLayout; private lateinit var topV: View; private lateinit var stageV: View; private lateinit var tilesV: View; private lateinit var rowV: View
+    private fun arrangeNow() = arrange(resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE)
     private fun arrange(sideUi: Boolean) {
         if (!::rootV.isInitialized) return
         listOf(topV, stageV, tilesV, rowV).forEach { (it.parent as? android.view.ViewGroup)?.removeView(it) }
         rootV.removeAllViews()
         if (!sideUi) {
             rootV.orientation = LinearLayout.VERTICAL
-            rootV.addView(topV); rootV.addView(stageV, LinearLayout.LayoutParams(-1, 0, 1f)); rootV.addView(tilesV, LinearLayout.LayoutParams(-1, Ui.px(this, 108))); rootV.addView(rowV)
+            rootV.addView(topV)
+            if (land) {   // 16:9 on an upright phone: the picture sits right under the top bar, the empty space goes above the big button
+                val sw = resources.displayMetrics.widthPixels; rootV.addView(stageV, LinearLayout.LayoutParams(-1, sw * 9 / 16 + Ui.px(this, 120)))
+                rootV.addView(tilesV, LinearLayout.LayoutParams(-1, Ui.px(this, 108))); rootV.addView(View(this), LinearLayout.LayoutParams(-1, 0, 1f)); rootV.addView(rowV)
+            } else { rootV.addView(stageV, LinearLayout.LayoutParams(-1, 0, 1f)); rootV.addView(tilesV, LinearLayout.LayoutParams(-1, Ui.px(this, 108))); rootV.addView(rowV) }
         } else {
             rootV.orientation = LinearLayout.HORIZONTAL
             rootV.addView(stageV, LinearLayout.LayoutParams(0, -1, 1f))
@@ -330,6 +335,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         qBtn = Ui.btn(c, "") {}   // quality lives in Settings
         lookBtn = Ui.btn(c, "") {}; layBtn = Ui.btn(c, "") {}; trBtn = Ui.btn(c, "") {}
         paintChips(); fpsLoop(); afOn = sp.getBoolean("autoframe", false); main.postDelayed(afTick, 500); cmOn = sp.getBoolean("cm", true); main.postDelayed({ colourLoop() }, 2000); main.postDelayed({ visLoop() }, 500)
+        main.post { arrangeNow() }
         return root
     }
     private lateinit var addTile: LinearLayout
@@ -541,8 +547,8 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         val b = s.body
         b.addView(Ui.label(this, t("Video format", "Format video"), 13f, Ui.SUB, true))
         lateinit var fp: Button; lateinit var fl: Button
-        fp = Ui.pill(this, t("Vertical 9:16 · Short video & Story", "Menegak 9:16 · Video Pendek & Story"), !land) { if (enc != null) return@pill; sp.edit().putString("fmt", "p").apply(); prog.resize(W, H); Ui.setPill(this, fp, true); Ui.setPill(this, fl, false); sendFmt() }
-        fl = Ui.pill(this, t("Horizontal 16:9 · Widescreen", "Melintang 16:9 · Skrin lebar"), land) { if (enc != null) return@pill; sp.edit().putString("fmt", "l").apply(); prog.resize(W, H); Ui.setPill(this, fp, false); Ui.setPill(this, fl, true); sendFmt() }
+        fp = Ui.pill(this, t("Vertical 9:16 · Short video & Story", "Menegak 9:16 · Video Pendek & Story"), !land) { if (enc != null) return@pill; sp.edit().putString("fmt", "p").apply(); main.post { arrangeNow() }; prog.resize(W, H); Ui.setPill(this, fp, true); Ui.setPill(this, fl, false); sendFmt() }
+        fl = Ui.pill(this, t("Horizontal 16:9 · Widescreen", "Melintang 16:9 · Skrin lebar"), land) { if (enc != null) return@pill; sp.edit().putString("fmt", "l").apply(); main.post { arrangeNow() }; prog.resize(W, H); Ui.setPill(this, fp, false); Ui.setPill(this, fl, true); sendFmt() }
         b.addView(fp, Ui.lp(this, 6)); b.addView(fl, Ui.lp(this, 6))
         b.addView(Ui.label(this, t("Quality", "Kualiti"), 13f, Ui.SUB, true), Ui.lp(this, 12))
         val qr = LinearLayout(this); qr.orientation = LinearLayout.HORIZONTAL

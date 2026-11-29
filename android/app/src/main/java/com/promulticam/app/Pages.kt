@@ -120,7 +120,7 @@ class PlansActivity : PageActivity() {
             if (p.save > 0) top.addView(badge(t("Save ${p.save}%", "Jimat ${p.save}%"), 0xFF5FB38C.toInt()), LinearLayout.LayoutParams(-2, -2).apply { leftMargin = d / 2 })
             c.addView(top)
             c.addView(Ui.label(this, if (p.id == "free") "RM0" else (if (p.price > 0) money(p.price) else "—") + "  " + p.per, 22f, Ui.GOLD, true), Ui.lp(this, 6))
-            p.feats.forEach { c.addView(Ui.label(this, "•  $it", 14f, Ui.TEXT), Ui.lp(this, 4)) }
+            p.feats.forEach { val tv = Ui.label(this, "", 14f, Ui.TEXT); Ui.hang(tv, it); c.addView(tv, Ui.lp(this, 4)) }
             var label: String; var on = false
             when {
                 adm -> label = t("Admin — no payment needed", "Admin — tiada bayaran")
@@ -348,7 +348,7 @@ class ManualActivity : PageActivity() {
             for (i in 1 until pages.length()) { val q = pages.getJSONObject(i)
                 body.addView(Ui.btn(this, q.optString("ic") + "  " + q.optString("t")) { pg = i; paint() }.apply { gravity = Gravity.START or Gravity.CENTER_VERTICAL }, Ui.lp(this, 6)) }
         } else p.optJSONArray("b")?.let { b ->
-            for (i in 0 until b.length()) { var x = b.getString(i); fill.forEach { (k, v) -> x = x.replace(k, v) }; val tv = TextView(this); tv.text = Html.fromHtml("•  " + x, Html.FROM_HTML_MODE_LEGACY); tv.textSize = 15f; tv.setTextColor(Ui.TEXT); tv.setLineSpacing(0f, 1.25f)
+            for (i in 0 until b.length()) { var x = b.getString(i); fill.forEach { (k, v) -> x = x.replace(k, v) }; val tv = TextView(this); tv.textSize = 15f; Ui.hang(tv, Html.fromHtml(x, Html.FROM_HTML_MODE_LEGACY).trimEnd()); tv.setTextColor(Ui.TEXT); tv.setLineSpacing(0f, 1.25f)
                 body.addView(tv, Ui.lp(this, 10)) }
         }
         (body.parent as? ScrollView)?.scrollTo(0, 0)
