@@ -314,7 +314,7 @@ class CameraActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
     private fun isoMsg(link: PeerLink, msg: Map<String, Any?>) {
         when {
             msg["on"] == true -> { Iso.rec?.stop { }; isoSid = (msg["sid"] as? Number)?.toLong() ?: System.currentTimeMillis()
-                Iso.rec = IsoRec(File(Iso.dir(this), "cam_$isoSid.mp4")); toast(t("🎞 Full-quality recording on this phone", "🎞 Rakaman kualiti penuh dalam telefon ini")) }
+                Iso.rec = IsoRec(File(Iso.dir(this), "cam_$isoSid.mp4"), mic != null); toast(t("🎞 Full-quality recording on this phone", "🎞 Rakaman kualiti penuh dalam telefon ini")) }
             msg["on"] == false -> { val r = Iso.rec ?: return; Iso.rec = null; val sid = isoSid
                 r.stop { ok -> main.post { link.send(mapOf("t" to "isoDone", "sid" to sid, "ok" to ok, "size" to r.file.length(), "start" to r.startWall)) } } }
             msg["pause"] == true -> Iso.rec?.pause()

@@ -12,7 +12,10 @@ import android.view.Surface
 import java.io.FileDescriptor
 
 /* Hardware video encoder (fed by the GPU through a Surface) + microphone AAC encoder -> one MP4 file */
-class Encoder(private val W: Int, private val H: Int, fd: FileDescriptor, private val withAudio: Boolean, private val size: Int = 1) {   // size: 0 small, 1 normal, 2 high
+/* sound handed over by WebRTC (the mic it already uses), for a recording that cannot open the mic itself */
+class PcmQueue { val q = java.util.concurrent.LinkedBlockingQueue<ByteArray>(400); @Volatile var sr = 0; @Volatile var ch = 1 }
+
+class Encoder(private val W: Int, private val H: Int, fd: FileDescriptor, private val withAudio: Boolean, private val size: Int = 1, private val pcmIn: PcmQueue? = null) {   // size: 0 small, 1 normal, 2 high
     private val muxer = MediaMuxer(fd, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
     private val lock = Object()
     private var vTrack = -1; private var aTrack = -1; private var started = false
@@ -67,22 +70,29 @@ class Encoder(private val W: Int, private val H: Int, fd: FileDescriptor, privat
 
     @SuppressLint("MissingPermission")
     private fun audioLoop() {
-        val sr = 48000
+        val pq = pcmIn
+        if (pq != null) { var w = 0; while (pq.sr == 0 && w < 150 && running) { Thread.sleep(10); w++ } }
+        val sr = if (pq != null && pq.sr > 0) pq.sr else 48000
         val min = AudioRecord.getMinBufferSize(sr, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
-        val rec = try { AudioRecord(MediaRecorder.AudioSource.MIC, sr, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, maxOf(min, 8192) * 2) } catch (e: Exception) { null }
-        if (rec == null || rec.state != AudioRecord.STATE_INITIALIZED) { synchronized(lock) { aTrack = -2; startMuxerIfReady() }; return }
+        val rec = if (pq != null) null else try { AudioRecord(MediaRecorder.AudioSource.MIC, sr, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, maxOf(min, 8192) * 2) } catch (e: Exception) { null }
+        if (pq == null && (rec == null || rec.state != AudioRecord.STATE_INITIALIZED)) { synchronized(lock) { aTrack = -2; startMuxerIfReady() }; return }
+        if (pq != null && pq.sr == 0) { synchronized(lock) { aTrack = -2; startMuxerIfReady() }; return }
+        pq?.q?.clear()
         val af = MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_AAC, sr, 1)
         af.setInteger(MediaFormat.KEY_AAC_PROFILE, MediaCodecInfo.CodecProfileLevel.AACObjectLC)
         af.setInteger(MediaFormat.KEY_BIT_RATE, 160_000)
         af.setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 16384)
         val aenc = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_AUDIO_AAC)
         aenc.configure(af, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE); aenc.start()
-        rec.startRecording()
-        val pcm = ByteArray(4096); val info = MediaCodec.BufferInfo()
+        rec?.startRecording()
+        var pcm = ByteArray(4096); val info = MediaCodec.BufferInfo()
         var samples = 0L; var baseUs = -1L; var eos = false; var idle = 0
         while (true) {
             if (!eos) {
-                val n = rec.read(pcm, 0, pcm.size)
+                val n = if (rec != null) rec.read(pcm, 0, pcm.size) else {
+                    val d = pq!!.q.poll(20, java.util.concurrent.TimeUnit.MILLISECONDS)
+                    if (d == null) 0 else { val m = if (pq.ch == 2) ByteArray(d.size / 2).also { o -> for (k in 0 until d.size / 4) { val l = (d[4 * k].toInt() and 0xff) or (d[4 * k + 1].toInt() shl 8); val r = (d[4 * k + 2].toInt() and 0xff) or (d[4 * k + 3].toInt() shl 8); val v = (l.toShort() + r.toShort()) / 2; o[2 * k] = v.toByte(); o[2 * k + 1] = (v shr 8).toByte() } } else d
+                        if (m.size > pcm.size) pcm = ByteArray(m.size); System.arraycopy(m, 0, pcm, 0, m.size); m.size } }
                 val stop = !running
                 if (stop) {
                     val ii = aenc.dequeueInputBuffer(10_000)
@@ -111,7 +121,7 @@ class Encoder(private val W: Int, private val H: Int, fd: FileDescriptor, privat
                 if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) break
             } else if (eos && ++idle > 200) break
         }
-        try { rec.stop() } catch (e: Exception) {}; rec.release()
+        try { rec?.stop() } catch (e: Exception) {}; rec?.release()
         try { aenc.stop() } catch (e: Exception) {}; aenc.release()
     }
 

@@ -17,12 +17,17 @@ import java.io.File
 object Iso {
     @Volatile var rec: IsoRec? = null
     fun onFrame(f: VideoFrame) { rec?.frame(f) }
+    /* the mic sound WebRTC already records on this phone (a camera phone's own sound for the HD copy) */
+    fun onPcm(s: org.webrtc.audio.JavaAudioDeviceModule.AudioSamples) { val r = rec ?: return; val p = r.pcm ?: return
+        if (s.audioFormat != android.media.AudioFormat.ENCODING_PCM_16BIT) return
+        p.sr = s.sampleRate; p.ch = s.channelCount; p.q.offer(s.data) }
     fun dir(c: Context) = File(c.filesDir, "iso").apply { mkdirs() }
     /* files older than a day that no unfinished edit uses */
     fun clean(c: Context) { try { val used = Drafts.used(c); dir(c).listFiles()?.forEach { f -> if (System.currentTimeMillis() - f.lastModified() > 86_400_000L && f.absolutePath !in used) f.delete() } } catch (e: Exception) {} }
 }
 
-class IsoRec(val file: File) {
+class IsoRec(val file: File, withSound: Boolean = false) {
+    val pcm: PcmQueue? = if (withSound) PcmQueue() else null
     private val th = HandlerThread("pmc-iso").apply { start() }; private val h = Handler(th.looper)
     private var egl: EglBase? = null; private var enc: Encoder? = null; private var pfd: ParcelFileDescriptor? = null
     private val fd = VideoFrameDrawer(); private val gl = GlRectDrawer()
@@ -39,7 +44,7 @@ class IsoRec(val file: File) {
         if (enc == null) {
             w = f.rotatedWidth and 1.inv(); hh = f.rotatedHeight and 1.inv(); if (w < 16 || hh < 16) return
             val p = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_CREATE or ParcelFileDescriptor.MODE_READ_WRITE or ParcelFileDescriptor.MODE_TRUNCATE); pfd = p
-            val e = Encoder(w, hh, p.fileDescriptor, false, 2); e.start(); enc = e
+            val e = Encoder(w, hh, p.fileDescriptor, pcm != null, 2, pcm); e.start(); enc = e
             egl = EglBase.create(Rtc.egl.eglBaseContext, EglBase.CONFIG_RECORDABLE).also { it.createSurface(e.surface); it.makeCurrent() }
             startWall = System.currentTimeMillis()
         }

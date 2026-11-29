@@ -30,6 +30,7 @@ object Rtc {
         val adm = JavaAudioDeviceModule.builder(ctx.applicationContext)
             .setUseHardwareAcousticEchoCanceler(false)
             .setUseHardwareNoiseSuppressor(false)
+            .setSamplesReadyCallback { s -> Iso.onPcm(s) }   // the mic sound also goes to the full-quality recording (when one is running)
             .createAudioDeviceModule()
         factory = PeerConnectionFactory.builder()
             .setAudioDeviceModule(adm)

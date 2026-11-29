@@ -1217,14 +1217,23 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
             c.vol = 0f; clips.add(c)
         }
         if (used == 0 || clips.isEmpty()) { if (isoInfo.isNotEmpty()) toast(t("Full-quality files did not arrive — your video is saved as usual.", "Fail kualiti penuh tidak sampai — video anda tetap disimpan seperti biasa.")); return }
-        val snd = Sound("rec", 0L, total * 1000).also { it.file = prog0.absolutePath; it.vol = 1f; it.fade = false }
-        val id = "iso_$isoSid"; val nm = brand.title.ifEmpty { "Video" } + " HD"
-        try { Drafts.save(this, id, nm, "", W, H, 1f, clips, emptyList(), listOf(snd)) } catch (e: Exception) { toast(t("Could not build the HD copy", "Versi HD tak dapat dibina")); return }
-        if (isFinishing) return
-        AlertDialog.Builder(this).setTitle("🎞 " + t("Full-quality copy ready", "Versi kualiti penuh siap"))
-            .setMessage(t("Same cuts as your video, from each camera's own 1080p file. Open it in the Editor, check it, then Save.", "Potongan sama macam video anda, dari fail 1080p setiap kamera. Buka dalam Editor, semak, kemudian Simpan."))
-            .setPositiveButton(t("Open Editor", "Buka Editor")) { _, _ -> startActivity(Intent(this, EditorActivity::class.java).putExtra("draft", id)) }
-            .setNegativeButton(t("Later (in Drafts)", "Nanti (dalam Draf)"), null).show()
+        // sound: the Director's (default) or one camera phone's own mic (e.g. the phone closest to the stove)
+        val mics = isoInfo.entries.filter { (k, i) -> k != "local" && i.got && i.file?.exists() == true }
+        fun save(pick: Int) {
+            val snd = if (pick <= 0) Sound("rec", 0L, total * 1000).also { it.file = prog0.absolutePath; it.vol = 1f; it.fade = false }
+                else { val i = mics[pick - 1].value; val off = maxOf(0L, i.start - isoRecStart); Sound("rec", off * 1000, (off + total) * 1000).also { it.file = i.file!!.absolutePath; it.vol = 1f; it.fade = false } }
+            val id = "iso_$isoSid"; val nm = brand.title.ifEmpty { "Video" } + " HD"
+            try { Drafts.save(this, id, nm, "", W, H, 1f, clips, emptyList(), listOf(snd)) } catch (e: Exception) { toast(t("Could not build the HD copy", "Versi HD tak dapat dibina")); return }
+            if (isFinishing) return
+            AlertDialog.Builder(this).setTitle("🎞 " + t("HD copy ready", "Versi HD siap"))
+                .setPositiveButton(t("Open Editor", "Buka Editor")) { _, _ -> startActivity(Intent(this, EditorActivity::class.java).putExtra("draft", id)) }
+                .setNegativeButton(t("Later (Drafts)", "Nanti (Draf)"), null).show()
+        }
+        if (mics.isEmpty() || isFinishing) { save(0); return }
+        var pick = 0
+        AlertDialog.Builder(this).setTitle("🎤 " + t("Sound from", "Bunyi dari"))
+            .setSingleChoiceItems((listOf(t("Director", "Pengarah")) + mics.map { it.value.name }).toTypedArray(), 0) { _, w -> pick = w }
+            .setPositiveButton("OK") { _, _ -> save(pick) }.setCancelable(false).show()
     }
     private fun togglePause() {
         val e = enc ?: return
