@@ -107,6 +107,9 @@ class Brand(private val ctx: Context) {
     var shop: String get() = sp.getString("shop", "") ?: ""; set(v) { sp.edit().putString("shop", v).apply() }
     var desc: String get() = sp.getString("desc", "") ?: ""; set(v) { sp.edit().putString("desc", v).apply() }
     var menu: String get() = sp.getString("menu", "") ?: ""; set(v) { sp.edit().putString("menu", v).apply() }
+    var loc: String get() = sp.getString("loc", "") ?: ""; set(v) { sp.edit().putString("loc", v).apply() }
+    var hrs: String get() = sp.getString("hrs", "") ?: ""; set(v) { sp.edit().putString("hrs", v).apply() }
+    var tags: String get() = sp.getString("tags", "") ?: ""; set(v) { sp.edit().putString("tags", v).apply() }
     @Volatile var speaker = ""
     /* parts hidden right now (off, or outside their time) */
     @Volatile var hidden: Set<String> = emptySet()
@@ -116,6 +119,6 @@ class Brand(private val ctx: Context) {
     fun draw(c: Canvas, W: Int, H: Int) {
         val f = font.ifEmpty { Overlay.DEF_FONT[style] ?: "bricolage" }
         val h = hidden; FreeText.hideLines = "title" in h; FreeText.hideBox = "price" in h
-        Overlay.draw(c, Overlay.In(ctx, W, H, Auth.isPro, bars, style, col, f, logoPos, if ("title" in h) "" else cTitle, if ("price" in h) "" else cPrice, if ("phone" in h) "" else cPhone, shop, desc, menu, speaker, if ("logo" in h) null else logo))
+        Overlay.draw(c, Overlay.In(ctx, W, H, Auth.isPro, bars, style, col, f, logoPos, if ("title" in h) "" else cTitle, if ("price" in h) "" else cPrice, if ("phone" in h) "" else cPhone, shop, desc, menu, speaker, if ("logo" in h) null else logo, loc, hrs, tags))
     }
 }

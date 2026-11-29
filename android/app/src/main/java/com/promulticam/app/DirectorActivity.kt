@@ -585,7 +585,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
     /* ---------- brand styles (6 saved sets of brand + when to show) ---------- */
     private var slotPaint: (() -> Unit)? = null
     private var mainSv: SurfaceView? = null
-    private val SLOT_S = listOf("price", "phone", "ovStyle", "ovColor", "ovFont", "logoPos", "shop", "desc", "menu") + listOf("logo", "title", "price", "phone").map { "vis_$it" }
+    private val SLOT_S = listOf("price", "phone", "ovStyle", "ovColor", "ovFont", "logoPos", "shop", "desc", "menu", "loc", "hrs", "tags") + listOf("logo", "title", "price", "phone").map { "vis_$it" }
     private val SLOT_B = listOf("brand", "logoBg"); private val SLOT_I = listOf("logo", "title", "price", "phone").flatMap { listOf("dur_$it", "every_$it") }
     private fun saveSlot(n: Int) {
         val j = org.json.JSONObject(); val all = sp.all
@@ -674,10 +674,22 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         val menuIn = Ui.input(this, "Laksam - RM5\nNasi kerabu - RM8", brand.menu, android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE); menuIn.minLines = 3; menuIn.gravity = Gravity.TOP
         val shopL = Ui.label(this, t("Shop name or @account", "Nama kedai atau @akaun"), 13f, Ui.SUB, true); val descL = Ui.label(this, t("Short description", "Penerangan ringkas"), 13f, Ui.SUB, true)
         val menuL = Ui.label(this, t("Menu (name - price, one per line)", "Menu (nama - harga, satu baris)"), 13f, Ui.SUB, true)
+        val locIn = Ui.input(this, t("e.g. Opposite the mosque", "cth. Depan masjid"), brand.loc); val locL = Ui.label(this, t("📍 Location", "📍 Lokasi"), 13f, Ui.SUB, true)
+        val hrsIn = Ui.input(this, t("e.g. 5pm - 11pm", "cth. 5ptg - 11mlm"), brand.hrs); val hrsL = Ui.label(this, t("🕒 Hours", "🕒 Waktu buka"), 13f, Ui.SUB, true)
+        val tagL = Ui.label(this, t("Badges", "Lencana"), 13f, Ui.SUB, true)
+        val TAGS = listOf("Halal", "COD", "Delivery", "Pickup", "QR Pay", t("Open now", "Buka sekarang"), t("New", "Baru"))
+        val tagRow = android.widget.HorizontalScrollView(this); val tagIn = LinearLayout(this); tagRow.addView(tagIn); tagRow.isHorizontalScrollBarEnabled = false
+        TAGS.forEach { tg -> lateinit var pb: Button
+            pb = Ui.pill(this, tg, tg in brand.tags.split(",").map { it.trim() }) { val cur = brand.tags.split(",").map { it.trim() }.filter { it.isNotEmpty() }.toMutableList()
+                if (tg in cur) cur.remove(tg) else cur.add(tg); brand.tags = cur.joinToString(","); Ui.setPill(this, pb, tg in cur); refreshOverlay() }
+            tagIn.addView(pb, LinearLayout.LayoutParams(-2, -2).apply { rightMargin = Ui.px(this@DirectorActivity, 6) }) }
         val freeBox = freeEditor()
         lateinit var fontBtn: Button
         fun showRows() { val st = brand.style
-            val shopOn = st in listOf("band", "menu", "minimal", "polaroid", "gold", "panel")
+            val shopOn = st in listOf("band", "menu", "minimal", "polaroid", "gold", "panel", "shop")
+            for (v in listOf(locL, locIn)) v.visibility = if (st in listOf("stall", "shop", "deliver")) View.VISIBLE else View.GONE
+            for (v in listOf(hrsL, hrsIn)) v.visibility = if (st in listOf("stall", "shop")) View.VISIBLE else View.GONE
+            for (v in listOf(tagL, tagRow)) v.visibility = if (st == "deliver") View.VISIBLE else View.GONE
             for (v in listOf(shopL, shopIn)) v.visibility = if (shopOn) View.VISIBLE else View.GONE
             for (v in listOf(descL, descIn)) v.visibility = if (st == "panel") View.VISIBLE else View.GONE
             for (v in listOf(menuL, menuIn)) v.visibility = if (st == "menu") View.VISIBLE else View.GONE
@@ -710,7 +722,8 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         }
         b.addView(fontBtn, Ui.lp(this, 6))
         b.addView(freeBox, Ui.lp(this, 10))
-        for (v in listOf(shopL, shopIn, descL, descIn, menuL, menuIn)) b.addView(v, Ui.lp(this, if (v is TextView && v !is android.widget.EditText) 12 else 6))
+        for (v in listOf(shopL, shopIn, locL, locIn, hrsL, hrsIn, tagL, tagRow, descL, descIn, menuL, menuIn)) b.addView(v, Ui.lp(this, if (v is TextView && v !is android.widget.EditText) 12 else 6))
+        locIn.addTextChangedListener(watch { brand.loc = it; refreshOverlay() }); hrsIn.addTextChangedListener(watch { brand.hrs = it; refreshOverlay() })
         shopIn.addTextChangedListener(watch { brand.shop = it; refreshOverlay() }); descIn.addTextChangedListener(watch { brand.desc = it; refreshOverlay() }); menuIn.addTextChangedListener(watch { brand.menu = it; refreshOverlay() })
         b.addView(Ui.label(this, t("Logo position", "Kedudukan logo"), 13f, Ui.SUB, true), Ui.lp(this, 12))
         val pg = android.widget.GridLayout(this); pg.columnCount = 2; val pbs = ArrayList<Button>()

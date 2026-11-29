@@ -691,6 +691,9 @@ body.land .cam-bot .g3 .btn,body.land .cam-tools .btn{min-height:40px;padding:6p
       <div class="swatches" id="ovColors"></div><input type="hidden" id="ovColor" value="gold">
       <label class="lbl"><span data-i18n="ovFontT"></span><select class="input" id="ovFont"></select></label>
       <label class="lbl" id="shopRow"><span data-i18n="shopL"></span><input class="input" id="shopTxt" maxlength="30" data-i18n-ph="shopPh"></label>
+      <label class="lbl" id="locRow"><span data-i18n="locL"></span><input class="input" id="locTxt" maxlength="40" data-i18n-ph="locPh"></label>
+      <label class="lbl" id="hrsRow"><span data-i18n="hrsL"></span><input class="input" id="hrsTxt" maxlength="30" data-i18n-ph="hrsPh"></label>
+      <div class="lbl" id="tagRow" style="display:none;flex-direction:column;gap:6px"><span data-i18n="tagL"></span><div id="tagChips" style="display:flex;flex-wrap:wrap;gap:6px"></div><input type="hidden" id="tagsTxt"></div>
       <label class="lbl" id="descRow"><span data-i18n="descL"></span><input class="input" id="descTxt" maxlength="40" data-i18n-ph="descPh"></label>
       <label class="lbl" id="menuRow"><span data-i18n="menuL"></span><textarea class="input" id="menuTxt" rows="4" maxlength="200" data-i18n-ph="menuPh" style="resize:vertical;min-height:90px;padding:10px 12px;line-height:1.4"></textarea></label>
       <span class="hint" id="spkHint" data-i18n="spkHint"></span>
@@ -2058,13 +2061,13 @@ function wrapLines(txt,maxW,max){const words=String(txt).split(/\s+/).filter(Boo
   if(cur)out.push(cur);return out.map((l,i)=>i===out.length-1?fitText(l,maxW):l).slice(0,max);}
 function fitText(txt,maxW){if(ctx.measureText(txt).width<=maxW)return txt;while(txt.length>1&&ctx.measureText(txt+'…').width>maxW)txt=txt.slice(0,-1);return txt+'…';}
 /* ================= OVERLAY DESIGNS: 10 styles x 4 colours x 10 fonts (Pro) ================= */
-const OV_STYLES=['card','band','promo','menu','flash','minimal','polaroid','gold','panel','speaker','free'];
+const OV_STYLES=['card','band','promo','menu','flash','minimal','polaroid','gold','panel','speaker','stall','shop','deliver','free'];
 const OV_COLORS={gold:{c:'#d9b44a',ink:'#1b1503'},red:{c:'#d6453a',ink:'#ffffff'},green:{c:'#2f9e5b',ink:'#ffffff'},white:{c:'#ffffff',ink:'#111111'}};
 const OV_FONTS={
   bricolage:{fam:'"Bricolage Grotesque"',w:800},poppins:{fam:'Poppins',w:700},montserrat:{fam:'Montserrat',w:800},
   bebas:{fam:'"Bebas Neue"',w:400,caps:true},anton:{fam:'Anton',w:400},playfair:{fam:'"Playfair Display"',w:700},
   lobster:{fam:'Lobster',w:400,script:true},pacifico:{fam:'Pacifico',w:400,script:true},dancing:{fam:'"Dancing Script"',w:700,script:true},marker:{fam:'"Permanent Marker"',w:400,script:true}};
-const OV_DEF_FONT={card:'bricolage',band:'poppins',promo:'anton',menu:'montserrat',flash:'anton',minimal:'poppins',polaroid:'pacifico',gold:'playfair',panel:'poppins',speaker:'montserrat',free:'anton'};
+const OV_DEF_FONT={card:'bricolage',band:'poppins',promo:'anton',menu:'montserrat',flash:'anton',minimal:'poppins',polaroid:'pacifico',gold:'playfair',panel:'poppins',speaker:'montserrat',stall:'anton',shop:'bebas',deliver:'montserrat',free:'anton'};
 function ovStyle(){const v=$('ovStyle')?$('ovStyle').value:'card';return isPro()&&OV_STYLES.includes(v)?v:'card';}
 function ovCol(){const v=$('ovColor')?$('ovColor').value:'gold';return OV_COLORS[isPro()?v:'gold']||OV_COLORS.gold;}
 function ovFontKey(){const v=$('ovFont')?$('ovFont').value:'';return isPro()&&OV_FONTS[v]?v:'bricolage';}
@@ -2085,10 +2088,18 @@ function renderOvUI(){
   [...$('ovColors').children].forEach(b=>b.classList.toggle('on',b.dataset.k===($('ovColor').value||'gold')));
   {const lp=$('logoPos');if(lp){const std=cur==='card';lp.disabled=!std;lp.title=std?'':t('logoPosStd');const lb=lp.closest('label');if(lb){lb.style.opacity=std?'':'.5';let h=lb.querySelector('.lp-h');if(!h){h=document.createElement('span');h.className='hint lp-h';lb.appendChild(h);}h.textContent=std?'':t('logoPosStd');}}}
   [...$('ovFont').options].forEach(o=>o.textContent=t('font_'+o.value));if(!$('ovFont').value)$('ovFont').value='bricolage';
-  $('shopRow').style.display=['band','menu','minimal','polaroid','gold','panel'].includes(cur)?'flex':'none';
+  $('shopRow').style.display=['band','menu','minimal','polaroid','gold','panel','shop'].includes(cur)?'flex':'none';
+  $('locRow').style.display=['stall','shop','deliver'].includes(cur)?'flex':'none';$('hrsRow').style.display=['stall','shop'].includes(cur)?'flex':'none';
+  $('tagRow').style.display=cur==='deliver'?'flex':'none';if(cur==='deliver')tagUI();
   $('descRow').style.display=cur==='panel'?'flex':'none';$('menuRow').style.display=cur==='menu'?'flex':'none';$('spkHint').style.display=cur==='speaker'?'block':'none';
   $('ftRow').style.display=cur==='free'?'flex':'none';if(cur==='free')ftUI();
 }
+/* badges for the Delivery style */
+function tagList(){return ['Halal','COD','Delivery','Pickup','QR Pay',t('tagOpen'),t('tagNew')];}
+function tagCur(){return ($('tagsTxt').value||'').split(',').map(x=>x.trim()).filter(Boolean);}
+function tagUI(){const box=$('tagChips');if(!box)return;box.innerHTML='';const cur=tagCur();
+  tagList().forEach(tg=>{const b=document.createElement('button');b.type='button';const on=cur.includes(tg);b.className='chip';b.style.cssText='border:0;min-height:34px;cursor:pointer;background:'+(on?'var(--gold)':'var(--soft2)')+';color:'+(on?'var(--on-gold)':'var(--ink)');b.textContent=tg;
+    b.onclick=()=>{let c=tagCur();c=c.includes(tg)?c.filter(x=>x!==tg):c.concat(tg);$('tagsTxt').value=c.join(',');tagUI();};box.appendChild(b);});}
 /* "Free text" style: up to 6 lines dragged anywhere on the picture, each with its own look, plus an info box (same as the app) */
 const FT_LOOKS=[['#ffffff','#1a1a1a'],['rgba(21,18,16,.94)','#ffd84a'],['#ffd84a','#1a1a1a'],['#e5483b','#ffffff'],['','#ffffff'],['#d9b44a','#1a1405']];
 let FT_R={};
@@ -2144,7 +2155,7 @@ function menuItems(){return ($('menuTxt')?$('menuTxt').value:'').split('\n').map
 const OVC={c:null,k:''};
 function drawOverlaysCached(W,H){
   const v=id=>{const e=$(id);return e?e.value:'';};
-  const k=[W,H,isPro(),look.id,v('titleTxt'),v('priceTxt'),v('phoneTxt'),v('shopTxt'),v('descTxt'),v('menuTxt'),v('ftData'),v('ovStyle'),v('ovColor'),v('ovFont'),v('logoPos'),logoImg?logoImg.src.length+':'+(logoImg.complete?1:0):'',document.fonts?document.fonts.size+document.fonts.status:'',LANG].join('|');
+  const k=[W,H,isPro(),look.id,v('titleTxt'),v('priceTxt'),v('phoneTxt'),v('shopTxt'),v('descTxt'),v('menuTxt'),v('locTxt'),v('hrsTxt'),v('tagsTxt'),v('ftData'),v('ovStyle'),v('ovColor'),v('ovFont'),v('logoPos'),logoImg?logoImg.src.length+':'+(logoImg.complete?1:0):'',document.fonts?document.fonts.size+document.fonts.status:'',LANG].join('|');
   if(OVC.k!==k||!OVC.c){if(!OVC.c)OVC.c=document.createElement('canvas');const c=OVC.c;if(c.width!==W||c.height!==H){c.width=W;c.height=H;}const g=c.getContext('2d');g.clearRect(0,0,W,H);
     const keep=ctx;try{ctx=g;ctx.filter='none';drawOverlays(W,H);}catch(e){}finally{ctx=keep;}OVC.k=k;}
   const F=ctx.filter;ctx.filter='none';ctx.drawImage(OVC.c,0,0);ctx.filter=F;
@@ -2187,6 +2198,38 @@ function drawOverlays(W,H){
     const ch=Math.round(S*0.12),cy=low-ch;ctx.fillStyle=C.c;rr(m,cy,W-m*2,ch,ch*0.25);ctx.fill();ctx.fillStyle=C.ink;ctx.font=fI(ch*0.36,800);ctx.fillText(fitText(phone?phoneLine(phone):(title||''),W-m*4),W/2,cy+ch*0.63);
     if(title&&phone){ctx.save();shadowOn(S);ctx.fillStyle='#fff';ctx.font=fT(S/13);ctx.fillText(fitText(capT(title),W-m*2),W/2,cy-S*0.04);ctx.restore();}
     ctx.textAlign='left';return;
+  }
+  if(st==='stall'||st==='shop'||st==='deliver'){
+    const loc=PRO&&$('locTxt')?$('locTxt').value.trim():'',hrs=PRO&&$('hrsTxt')?$('hrsTxt').value.trim():'',gc=C.c==='#ffffff'?'#c8a45c':C.c;
+    if(st==='stall'){
+      drawLogoAt(m,m+barH,Math.round(S*0.16));
+      if(price){const r=Math.round(S*0.12),cx=W-m-r,cy=m+barH+r;ctx.fillStyle=C.c;ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fill();ctx.strokeStyle=C.ink;ctx.lineWidth=Math.max(2,S*0.004);ctx.beginPath();ctx.arc(cx,cy,r*0.86,0,Math.PI*2);ctx.stroke();
+        ctx.fillStyle=C.ink;ctx.textAlign='center';ctx.font=fT(r*0.46);ctx.fillText(fitText(capT(price),r*1.6),cx,cy+r*0.16);ctx.textAlign='left';}
+      let y=low;const pill=(tx,bg,ink)=>{ctx.font=fI(S/26,700);const tw=Math.min(ctx.measureText(tx).width,W-m*2-S*0.05),ph=S*0.065;ctx.fillStyle=bg;rr(m,y-ph,tw+S*0.05,ph,ph/2);ctx.fill();ctx.fillStyle=ink;ctx.fillText(fitText(tx,W-m*2-S*0.05),m+S*0.025,y-ph*0.3);y-=ph+S*0.018;};
+      if(phone)pill('📞 '+phone,'rgba(14,14,15,.9)','#fff');if(hrs)pill('🕒 '+hrs,'rgba(14,14,15,.9)','#fff');if(loc)pill('📍 '+loc,C.c,C.ink);
+      const t0=title||shop;if(t0){ctx.save();shadowOn(S);ctx.fillStyle='#fff';ctx.font=fT(S/11);ctx.fillText(fitText(capT(t0),W-m*2),m,y-S*0.01);ctx.restore();}return;
+    }
+    if(st==='shop'){
+      const sh=Math.round(S*0.14),sy=barH+m*0.6,sw=W-m*2;ctx.fillStyle=C.c;rr(m,sy,sw,sh,sh*0.18);ctx.fill();ctx.strokeStyle=C.ink;ctx.lineWidth=Math.max(2,S*0.004);rr(m+S*0.012,sy+S*0.012,sw-S*0.024,sh-S*0.024,sh*0.14);ctx.stroke();
+      const lb=logoOk()?sh*0.7:0;if(lb)drawLogoAt(m+sh*0.15,sy+sh*0.15,lb);
+      ctx.fillStyle=C.ink;ctx.textAlign='center';ctx.font=fT(sh*0.46);ctx.fillText(fitText(capT(shop||title),sw-lb-sh*0.5),m+lb+(sw-lb)/2,sy+sh*0.64);
+      ctx.font=fI(S/30,800);const bt=t('ovOpen'),bw=ctx.measureText(bt).width+S*0.05;ctx.fillStyle='#2f9e5b';rr(W-m-bw,sy+sh+S*0.02,bw,S*0.06,S*0.03);ctx.fill();ctx.fillStyle='#fff';ctx.fillText(bt,W-m-bw/2,sy+sh+S*0.063);ctx.textAlign='left';
+      const parts=[loc?'📍 '+loc:'',hrs?'🕒 '+hrs:'',phone?'📞 '+phone:''].filter(Boolean);
+      const bh=Math.round(S*(parts.length?0.17:0.1)),y=low-bh+m;ctx.fillStyle='rgba(14,14,15,.9)';ctx.fillRect(0,y,W,Math.max(bh,H-barH-LIFT-y));ctx.fillStyle=C.c;ctx.fillRect(0,y,W,Math.max(3,S*0.008));
+      const t1=shop?title:'';let ty=y+bh*(parts.length?0.4:0.62);
+      if(t1||price){ctx.fillStyle='#fff';ctx.font=fT(S/20);ctx.fillText(fitText(capT([t1,price].filter(Boolean).join('  ·  ')),W-m*2),m,ty);}else ty=y+bh*0.2;
+      if(parts.length){ctx.fillStyle=gc;ctx.font=fI(S/32,600);ctx.fillText(fitText(parts.join('   '),W-m*2),m,ty+S*0.065);}return;
+    }
+    const tags=PRO&&$('tagsTxt')?$('tagsTxt').value.split(',').map(x=>x.trim()).filter(Boolean).slice(0,5):[];
+    drawLogoAt(W-m-Math.round(S*0.16),m+barH,Math.round(S*0.16));
+    const ch=Math.round(S*0.12),cy=low-ch;ctx.fillStyle=C.c;rr(m,cy,W-m*2,ch,ch*0.25);ctx.fill();ctx.fillStyle=C.ink;ctx.textAlign='center';ctx.font=fI(ch*0.34,800);ctx.fillText(fitText(phone?phoneLine(phone):t('ovOrderNow'),W-m*4),W/2,cy+ch*0.62);
+    let ry=cy-S*0.03;
+    if(tags.length){ctx.font=fI(S/30,700);const ph=S*0.06;let x=m,row=ry-ph;
+      tags.forEach(tg=>{const tw=ctx.measureText(tg).width+S*0.05;if(x+tw>W-m&&x>m){x=m;row-=ph+S*0.015;}
+        ctx.fillStyle='rgba(14,14,15,.9)';rr(x,row,tw,ph,ph/2);ctx.fill();ctx.strokeStyle=gc;ctx.lineWidth=Math.max(2,S*0.003);rr(x,row,tw,ph,ph/2);ctx.stroke();ctx.fillStyle='#fff';ctx.fillText(tg,x+tw/2,row+ph*0.68);x+=tw+S*0.015;});ry=row-S*0.03;}
+    ctx.textAlign='left';ctx.save();shadowOn(S);ctx.fillStyle='#fff';
+    if(loc){ctx.font=fI(S/28,600);ctx.fillText(fitText('📍 '+loc,W-m*2),m,ry);ry-=S*0.07;}
+    const t0=[title||shop,price].filter(Boolean).join('  ·  ');if(t0){ctx.font=fT(S/15);ctx.fillText(fitText(capT(t0),W-m*2),m,ry);}ctx.restore();return;
   }
   if(st==='minimal'){
     const lb=Math.round(S*0.11);drawLogoAt(W-m-lb,low-lb,lb,0.85);
@@ -2599,12 +2642,12 @@ function addMark(){
 }
 /* Recording settings laid out like the app: format, quality, file size, title, brand styles, then the switches */
 const LL=(en,ms)=>LANG==='ms'?ms:en;
-const BRAND_KEYS=['ovStyle','ovColor','ovFont','shopTxt','descTxt','menuTxt','ftData','priceTxt','phoneTxt','logoPos'];
+const BRAND_KEYS=['ovStyle','ovColor','ovFont','shopTxt','descTxt','menuTxt','locTxt','hrsTxt','tagsTxt','ftData','priceTxt','phoneTxt','logoPos'];
 function brandSlot(){return +(lsGet('pmc_bslot','1'))||1;}
 function brandSave(n){const o={};BRAND_KEYS.forEach(k=>{const e=$(k);if(e)o[k]=e.value;});const lb=$('optLogoBg');if(lb)o.optLogoBg=lb.checked;lsSet('pmc_bslot_'+n,JSON.stringify(o));}
 function brandSwitch(n){const cur=brandSlot();if(n===cur)return;brandSave(cur);let o=null;try{o=JSON.parse(lsGet('pmc_bslot_'+n,'')||'null');}catch(e){}
   if(o){BRAND_KEYS.forEach(k=>{const e=$(k);if(e&&k in o)e.value=o[k];});if('optLogoBg' in o&&$('optLogoBg'))$('optLogoBg').checked=!!o.optLogoBg;}
-  lsSet('pmc_bslot',String(n));try{renderOvUI();loadOvFont();ftUI();}catch(e){}saveSettings(true);}
+  lsSet('pmc_bslot',String(n));try{renderOvUI();loadOvFont();ftUI();tagUI();}catch(e){}saveSettings(true);}
 function openBrand(){$('brandTitle').textContent=LL('Edit style ','Ubah Gaya ')+brandSlot();try{renderOvUI();ftUI();}catch(e){}openSheet('brandSheet');}
 function closeBrand(){brandSave(brandSlot());saveSettings(true);closeSheet('brandSheet');}
 function renderSetApk(){const box=$('setApk');if(!box)return;const keepDemo=$('transDemo')&&$('transDemo').parentElement;box.innerHTML='';const pro=isPro();
@@ -2783,7 +2826,7 @@ function trimLogo(c,g,im){
   return o.toDataURL('image/png');
 }
 /* settings: save & restore */
-const SET_IDS={optClean:'c',ovStyle:'v',ovColor:'v',ovFont:'v',shopTxt:'v',descTxt:'v',menuTxt:'v',ftData:'v',recFadeSel:'v',optStory:'c',optIntro:'c',optOutro:'c',introSub:'v',outroTxt:'v',tpSpeed:'v',tpSize:'v',aspectSel:'v',qualSel:'v',autoSel:'v',musicSel:'v',musicVol:'v',logoPos:'v',optFade:'c',optNoise:'c',optDirect:'c',optCount:'c',optHD:'c',optLogoBg:'c'};
+const SET_IDS={optClean:'c',ovStyle:'v',ovColor:'v',ovFont:'v',shopTxt:'v',descTxt:'v',menuTxt:'v',locTxt:'v',hrsTxt:'v',tagsTxt:'v',ftData:'v',recFadeSel:'v',optStory:'c',optIntro:'c',optOutro:'c',introSub:'v',outroTxt:'v',tpSpeed:'v',tpSize:'v',aspectSel:'v',qualSel:'v',autoSel:'v',musicSel:'v',musicVol:'v',logoPos:'v',optFade:'c',optNoise:'c',optDirect:'c',optCount:'c',optHD:'c',optLogoBg:'c'};
 function saveSettings(quiet){
   const o={};for(const [id,k] of Object.entries(SET_IDS)){const e=$(id);if(e)o[id]=k==='c'?e.checked:e.value;}
   lsSet('pmc_settings',JSON.stringify(o));

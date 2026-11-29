@@ -10,18 +10,18 @@ import android.graphics.Typeface
 
 /* The brand designs of the web app, drawn the same way: 10 styles x 4 colours x 10 fonts, logo position */
 object Overlay {
-    val STYLES = listOf("card", "band", "promo", "menu", "flash", "minimal", "polaroid", "gold", "panel", "speaker", "free")
+    val STYLES = listOf("card", "band", "promo", "menu", "flash", "minimal", "polaroid", "gold", "panel", "speaker", "stall", "shop", "deliver", "free")
     val STYLE_NAMES = mapOf(
         "card" to Pair("Standard", "Standard"), "band" to Pair("Lower band", "Jalur bawah"), "promo" to Pair("Promo sticker", "Pelekat promo"),
         "menu" to Pair("Menu board", "Papan menu"), "flash" to Pair("Flash sale", "Jualan kilat"), "minimal" to Pair("Minimal", "Minimal"),
         "polaroid" to Pair("Polaroid frame", "Bingkai polaroid"), "gold" to Pair("Premium frame", "Bingkai premium"), "panel" to Pair("Product panel", "Panel produk"),
-        "speaker" to Pair("Name by angle", "Nama ikut sudut"), "free" to Pair("Free text", "Teks bebas"))
+        "speaker" to Pair("Name by angle", "Nama ikut sudut"), "stall" to Pair("Roadside stall", "Gerai tepi jalan"), "shop" to Pair("Shop sign", "Papan kedai"), "deliver" to Pair("Delivery", "Penghantaran"), "free" to Pair("Free text", "Teks bebas"))
     val STYLE_DESC = mapOf(
         "card" to Pair("Title, price, contact", "Tajuk, harga, nombor"), "band" to Pair("News-style strip", "Gaya berita"), "promo" to Pair("Big round price", "Harga bulat besar"),
         "menu" to Pair("2 to 4 items with prices", "2 hingga 4 item berharga"), "flash" to Pair("Banner and order button", "Sepanduk dan butang tempah"),
         "minimal" to Pair("Small logo only", "Logo kecil sahaja"), "polaroid" to Pair("White frame, name below", "Bingkai putih, nama di bawah"),
         "gold" to Pair("Colour border, shop name on top", "Garis warna, nama kedai atas"), "panel" to Pair("Video plus info panel", "Video dan panel maklumat"),
-        "speaker" to Pair("Podcasts and talks", "Podcast dan ceramah"), "free" to Pair("6 lines + box, drag anywhere", "6 baris + kotak, tarik ke mana-mana"))
+        "speaker" to Pair("Podcasts and talks", "Podcast dan ceramah"), "stall" to Pair("📍 Place, hours, price", "📍 Lokasi, waktu, harga"), "shop" to Pair("Shop name, 📍 🕒 📞", "Nama kedai, 📍 🕒 📞"), "deliver" to Pair("Badges and order", "Lencana dan tempah"), "free" to Pair("6 lines + box, drag anywhere", "6 baris + kotak, tarik ke mana-mana"))
     class Col(val c: Int, val ink: Int)
     val COLORS = linkedMapOf("gold" to Col(0xFFD9B44A.toInt(), 0xFF1B1503.toInt()), "red" to Col(0xFFD6453A.toInt(), Color.WHITE),
         "green" to Col(0xFF2F9E5B.toInt(), Color.WHITE), "white" to Col(Color.WHITE, 0xFF111111.toInt()))
@@ -38,7 +38,7 @@ object Overlay {
         "dancing" to Font("dancing.ttf", 700, script = true, en = "Dancing Script — handwritten", ms = "Dancing Script — tulisan tangan"),
         "marker" to Font("marker.ttf", 400, script = true, en = "Marker — chalkboard", ms = "Marker — papan tulis"))
     val DEF_FONT = mapOf("free" to "anton", "card" to "bricolage", "band" to "poppins", "promo" to "anton", "menu" to "montserrat", "flash" to "anton", "minimal" to "poppins",
-        "polaroid" to "pacifico", "gold" to "playfair", "panel" to "poppins", "speaker" to "montserrat")
+        "polaroid" to "pacifico", "gold" to "playfair", "panel" to "poppins", "speaker" to "montserrat", "stall" to "anton", "shop" to "bebas", "deliver" to "montserrat")
     val POS = listOf("tr" to Pair("Top right", "Atas kanan"), "tl" to Pair("Top left", "Atas kiri"), "br" to Pair("Bottom right", "Bawah kanan"), "bl" to Pair("Bottom left", "Bawah kiri"))
 
     private val faces = HashMap<String, Typeface>()
@@ -52,7 +52,8 @@ object Overlay {
 
     /* everything the drawing needs */
     class In(val ctx: Context, val W: Int, val H: Int, val pro: Boolean, val bars: Boolean, val style: String, val col: String, val font: String, val logoPos: String,
-             val title: String, val price: String, val phone: String, val shop: String, val desc: String, val menu: String, val speaker: String, val logo: Bitmap?)
+             val title: String, val price: String, val phone: String, val shop: String, val desc: String, val menu: String, val speaker: String, val logo: Bitmap?,
+             val loc: String = "", val hrs: String = "", val tags: String = "")
 
     /* the part of the picture the video uses (polaroid and panel make it smaller); top-left based */
     fun videoRect(st: String, W: Int, H: Int): FloatArray? {
@@ -166,6 +167,51 @@ object Overlay {
                 rr(m, cy, W - m * 2, ch, ch * 0.25f, C.c)
                 fi(ch * 0.36f, 800); text(fit(if (phone.isNotEmpty()) phoneLine(phone) else title, W - m * 4), W / 2, cy + ch * 0.63f, C.ink, Paint.Align.CENTER)
                 if (title.isNotEmpty() && phone.isNotEmpty()) { shadow(S, true); ft(S / 13); text(fit(cap(title), W - m * 2), W / 2, cy - S * 0.04f, Color.WHITE, Paint.Align.CENTER); shadow(S, false) }
+            }
+            "stall" -> {
+                val loc = i.loc.trim(); val hrs = i.hrs.trim()
+                placeLogo(Math.round(S * 0.16f).toFloat(), 1f, 0f, barH, W, low - S * 0.34f - barH)
+                if (price.isNotEmpty()) { val r = Math.round(S * 0.12f).toFloat(); val cx = W - m - r; val cy = m + barH + r
+                    fill.style = Paint.Style.FILL; fill.color = C.c; g.drawCircle(cx, cy, r, fill); fill.color = C.ink; fill.style = Paint.Style.STROKE; fill.strokeWidth = maxOf(2f, S * 0.004f); g.drawCircle(cx, cy, r * 0.86f, fill)
+                    ft(r * 0.46f); text(fit(cap(price), r * 1.6f), cx, cy + r * 0.16f, C.ink, Paint.Align.CENTER) }
+                var y = low
+                val pill = { t: String, col: Int, ink: Int -> fi(S / 26, 700); val tw = minOf(p.measureText(t), W - m * 2 - S * 0.05f); val ph = S * 0.065f
+                    rr(m, y - ph, tw + S * 0.05f, ph, ph / 2, col); text(fit(t, W - m * 2 - S * 0.05f), m + S * 0.025f, y - ph * 0.3f, ink); y -= ph + S * 0.018f }
+                if (phone.isNotEmpty()) pill("📞 " + phone, 0xE60E0E0F.toInt(), Color.WHITE)
+                if (hrs.isNotEmpty()) pill("🕒 " + hrs, 0xE60E0E0F.toInt(), Color.WHITE)
+                if (loc.isNotEmpty()) pill("📍 " + loc, C.c, C.ink)
+                val t0 = title.ifEmpty { shop }; if (t0.isNotEmpty()) { shadow(S, true); ft(S / 11); text(fit(cap(t0), W - m * 2), m, y - S * 0.01f, Color.WHITE); shadow(S, false) }
+            }
+            "shop" -> {
+                val loc = i.loc.trim(); val hrs = i.hrs.trim()
+                val sh = Math.round(S * 0.14f).toFloat(); val sy = barH + m * 0.6f; val sw = W - m * 2
+                rr(m, sy, sw, sh, sh * 0.18f, C.c); rr(m + S * 0.012f, sy + S * 0.012f, sw - S * 0.024f, sh - S * 0.024f, sh * 0.14f, C.ink, maxOf(2f, S * 0.004f))
+                val lb = if (logoOk()) sh * 0.7f else 0f; if (lb > 0) logoAt(m + sh * 0.15f, sy + sh * 0.15f, lb)
+                ft(sh * 0.46f); text(fit(cap(shop.ifEmpty { title }), sw - lb - sh * 0.5f), m + lb + (sw - lb) / 2, sy + sh * 0.64f, C.ink, Paint.Align.CENTER)
+                fi(S / 30, 800); val bt = Ui.t("OPEN", "BUKA"); val bw = p.measureText(bt) + S * 0.05f
+                rr(W - m - bw, sy + sh + S * 0.02f, bw, S * 0.06f, S * 0.03f, 0xFF2F9E5B.toInt()); text(bt, W - m - bw / 2, sy + sh + S * 0.063f, Color.WHITE, Paint.Align.CENTER)
+                val parts = listOf(if (loc.isNotEmpty()) "📍 $loc" else "", if (hrs.isNotEmpty()) "🕒 $hrs" else "", if (phone.isNotEmpty()) "📞 $phone" else "").filter { it.isNotEmpty() }
+                val bh = Math.round(S * (if (parts.isNotEmpty()) 0.17f else 0.1f)).toFloat(); val y = low - bh + m
+                rect(0f, y, W, bh + (H - barH - y - bh).coerceAtLeast(0f), 0xE60E0E0F.toInt()); rect(0f, y, W, maxOf(3f, S * 0.008f), C.c)
+                val t1 = if (shop.isNotEmpty()) title else ""; var ty = y + bh * (if (parts.isNotEmpty()) 0.4f else 0.62f)
+                if (t1.isNotEmpty() || price.isNotEmpty()) { ft(S / 20); text(fit(cap(listOf(t1, price).filter { it.isNotEmpty() }.joinToString("  ·  ")), W - m * 2), m, ty, Color.WHITE) } else ty = y + bh * 0.2f
+                if (parts.isNotEmpty()) { fi(S / 32, 600); text(fit(parts.joinToString("   "), W - m * 2), m, ty + S * 0.065f, C.c.let { if (it == Color.WHITE) Ui.GOLD else it }) }
+            }
+            "deliver" -> {
+                val tags = i.tags.split(",").map { it.trim() }.filter { it.isNotEmpty() }.take(5)
+                placeLogo(Math.round(S * 0.16f).toFloat(), 1f, 0f, barH, W, low - S * 0.4f - barH)
+                val ch = Math.round(S * 0.12f).toFloat(); val cy = low - ch
+                rr(m, cy, W - m * 2, ch, ch * 0.25f, C.c); fi(ch * 0.34f, 800)
+                text(fit(if (phone.isNotEmpty()) phoneLine(phone) else Ui.t("Order now", "Tempah sekarang"), W - m * 4), W / 2, cy + ch * 0.62f, C.ink, Paint.Align.CENTER)
+                var ry = cy - S * 0.03f
+                if (tags.isNotEmpty()) { fi(S / 30, 700); val ph = S * 0.06f; var x = m; var row = ry - ph
+                    for (tg in tags) { val tw = p.measureText(tg) + S * 0.05f; if (x + tw > W - m && x > m) { x = m; row -= ph + S * 0.015f }
+                        rr(x, row, tw, ph, ph / 2, 0xE60E0E0F.toInt()); rr(x, row, tw, ph, ph / 2, C.c.let { if (it == Color.WHITE) Ui.GOLD else it }, maxOf(2f, S * 0.003f)); text(tg, x + tw / 2, row + ph * 0.68f, Color.WHITE, Paint.Align.CENTER); x += tw + S * 0.015f }
+                    ry = row - S * 0.03f }
+                shadow(S, true)
+                if (i.loc.isNotBlank()) { fi(S / 28, 600); text(fit("📍 " + i.loc.trim(), W - m * 2), m, ry, Color.WHITE); ry -= S * 0.07f }
+                val t0 = listOf(title.ifEmpty { shop }, price).filter { it.isNotEmpty() }.joinToString("  ·  "); if (t0.isNotEmpty()) { ft(S / 15); text(fit(cap(t0), W - m * 2), m, ry, Color.WHITE) }
+                shadow(S, false)
             }
             "minimal" -> {
                 val lb = Math.round(S * 0.11f).toFloat(); placeLogo(lb, 0.85f)
