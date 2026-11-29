@@ -598,9 +598,8 @@ body.land .cam-bot .g3 .btn,body.land .cam-tools .btn{min-height:40px;padding:6p
   <div class="sheet">
     <div class="row-between"><h3 data-i18n="savedRecs"></h3><button class="icon-btn" aria-label="Close" onclick="closeSheet('filesSheet')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="imp-row">
-      <label class="btn btn-sm btn-gold" style="cursor:pointer"><span data-i18n="impOne"></span><input type="file" id="impOne" accept="video/*" multiple style="display:none"></label>
+      <label class="btn btn-sm btn-gold" style="cursor:pointer"><span data-i18n="impOne"></span><input type="file" id="impOne" accept="video/*,image/*" multiple style="display:none"></label>
       <button class="btn btn-sm btn-soft" onclick="openJoin()" data-i18n="joinBtn"></button>
-      <button class="btn btn-sm btn-soft" onclick="openMediaEd()" data-i18n="mxBtn"></button>
       <button class="btn btn-sm btn-soft" onclick="ED2.draftsSheet()" data-i18n="draftsBtn"></button>
     </div>
     <span class="hint" data-i18n="impHint"></span>
@@ -875,10 +874,10 @@ body.land .cam-bot .g3 .btn,body.land .cam-tools .btn{min-height:40px;padding:6p
     <span class="hint" id="subNow" style="font-size:14px"></span>
     <div id="planCards" class="plan-list"></div>
     <div id="payBox" style="display:none;flex-direction:column;gap:10px;border-top:1px solid var(--line);padding-top:12px"><b id="payFor"></b>
-    <label class="lbl" style="display:none"><span data-i18n="promo"></span><input class="input" id="pPromo" style="text-transform:uppercase" data-i18n-ph="promoPh"></label>
+    <label class="lbl"><span data-i18n="promo"></span><input class="input" id="pPromo" style="text-transform:uppercase" data-i18n-ph="promoPh"></label>
     <label class="lbl"><span data-i18n="payPhone"></span><input class="input" id="pPhone" type="tel" inputmode="tel" maxlength="15" data-i18n-ph="payPhonePh"></label>
-    <div class="req"><b data-i18n="reqT"></b><ul><li data-i18n="req1"></li><li data-i18n="req2"></li><li data-i18n="req3"></li><li id="req4"></li></ul></div>
-    <label class="check"><input type="checkbox" id="reqOk"><span data-i18n="reqAgree"></span></label>
+    <span class="hint" style="line-height:1.5" data-i18n="reqApk"></span><span id="req4" style="display:none"></span>
+    <label class="check"><input type="checkbox" id="reqOk"><span data-i18n="reqAgree2"></span></label>
     <button class="btn btn-gold" id="payBtn" onclick="startPay()" data-i18n="payNow"></button>
     <span class="hint" style="line-height:1.5" data-i18n="payNote"></span>
     </div>
@@ -1142,8 +1141,13 @@ async function importOne(file,name){
   const dn=await d.getFileHandle('_done',{create:true});const w2=await dn.createWritable();await w2.close();
 }
 function extOf(f){return /mp4|quicktime|3gp/i.test(f.type)||/\.(mp4|mov|m4v|3gp)$/i.test(f.name)?'mp4':'webm';}
+/* photos picked in Import go to the Photos tab (kept in the app like Director photos) */
+async function importPhotos(list){let n=0;for(const f of list){try{const b=await phJpeg(f);const ph={id:Date.now()+n,b,u:URL.createObjectURL(b),n:cleanName(f.name).replace(/\.[a-z0-9]+$/i,'')+'.jpg'};PHOTOS.unshift(ph);await phPut(ph);n++;}catch(e){}}
+  PHOTOS.sort((a,b)=>b.id-a.id);phThumb();toast(t('impPhDone',{n}),3000);vpTab(1);}
+async function phJpeg(f){if(/jpe?g/i.test(f.type))return f;const bm=await createImageBitmap(f);const c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;c.getContext('2d').drawImage(bm,0,0);return await new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(),'image/jpeg',0.94));}
 async function importVideos(files,asAngles){
-  if(!isPro()){openPro();return;}
+  if(!asAngles){const ims=[...files].filter(f=>/^image\//.test(f.type)||/\.(jpe?g|png|webp|heic)$/i.test(f.name));if(ims.length)await importPhotos(ims);}
+  if(!isPro()){if([...files].some(f=>/^video\//.test(f.type)))openPro();return;}
   files=[...files].filter(f=>/^video\//.test(f.type)||/\.(mp4|mov|m4v|webm|3gp)$/i.test(f.name));if(!files.length)return;
   toast(t('impRun',{n:files.length}),3000);
   try{
@@ -3147,8 +3151,8 @@ function openPro(){
   box.innerHTML='';$('payBox').style.display='none';
   const save=(pl.monthly&&pl.yearly)?Math.round((1-pl.yearly/(pl.monthly*12))*100):0;
   const plans=[
-    {id:'free',name:t('subFree'),price:0,per:'',feats:['subF1','subF2','subF3','subF4']},
-    {id:'monthly',name:t('monthly'),price:Number(pl.monthly||0),per:t('perMonth'),feats:['subP1','subP2','subP3','subP4','subP5','subP6','subP7','subP8']},
+    {id:'free',name:t('subFree'),price:0,per:'',feats:['subA1','subA2','subA3','subA4']},
+    {id:'monthly',name:t('monthly'),price:Number(pl.monthly||0),per:t('perMonth'),feats:['subM1','subM2','subM3','subM4','subM5','subM6','subM7']},
     {id:'yearly',name:t('yearly'),price:Number(pl.yearly||0),per:t('perYear'),feats:['subYAll'],save}
   ];
   plans.forEach(pp=>{
@@ -3159,10 +3163,10 @@ function openPro(){
     if(cur===pp.id){const c=document.createElement('span');c.className='badge b-free';c.textContent=t('subCurrent');top.appendChild(c);}
     row.appendChild(top);
     const pr=document.createElement('div');pr.className='pr';pr.innerHTML=pp.id==='free'?'RM0':(pp.price?money(pp.price):'—')+' <small></small>';if(pp.per)pr.querySelector('small').textContent=pp.per;row.appendChild(pr);
-    const ul=document.createElement('ul');pp.feats.forEach(k=>{const li=document.createElement('li');li.textContent=t(k);if(k==='subP5')li.style.cssText='color:var(--gold);font-weight:700';ul.appendChild(li);});row.appendChild(ul);
+    const ul=document.createElement('ul');pp.feats.forEach(k=>{const li=document.createElement('li');li.textContent=t(k);ul.appendChild(li);});row.appendChild(ul);
     /* what the button says, and whether it can be pressed */
     let label='',on=false;
-    if(adm){label=t('subAdminBtn');}
+    if(adm){label=t('subAdminNo');}
     else if(pp.id==='free'){label=cur==='free'?t('subCurrent'):t('subFreeAfter');}
     else if(cur===pp.id){if(dl<=5){label=t('subRenew');on=true;}else label=t('subActiveN',{n:dl});}
     else if(cur==='yearly'&&pp.id==='monthly'){label=t('subHaveYear');}
@@ -3585,6 +3589,10 @@ if('serviceWorker' in navigator){
 <script src="ed2.js"></script>
 <script src="ed2ui.js"></script>
 <script>/* the new editor (same as the app) replaces the old entry points */
+/* for the editor: saved recordings and photos kept in the app (not yet on the phone) */
+window.pmcSaved={async videos(){const out=[];const root=await recRoot();if(!root)return out;for await(const [name,hd] of root.entries()){if(hd.kind!=='directory')continue;let done=false,n=0,size=0,mt=0;for await(const [k,f] of hd.entries()){if(k==='_done')done=true;else if(f.kind==='file'&&k[0]!=='_'){n++;try{const x=await f.getFile();size+=x.size;mt=Math.max(mt,x.lastModified);}catch(e){}}}if(n&&done)out.push({name,h:hd,done,size,mt});}
+    return out.sort((a,b)=>b.mt-a.mt);},
+  thumb:it=>recThumb(it),blob:it=>savedBlob(it.h,mimeOf(it.name)),photos:()=>PHOTOS.slice()};
 window.openEditor=async function(it){if(!isPro()){openPro();return;}try{const b=await savedBlob(it.h,mimeOf(it.name));ED2.open({blob:b});}catch(e){toast(t('eGeneric'));}};
 window.openMediaEd=function(){ED2.open({});};
 function openTemplates(){ED2.open({tpl:true});}

@@ -10,6 +10,11 @@ ED.uid=uid;
 
 /* ---------------- project ---------------- */
 ED.newClip=(media,kind,inS,outS,dur)=>({id:uid(),media,kind,inS,outS,fileDur:dur||outS,speed:1,vol:1,look:'std',bri:0,con:0,sat:0,rot:0,mirror:false,trans:'none',fx:'none',fi:0,fo:0,fadeVid:true,fill:false,kf:'',stab:'',blur:false,dn:false,bg:'',rev:false,slot:null});
+/* which kind each template box suits best: a photo (slow camera move, 2s or more) or a video (fast, moving, shaking, short) */
+ED.slotKind=function(o,j){if(!o)return 'photo';if(o.media==='video'||o.media==='image'||o.media==='photo')return o.media==='video'?'video':'photo';
+  const still=['zoomin','zoomout','panl','panr','none'].includes(o.fx||'none'),d=o.dur||2;
+  if(j&&['slides','menu','greet'].some(k=>String(j.cat||'').includes(k)))return 'photo';
+  return still&&d>=2&&(o.speed||1)===1?'photo':'video';};
 ED.clipDur=c=>(c.outS-c.inS)/c.speed;
 ED.total=()=>ED.p?ED.p.clips.reduce((a,c)=>a+ED.clipDur(c),0):0;
 ED.start=i=>{let o=0;for(let k=0;k<i;k++)o+=ED.clipDur(ED.p.clips[k]);return o;};
@@ -181,7 +186,7 @@ function drawClip(g,c,i,local,W,H){
     g.translate(W/2+st.tx*W+(k?k.x*W:0)-(sb?sb.dx*W:0),H/2+st.ty*H+(k?k.y*H:0)-(sb?sb.dy*H:0));g.rotate((st.rot+rot)*Math.PI/180);if(c.mirror)g.scale(-1,1);
     const f=ED.filterOf(c);if(f!=='none')g.filter=f;g.drawImage(fr.el,-fr.w*sc/2,-fr.h*sc/2,fr.w*sc,fr.h*sc);g.filter='none';}
   g.restore();
-  if(c.slot&&!ED.exporting){const m=Math.min(W,H),tx='✎ '+L('Tap to change','Tekan untuk tukar')+'  '+(i+1);g.save();g.font=`800 ${Math.round(m*0.04)}px Poppins,sans-serif`;g.textAlign='center';const tw=g.measureText(tx).width+m*0.06,y=H-m*0.1;
+  if(c.slot&&!ED.exporting){const m=Math.min(W,H),tx=(c.slot.kind==='video'?'🎬 '+L('Tap to put a video','Tekan untuk letak video'):'📷 '+L('Tap to put a photo','Tekan untuk letak gambar'))+'  '+(i+1);g.save();g.font=`800 ${Math.round(m*0.04)}px Poppins,sans-serif`;g.textAlign='center';const tw=g.measureText(tx).width+m*0.06,y=H-m*0.1;
     g.fillStyle='rgba(0,0,0,.7)';g.beginPath();g.roundRect?g.roundRect(W/2-tw/2,y-m*0.05,tw,m*0.07,m*0.03):g.rect(W/2-tw/2,y-m*0.05,tw,m*0.07);g.fill();g.fillStyle='#d9b44a';g.fillText(tx,W/2,y);g.restore();}
   if(st.dark>0.003){g.fillStyle=`rgba(0,0,0,${Math.min(1,st.dark)})`;g.fillRect(0,0,W,H);}
   if(st.white>0.003){g.fillStyle=`rgba(255,255,255,${Math.min(1,st.white)})`;g.fillRect(0,0,W,H);}

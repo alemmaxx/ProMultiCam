@@ -141,10 +141,11 @@ const CATS=['all','super','food','sale','greet','life','music'];
 const catName=k=>({all:T('All','Semua'),super:'Super ✨',food:T('Food','Makanan'),sale:T('Sales','Jualan'),greet:T('Wishes','Ucapan'),life:T('Life','Gaya hidup'),music:T('Music','Muzik')})[k]||k;
 /* the edit → a template (videos/photos become empty boxes; text, stickers, brand, decorations and sound effects are kept) */
 function fromProject(name,p){
-  const slots=p.clips.map(c=>Object.assign(slot((c.outS-c.inS)/c.speed,c.fx,c.trans,c.look,c.fi,c.fo),{speed:c.speed,bri:c.bri,con:c.con,sat:c.sat,blur:!!c.blur,kf:c.kf||'',dn:!!c.dn}));
+  const slots=p.clips.map(c=>Object.assign(slot((c.outS-c.inS)/c.speed,c.fx,c.trans,c.look,c.fi,c.fo),{media:c.kind,speed:c.speed,bri:c.bri,con:c.con,sat:c.sat,blur:!!c.blur,kf:c.kf||'',dn:!!c.dn}));
   const ls=p.layers.filter(l=>['text','sticker','brand','deco'].includes(l.kind)).map(l=>({kind:l.kind,text:l.text,s:Math.round(l.s*1e6),e:Math.round(l.e*1e6),style:l.style,col:l.col,anim:l.anim,x:l.x,y:l.y,font:l.font,scale:l.scale,kf:l.kf||''}));
   const ss=p.sounds.filter(s=>s.kind==='sfx').map(s=>({kind:'sfx',sfx:s.sfx,s:Math.round(s.s*1e6),e:Math.round(s.e*1e6),vol:s.vol}));
   const j=tpl(name,slots,ls,ss,p.W,p.H);const m=p.sounds.find(s=>s.kind==='song');if(m)j.music=m.song;return j;
 }
 window.ED2T={builtin,CATS,catName,fromProject,TRANS,EFFECTS,DECO,SONG_BPM};
 })();
+
