@@ -106,15 +106,15 @@ function MS(){return typeof LANG!=='undefined'&&LANG==='ms';}
 function tlTouch(){const pts=new Map();let st=null,lp=null;
   tl.addEventListener('pointerdown',e=>{if(!ED.p)return;tl.setPointerCapture(e.pointerId);const r=tl.getBoundingClientRect(),d=TL.dpr||1,X=(e.clientX-r.left)*d,Y=(e.clientY-r.top)*d;pts.set(e.pointerId,e.clientX);
     if(pts.size===2){const [a,b]=[...pts.values()];st={pinch:Math.abs(a-b),p0:pps};return;}if(ED.playing)ED.pause();
-    const P=TL.P,cx=tl.width/2,tAt=X2=>ED.t+(X2-cx)/P;st={x0:e.clientX,X,Y,t0:ED.t,moved:false,mode:'scrub'};
+    const P=TL.P,cx=tl.width/2,tAt=X2=>ED.t+(X2-cx)/P;st={x0:e.clientX,y0:e.clientY,X,Y,t0:ED.t,moved:false,mode:'scrub'};
     /* handles and items */
     if(sel.k==='c'){const i=sel.i,s0=ED.start(i),d0=ED.clipDur(ED.p.clips[i]),x0=cx+(s0-ED.t)*P,x1=cx+(s0+d0-ED.t)*P;if(Y>=TL.cy&&Y<=TL.cy+TL.ch){if(Math.abs(X-x0)<14*d){st.mode='trimL';snap();st.c=JSON.parse(JSON.stringify(ED.p.clips[i]));return;}if(Math.abs(X-x1)<14*d){st.mode='trimR';snap();st.c=JSON.parse(JSON.stringify(ED.p.clips[i]));return;}}}
     if(TL.items){for(const it of TL.items){const x0=cx+(it.s-ED.t)*P,x1=Math.max(x0+10*d,cx+(it.e-ED.t)*P),y=TL.ly+it.lane*(TL.lh+3*d);if(Y>=y&&Y<=y+TL.lh&&X>=x0-8*d&&X<=x1+8*d){
-      const on=sel.k===it.k&&sel.i===it.i;st.it=it;st.s0=it.o.s;st.e0=it.o.e;if(on&&Math.abs(X-x0)<12*d)st.mode='itL';else if(on&&Math.abs(X-x1)<12*d)st.mode='itR';else st.mode='it';snap();return;}}}
+      const on=sel.k===it.k&&sel.i===it.i;st.it=it;st.s0=it.o.s;st.e0=it.o.e;if(!on){st.tapIt=it;break;}if(Math.abs(X-x0)<12*d)st.mode='itL';else if(Math.abs(X-x1)<12*d)st.mode='itR';else st.mode='it';snap();return;}}}
     lp=setTimeout(()=>{if(st&&!st.moved&&st.mode==='scrub'&&Y>=TL.cy&&Y<=TL.cy+TL.ch){const i=ED.locate(tAt(X))[0];if(i>=0){st.mode='move';st.from=i;snap();toastE(L('Drag to move this clip','Tarik untuk alih klip ini'),1500);}}},450);});
   tl.addEventListener('pointermove',e=>{if(!st||!pts.has(e.pointerId))return;pts.set(e.pointerId,e.clientX);
     if(st.pinch&&pts.size===2){const [a,b]=[...pts.values()];pps=Math.min(400,Math.max(6,st.p0*Math.abs(a-b)/Math.max(10,st.pinch)));drawTl();return;}
-    const dx=e.clientX-st.x0;if(Math.abs(dx)>5)st.moved=true;if(!st.moved)return;clearTimeout(lp);const dt=dx/pps;
+    const dx=e.clientX-st.x0,dy=(e.clientY-st.y0)||0;if(st.skip)return;if(!st.moved){if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)*1.2&&st.mode==='scrub'){st.skip=true;clearTimeout(lp);return;}if(Math.abs(dx)<10)return;st.moved=true;st.x0=e.clientX+(dx>0?-1:1)*0;st.dx0=dx;}clearTimeout(lp);const dt=(dx-(st.mode==='scrub'?st.dx0:0))/pps;
     if(st.mode==='scrub'){ED.seek(st.t0-dt);showTime();return;}
     if(st.mode==='trimL'||st.mode==='trimR'){const c=ED.p.clips[sel.i],o=st.c,m=ED.media[c.media],mx=c.kind==='video'?(m&&m.dur||o.fileDur||o.outS):1e9;
       if(st.mode==='trimL'){c.inS=Math.min(o.outS-0.3,Math.max(0,o.inS+dt*o.speed));if(c.kind!=='video'){c.inS=0;c.outS=Math.max(0.3,o.outS-dt*o.speed);}}else c.outS=Math.max(c.inS+0.3,Math.min(mx,o.outS+dt*o.speed));drawTl();paint();showTime();return;}
@@ -124,7 +124,7 @@ function tlTouch(){const pts=new Map();let st=null,lp=null;
   const up=e=>{clearTimeout(lp);pts.delete(e.pointerId);if(!st||pts.size)return;const s=st;st=null;
     if(s.pinch)return;if(s.moved){if(s.mode!=='scrub')changed();return;}
     /* a tap */
-    const X=s.X,Y=s.Y,d=TL.dpr||1;if(s.mode==='it'){sel={k:s.it.k,i:s.it.i};undo.pop();refreshTools();drawTl();paint();return;}
+    const X=s.X,Y=s.Y,d=TL.dpr||1;if(s.skip)return;if(s.tapIt&&s.mode==='scrub'){sel={k:s.tapIt.k,i:s.tapIt.i};refreshTools();drawTl();paint();return;}if(s.mode==='it'){sel={k:s.it.k,i:s.it.i};undo.pop();refreshTools();drawTl();paint();return;}
     if(s.mode==='trimL'||s.mode==='trimR'){undo.pop();return;}
     for(const [jx,i] of TL.joins)if(Math.abs(X-jx)<14*d&&Math.abs(Y-(TL.cy+TL.ch/2))<16*d){transSheet(i);return;}
     if(TL.plus&&X>=TL.plus[0]&&X<=TL.plus[0]+32*d&&Y>=TL.cy&&Y<=TL.cy+TL.ch){addMedia(false);return;}
