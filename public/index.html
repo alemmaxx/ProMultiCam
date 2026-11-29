@@ -1360,7 +1360,7 @@ setInterval(()=>{if(!lookAuto||!isPro())return;const src=sources.find(x=>x.id===
     if(autoN>=3&&sc!==look.id){lookPrev=look.f||'none';lookAt=performance.now();look=LOOKS.find(l=>l.id===sc)||look;$('lblLook').textContent='Auto · '+t('l_'+look.id);}}catch(e){}},1500);
 /* Backlight fix: lowers the cameras' exposure a little (so bright windows keep detail) and lifts the dark parts (faces, food).
    Auto turns it on when the main camera faces bright light. Camera phones with their own HDR use it (app). */
-let blMode=lsGet('pmc_bl','off'),blOn=false,blLv=0,blVote=0,blSince=0;
+let blMode=lsGet('pmc_bl','auto'),blOn=false,blLv=0,blVote=0,blSince=0;
 function blSend(s){try{s.conn&&s.conn.send({t:'cc',op:'bl',v:blOn});}catch(e){}if(s.local&&localStream){try{ccDo(localStream.getVideoTracks()[0],'bl',blOn);}catch(e){}}}
 function blSet(on){if(on===blOn)return;blOn=on;blSince=performance.now();sources.forEach(blSend);blPaint();}
 setInterval(()=>{const want=blOn?4:0;if(blLv!==want){blLv+=want>blLv?1:-1;}},300);
@@ -1753,7 +1753,7 @@ function transDemo(){
 function transSync(v){const s=$('transSel');if(!s||!s.options.length)return;if(v&&TRANS[v])s.value=v;if(!$('optFade').checked)s.value='cut';else if(s.value==='cut')s.value='fade';}
 function initTrans(){const s=$('transSel');if(s.options.length)return;
   ['auto','cut','fade','black','white','slide','slideup','zoom','whip','wipe','circle','doors','leak','bands','reveal','tilt'].forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=t('tr_'+k);s.appendChild(o);});
-  s.value=lsGet('pmc_trans','fade');if(!s.value)s.value='fade';
+  s.value=lsGet('pmc_trans','auto');if(!s.value)s.value='fade';
   if($('recSize'))$('recSize').value=lsGet('pmc_rsize','1');
   const sync=()=>{$('optFade').checked=s.value!=='cut';lsSet('pmc_trans',s.value);};
   s.onchange=()=>{sync();transDemo();try{saveSettings(true);}catch(e){}};
@@ -2805,7 +2805,8 @@ function applyTier(){
   const pro=isPro();
   document.querySelectorAll('.pro-only').forEach(e=>e.classList.toggle('locked',!pro));
   const q=$('qualSel');if(q){const o=q.querySelector('option[value="1080"]');if(o){o.disabled=!pro;o.textContent=(pro?'':'🔒 ')+t('q1080');}if(!pro&&q.value==='1080'){q.value='720';resizeStage();}}
-  if(pro&&look.id==='std'&&!lsGet('pmc_look','')){look=LOOKS.find(l=>l.id==='supermassive');try{renderLooks();}catch(e){}}
+  /* new users start on Auto (look by scene, switch effect, backlight fix); what they pick later is kept */
+  if(pro&&!lsGet('pmc_look','')){look=LOOKS.find(l=>l.id==='supermassive');lookAuto=true;autoVote='';autoN=0;try{renderLooks();}catch(e){}}
   if(!pro){if(!FREE_LOOKS.includes(look.id)){look=LOOKS[0];}const hd=$('optHD');if(hd)hd.checked=false;const fd=$('optFade');if(fd)fd.checked=false;transSync();const au=$('autoSel');if(au)au.value='0';
     if(typeof mode!=='undefined'&&mode!=='full'){mode='full';try{renderTiles();sendLive();}catch(e){}}}
   document.querySelectorAll('#modeSeg button').forEach(b=>{if(b.dataset.m!=='full')b.textContent=(pro?'':'🔒 ')+t(b.dataset.i18n);});

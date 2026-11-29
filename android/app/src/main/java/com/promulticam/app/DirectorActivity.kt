@@ -106,17 +106,18 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
     private val W get() = if (land) (if (brand.hd) 1920 else 1280) else (if (brand.hd) 1080 else 720)
     private val H get() = if (land) (if (brand.hd) 1080 else 720) else (if (brand.hd) 1920 else 1280)
     private var layout: String get() = sp.getString("layout", "full") ?: "full"; set(v) { sp.edit().putString("layout", v).apply() }
-    private var trans: String get() = sp.getString("trans", "fade") ?: "fade"; set(v) { sp.edit().putString("trans", v).apply() }
+    private var trans: String get() = sp.getString("trans", "auto") ?: "auto";   // new users start on Auto; what they pick is kept
+    set(v) { sp.edit().putString("trans", v).apply() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         Ui.init(this); Auth.init(this); Rtc.init(this)
         brand = Brand(this); brand.refresh()
-        autoLook = sp.getString("look", "supermassive") == "auto" && Auth.isPro
+        autoLook = sp.getString("look", "auto") == "auto" && Auth.isPro
         look = Looks.byId(if (autoLook) "supermassive" else sp.getString("look", "supermassive"))
         main.postDelayed(autoTick, 2500)
-        blMode = sp.getString("bl", "off") ?: "off"; if (blMode == "on") main.postDelayed({ blSet(true) }, 1500)
+        blMode = sp.getString("bl", "auto") ?: "auto"; if (blMode == "on") main.postDelayed({ blSet(true) }, 1500)
         resumeFile = intent.getStringExtra("resume")?.let { File(it) }
         main.postDelayed({ loadStill() }, 800)
         prog = Program(W, H); prog.setLook(look.f); prog.layout = layout; prog.trans = trans
