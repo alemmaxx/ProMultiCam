@@ -511,6 +511,15 @@ class EditorActivity : AppCompatActivity() {
                     val tl0 = Layer("text", 0L, total()); tl0.text = tx.first; tl0.x = tx.second; tl0.y = 0.1f; tl0.key = 7; tl0.anim = "none"; layers.add(tl0) } }
                 rebuild(0); toast(t("Done — each video can still be moved or resized", "Siap — setiap video masih boleh dialih atau diubah saiz")); made.forEach { makeProxy(it) } } }.start()
     }
+    private fun addPip(u: Uri) {
+        if (clips.isEmpty()) return
+        val w = wait(t("Loading video…", "Memuatkan video…"))
+        Thread { val f = copyIn(u, "pip_", ".mp4"); val pr = f?.let { probe(it) }
+            main.post { w.dismiss(); if (f == null || pr == null || pr.third <= 0) { toast(t("This video cannot be opened", "Video ini tidak boleh dibuka")); return@post }
+                snap(); val l = Layer("pip", tl.time, minOf(total(), tl.time + pr.third)); l.file = f.absolutePath; l.ar = pr.first.toFloat() / pr.second; l.vdur = pr.third; l.x = 0.5f; l.y = 0.32f; l.anim = "none"
+                if (l.e - l.s < 500_000) { l.s = maxOf(0, total() - minOf(pr.third, total())); l.e = total() }
+                layers.add(l); onSelect(Sel.L(layers.size - 1)); rebuild(tl.time); toast(t("Drag to move, two fingers to resize", "Seret untuk alih, dua jari untuk ubah saiz")); makeProxy(l) } }.start()
+    }
     /* up to 3 videos on top play at the same time, each in its own small player */
     /* a small 360p copy of a video on top, so the preview stays smooth (saving still uses the real video) */
     private fun makeProxy(l: Layer) {
