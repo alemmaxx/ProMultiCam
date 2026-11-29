@@ -21,6 +21,8 @@ import org.webrtc.CameraVideoCapturer
 object Focus {
     /* torch and brightness stay on when focus is changed later */
     var torch = false; var ev = 0
+    /* backlight fix: one stop darker, and the phone's own HDR scene mode when the phone has it */
+    var hdr = false; @Volatile var hdrOk = false
     fun light(cap: CameraVideoCapturer, front: Boolean, torchOn: Boolean, evStep: Int): Boolean { torch = torchOn; ev = evStep; return tap(cap, 0.5f, 0.5f, front, true) }
     private fun session(cap: Any): Any? {
         var c: Class<*>? = cap.javaClass
@@ -49,10 +51,13 @@ object Focus {
                 if (ch.get(CameraCharacteristics.CONTROL_AVAILABLE_VIDEO_STABILIZATION_MODES)?.contains(CameraMetadata.CONTROL_VIDEO_STABILIZATION_MODE_ON) == true)
                     rb.set(CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE, CameraMetadata.CONTROL_VIDEO_STABILIZATION_MODE_ON)
                 rb.set(CaptureRequest.CONTROL_MODE, CameraMetadata.CONTROL_MODE_AUTO)
+                val scenes = ch.get(CameraCharacteristics.CONTROL_AVAILABLE_SCENE_MODES) ?: intArrayOf()
+                hdrOk = hdr && scenes.contains(CameraMetadata.CONTROL_SCENE_MODE_HDR)
+                if (hdrOk) { rb.set(CaptureRequest.CONTROL_MODE, CameraMetadata.CONTROL_MODE_USE_SCENE_MODE); rb.set(CaptureRequest.CONTROL_SCENE_MODE, CameraMetadata.CONTROL_SCENE_MODE_HDR) }
                 if (torch && ch.get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true) rb.set(CaptureRequest.FLASH_MODE, CameraMetadata.FLASH_MODE_TORCH)
                 ch.get(CameraCharacteristics.CONTROL_AE_COMPENSATION_RANGE)?.let { r -> val st = ch.get(CameraCharacteristics.CONTROL_AE_COMPENSATION_STEP)?.toFloat() ?: 0.33f
                     // ev = -2..+2 (in half stops of light)
-                    rb.set(CaptureRequest.CONTROL_AE_EXPOSURE_COMPENSATION, Math.round(ev * 0.5f / maxOf(0.05f, st)).coerceIn(r.lower, r.upper)) }
+                    rb.set(CaptureRequest.CONTROL_AE_EXPOSURE_COMPENSATION, Math.round((ev - (if (hdr) 2 else 0)) * 0.5f / maxOf(0.05f, st)).coerceIn(r.lower, r.upper)) }
                 val afModes = ch.get(CameraCharacteristics.CONTROL_AF_AVAILABLE_MODES) ?: intArrayOf()
                 if (auto) {
                     if (afModes.contains(CameraMetadata.CONTROL_AF_MODE_CONTINUOUS_VIDEO)) rb.set(CaptureRequest.CONTROL_AF_MODE, CameraMetadata.CONTROL_AF_MODE_CONTINUOUS_VIDEO)

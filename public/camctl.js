@@ -40,7 +40,9 @@ window.ccDo=async function(tr,op,v){
       else if(fm.includes('continuous')){adv.focusMode='continuous';await ap(tr,adv);}
     },350);return true;}
   if(op==='afz'){s.afZoom=!!v;return true;}
-  if(op==='ec'){s.ec=Number(v);const adv={exposureCompensation:Number(v)};if((c.exposureMode||[]).includes('continuous'))adv.exposureMode='continuous';return ap(tr,adv);}
+  /* backlight fix from the Director: one step darker so bright windows keep their detail (the Director lifts the dark parts) */
+  if(op==='bl'){s.bl=!!v;const r=rng(c.exposureCompensation);if(!r)return false;const adv={exposureCompensation:Math.max(r.min,Math.min(r.max,(s.ec||0)-(s.bl?1:0)))};if((c.exposureMode||[]).includes('continuous'))adv.exposureMode='continuous';return ap(tr,adv);}
+  if(op==='ec'){s.ec=Number(v);const r0=rng(c.exposureCompensation);const adv={exposureCompensation:r0?Math.max(r0.min,Math.min(r0.max,Number(v)-(s.bl?1:0))):Number(v)};if((c.exposureMode||[]).includes('continuous'))adv.exposureMode='continuous';return ap(tr,adv);}
   if(op==='wb'){s.wb=v;if(v==='auto')return ap(tr,{whiteBalanceMode:'continuous'});
     const r=rng(c.colorTemperature);if(!r)return false;const k=Math.max(r.min,Math.min(r.max,WB[v]||5500));return ap(tr,{whiteBalanceMode:'manual',colorTemperature:k});}
   if(op==='torch'){s.torch=!!v;return ap(tr,{torch:!!v});}

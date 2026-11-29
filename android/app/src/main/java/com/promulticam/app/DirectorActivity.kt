@@ -116,6 +116,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         autoLook = sp.getString("look", "supermassive") == "auto" && Auth.isPro
         look = Looks.byId(if (autoLook) "supermassive" else sp.getString("look", "supermassive"))
         main.postDelayed(autoTick, 2500)
+        blMode = sp.getString("bl", "off") ?: "off"; if (blMode == "on") main.postDelayed({ blSet(true) }, 1500)
         resumeFile = intent.getStringExtra("resume")?.let { File(it) }
         main.postDelayed({ loadStill() }, 800)
         prog = Program(W, H); prog.setLook(look.f); prog.layout = layout; prog.trans = trans
@@ -298,14 +299,30 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         main.postDelayed({ if (!stopped) fpsLoop() }, 1000)
     }
     private fun sendFmt() { srcs.forEach { it.data?.send(mapOf("t" to "fmt", "v" to if (land) "l" else "p")) }; refreshOverlay() }
-    private fun paintChips() { srcChip.text = mainSrc?.name ?: t("Director phone", "Telefon Pengarah"); lookChip.text = (if (autoLook) "Auto · " else "") + lookName(look) }
+    private fun paintChips() { srcChip.text = mainSrc?.name ?: t("Director phone", "Telefon Pengarah"); lookChip.text = (if (blOn) "🌗 " else "") + (if (autoLook) "Auto · " else "") + lookName(look) }
 
     /* Auto style: every 1.5 s look at the scene (dark place, food, faces, white product); change only after it is the same 3 times, and slowly */
     private var autoLook = false; private var autoVote = ""; private var autoN = 0
     private val autoTick: Runnable = object : Runnable { override fun run() {
         if (isDestroyed) return
-        if (autoLook && mainSrc != null) prog.sample { px -> val sc = Looks.scene(px); main.post { autoVote(sc) } }
+        if ((autoLook || blMode == "auto") && mainSrc != null) prog.sample { px -> val sc = Looks.scene(px); val bk = Looks.backlit(px); main.post { autoVote(sc); blVote(bk) } }
         main.postDelayed(this, 1500) } }
+    /* Backlight fix (off / auto / on): the cameras go one stop darker (and use the phone's own HDR when it has it), the Director lifts the dark parts */
+    private var blMode = "off"; private var blOn = false; private var blN = 0; private var blSince = 0L
+    private fun blSet(on: Boolean) {
+        if (on == blOn) return; blOn = on; blSince = android.os.SystemClock.uptimeMillis(); prog.setBacklight(on)
+        srcs.forEach { blSend(it) }; paintChips()
+    }
+    private fun blSend(s: Src) {
+        if (s.local) cam?.let { c -> Focus.hdr = blOn; Focus.light(c.capturer, c.front, Focus.torch, Focus.ev)
+            if (blOn) main.postDelayed({ if (Focus.hdrOk) toast(t("📱 This phone's own HDR is on", "📱 HDR telefon ini dihidupkan")) }, 700) }
+        else s.data?.send(mapOf("t" to "cc", "op" to "bl", "v" to blOn))
+    }
+    private fun blVote(b: Int) {
+        if (blMode != "auto") return
+        if (!blOn) { blN = if (b > 0) blN + 1 else 0; if (blN >= 3) { blN = 0; blSet(true); toast(t("🌗 Backlight fix on (bright light behind)", "🌗 Lawan cahaya dihidupkan (cahaya terang di belakang)")) } }
+        else { blN = if (b < 0) blN + 1 else 0; if (blN >= 5 && android.os.SystemClock.uptimeMillis() - blSince > 20_000) { blN = 0; blSet(false) } }
+    }
     private fun autoVote(sc: String) {
         if (!autoLook) return
         if (sc == autoVote) autoN++ else { autoVote = sc; autoN = 1 }
@@ -354,6 +371,14 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
             grid.addView(b, p)
         }
         s.body.addView(grid)
+        s.body.addView(Ui.section(this, "🌗 " + t("Backlight fix", "Lawan cahaya")))
+        val blRow = LinearLayout(this); blRow.orientation = LinearLayout.HORIZONTAL; val blb = ArrayList<Button>()
+        for ((id, name) in listOf("off" to t("Off", "Tutup"), "auto" to "Auto", "on" to t("On", "Buka"))) {
+            val b = Ui.pill(this, name, blMode == id) { blMode = id; sp.edit().putString("bl", id).apply(); blN = 0; blSet(id == "on"); blb.forEachIndexed { j, p -> Ui.setPill(this, p, listOf("off", "auto", "on")[j] == blMode) } }
+            blb.add(b); blRow.addView(b, LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(4, 6, 4, 6) }) }
+        s.body.addView(blRow)
+        s.body.addView(Ui.hint(this, t("For bright windows or lights behind people: keeps the background visible and brightens faces. Camera phones with their own HDR use it.",
+            "Untuk tingkap atau lampu terang di belakang: latar belakang kekal nampak dan muka jadi cerah. Telefon kamera yang ada HDR sendiri akan guna HDR itu.")))
         s.body.addView(Ui.section(this, t("Layout", "Susun atur")))
         val lay = LinearLayout(this); lay.orientation = LinearLayout.HORIZONTAL
         val lb = ArrayList<Button>()
@@ -880,9 +905,11 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
                 link.send(mapOf("t" to "fmt", "v" to if (land) "l" else "p"))
                 link.send(mapOf("t" to "q", "hi" to (enc != null)))
                 sendLive(); toast(s.name + t(" joined", " menyertai"))
+                if (blOn) main.postDelayed({ if (srcs.contains(s)) blSend(s) }, 2500)
             }
             "probe" -> link.send(mapOf("t" to "info", "name" to t("Director", "Pengarah"), "cams" to srcs.size, "code" to code))
             "ph" -> onPhoto(s, msg)
+            "hdr" -> if (msg["ok"] == true) toast("📱 " + s.name + ": " + t("phone's own HDR on", "HDR telefon dihidupkan"))
             "stat" -> { val b = (msg["batt"] as? Number)?.toInt() ?: -1; if (b in 0..15 && msg["charging"] != true) toast(s.name + ": " + t("battery ", "bateri ") + b + "%") }
         }
     }

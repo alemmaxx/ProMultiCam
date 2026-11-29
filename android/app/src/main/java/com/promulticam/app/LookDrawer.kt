@@ -12,7 +12,7 @@ class LookDrawer : RendererCommon.GlDrawer {
     @Volatile var cm: FloatArray = ID.copyOf()
     @Volatile var co: FloatArray = floatArrayOf(0f, 0f, 0f, 0f)
     var alpha = 1f
-    @Volatile var sharp = 0f; @Volatile var lift = 0f   // detail boost and lighter shadows
+    @Volatile var sharp = 0f; @Volatile var lift = 0f; @Volatile var bl = 0f   // bl: backlight fix 0..1   // detail boost and lighter shadows
     /* move part of the way from one style to another (0..1): used when Auto changes the style, so it never jumps */
     fun blend(a: String, b: String, t: Float) { val (m1, o1) = Looks.matrix(a); val (m2, o2) = Looks.matrix(b); val x = LookDrawer(); x.setLook(a); val y = LookDrawer(); y.setLook(b)
         cm = FloatArray(16) { m1[it] + (m2[it] - m1[it]) * t }; co = FloatArray(4) { o1[it] + (o2[it] - o1[it]) * t }; sharp = x.sharp + (y.sharp - x.sharp) * t; lift = x.lift + (y.lift - x.lift) * t }
@@ -20,7 +20,7 @@ class LookDrawer : RendererCommon.GlDrawer {
         sharp = Regex("sharp\\(([0-9.]+)\\)").find(f)?.groupValues?.get(1)?.toFloatOrNull() ?: -(Regex("soft\\(([0-9.]+)\\)").find(f)?.groupValues?.get(1)?.toFloatOrNull() ?: 0f)
         lift = Regex("lift\\(([0-9.]+)\\)").find(f)?.groupValues?.get(1)?.toFloatOrNull() ?: 0f }
 
-    private class Prog(val id: Int, val pos: Int, val tc: Int, val texMat: Int, val cm: Int, val co: Int, val al: Int, val s: IntArray, val sh: Int, val px: Int, val lf: Int)
+    private class Prog(val id: Int, val pos: Int, val tc: Int, val texMat: Int, val cm: Int, val co: Int, val al: Int, val s: IntArray, val sh: Int, val px: Int, val lf: Int, val bl: Int)
     private var oes: Prog? = null; private var rgb: Prog? = null; private var yuv: Prog? = null
 
     override fun drawOes(tex: Int, texMatrix: FloatArray, fw: Int, fh: Int, vx: Int, vy: Int, vw: Int, vh: Int) {
@@ -56,7 +56,7 @@ class LookDrawer : RendererCommon.GlDrawer {
         GLES20.glUniformMatrix4fv(p.cm, 1, false, cm, 0)
         GLES20.glUniform4fv(p.co, 1, co, 0)
         GLES20.glUniform1f(p.al, alpha)
-        GLES20.glUniform1f(p.sh, sharp); GLES20.glUniform1f(p.lf, lift)
+        GLES20.glUniform1f(p.sh, sharp); GLES20.glUniform1f(p.lf, lift); GLES20.glUniform1f(p.bl, bl)
         val k = if (sharp < 0f) 2f else 1f   // softening reaches a little further (smoother skin, less grain)
         GLES20.glUniform2f(p.px, if (fw > 0) k / fw else 0.001f, if (fh > 0) k / fh else 0.001f)
     }
@@ -68,7 +68,7 @@ class LookDrawer : RendererCommon.GlDrawer {
         return Prog(id, GLES20.glGetAttribLocation(id, "in_pos"), GLES20.glGetAttribLocation(id, "in_tc"),
             GLES20.glGetUniformLocation(id, "tex_mat"), GLES20.glGetUniformLocation(id, "cm"), GLES20.glGetUniformLocation(id, "co"),
             GLES20.glGetUniformLocation(id, "al"), IntArray(samplers.size) { GLES20.glGetUniformLocation(id, samplers[it]) },
-            GLES20.glGetUniformLocation(id, "sh"), GLES20.glGetUniformLocation(id, "px"), GLES20.glGetUniformLocation(id, "lf"))
+            GLES20.glGetUniformLocation(id, "sh"), GLES20.glGetUniformLocation(id, "px"), GLES20.glGetUniformLocation(id, "lf"), GLES20.glGetUniformLocation(id, "bl"))
     }
     private fun shader(type: Int, src: String): Int { val s = GLES20.glCreateShader(type); GLES20.glShaderSource(s, src); GLES20.glCompileShader(s); return s }
 
@@ -81,8 +81,9 @@ class LookDrawer : RendererCommon.GlDrawer {
 attribute vec4 in_pos; attribute vec4 in_tc; uniform mat4 tex_mat; varying vec2 tc;
 void main(){ gl_Position = in_pos; tc = (tex_mat * in_tc).xy; }"""
         private const val LOOK = """
-uniform mat4 cm; uniform vec4 co; uniform float al; uniform float sh; uniform vec2 px; uniform float lf;
-vec4 look(vec3 c){ c = pow(max(c, 0.0), vec3(1.0 - lf * 0.45));
+uniform mat4 cm; uniform vec4 co; uniform float al; uniform float sh; uniform vec2 px; uniform float lf; uniform float bl;
+vec4 look(vec3 c){ if (bl > 0.0) { vec3 k = vec3(2.4 * bl); c = clamp((1.0 + k) * c / (1.0 + k * c) * (1.0 - bl * 0.06 * c * c * c * c), 0.0, 1.0); }
+  c = pow(max(c, 0.0), vec3(1.0 - lf * 0.45));
   vec3 r = clamp((cm * vec4(c, 1.0)).rgb + co.rgb, 0.0, 1.0); return vec4(r * al, al); }"""
         private const val FRAG_OES = "#extension GL_OES_EGL_image_external : require\nprecision mediump float; varying vec2 tc; uniform samplerExternalOES tex;" + LOOK +
             "\nvoid main(){ vec3 c = texture2D(tex, tc).rgb; if (sh != 0.0) { vec3 n = texture2D(tex, tc + vec2(px.x, 0.0)).rgb + texture2D(tex, tc - vec2(px.x, 0.0)).rgb + texture2D(tex, tc + vec2(0.0, px.y)).rgb + texture2D(tex, tc - vec2(0.0, px.y)).rgb;" +

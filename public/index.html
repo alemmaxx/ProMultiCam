@@ -584,6 +584,10 @@ body.land .cam-bot .g3 .btn,body.land .cam-tools .btn{min-height:40px;padding:6p
   <div class="sheet">
     <div class="row-between"><h3 data-i18n="looks"></h3><button class="icon-btn" aria-label="Close" onclick="closeSheet('styleSheet')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="looks" id="looks" style="flex-wrap:wrap"></div>
+    <span class="sec" data-i18n="blT"></span>
+    <div class="seg" id="blSeg"><button data-b="off" data-i18n="bl_off"></button><button data-b="auto" data-i18n="bl_auto"></button><button data-b="on" data-i18n="bl_on"></button></div>
+    <span class="hint" data-i18n="blHint"></span>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="blf1" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="table" tableValues="0.000 0.096 0.186 0.270 0.348 0.421 0.490 0.554 0.615 0.672 0.726 0.776 0.824 0.868 0.910 0.949 0.985"/><feFuncG type="table" tableValues="0.000 0.096 0.186 0.270 0.348 0.421 0.490 0.554 0.615 0.672 0.726 0.776 0.824 0.868 0.910 0.949 0.985"/><feFuncB type="table" tableValues="0.000 0.096 0.186 0.270 0.348 0.421 0.490 0.554 0.615 0.672 0.726 0.776 0.824 0.868 0.910 0.949 0.985"/></feComponentTransfer></filter><filter id="blf2" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="table" tableValues="0.000 0.128 0.239 0.337 0.423 0.500 0.569 0.630 0.686 0.737 0.782 0.823 0.860 0.893 0.923 0.948 0.970"/><feFuncG type="table" tableValues="0.000 0.128 0.239 0.337 0.423 0.500 0.569 0.630 0.686 0.737 0.782 0.823 0.860 0.893 0.923 0.948 0.970"/><feFuncB type="table" tableValues="0.000 0.128 0.239 0.337 0.423 0.500 0.569 0.630 0.686 0.737 0.782 0.823 0.860 0.893 0.923 0.948 0.970"/></feComponentTransfer></filter><filter id="blf3" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="table" tableValues="0.000 0.157 0.286 0.393 0.483 0.560 0.626 0.684 0.735 0.779 0.818 0.852 0.881 0.906 0.926 0.943 0.955"/><feFuncG type="table" tableValues="0.000 0.157 0.286 0.393 0.483 0.560 0.626 0.684 0.735 0.779 0.818 0.852 0.881 0.906 0.926 0.943 0.955"/><feFuncB type="table" tableValues="0.000 0.157 0.286 0.393 0.483 0.560 0.626 0.684 0.735 0.779 0.818 0.852 0.881 0.906 0.926 0.943 0.955"/></feComponentTransfer></filter><filter id="blf4" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="table" tableValues="0.000 0.185 0.327 0.440 0.531 0.607 0.670 0.724 0.770 0.809 0.842 0.870 0.893 0.912 0.926 0.935 0.940"/><feFuncG type="table" tableValues="0.000 0.185 0.327 0.440 0.531 0.607 0.670 0.724 0.770 0.809 0.842 0.870 0.893 0.912 0.926 0.935 0.940"/><feFuncB type="table" tableValues="0.000 0.185 0.327 0.440 0.531 0.607 0.670 0.724 0.770 0.809 0.842 0.870 0.893 0.912 0.926 0.935 0.940"/></feComponentTransfer></filter></svg>
     <span class="sec" data-i18n="layout"></span>
     <div class="seg" id="modeSeg">
       <button data-m="full" class="on" data-i18n="mFull"></button>
@@ -1344,7 +1348,8 @@ function sceneOf(d){let n=0,lum=0,food=0,skin=0,white=0;for(let i=0;i+3<d.length
 let lookPrev=null,lookAt=0;
 function fParse(f){const o={};String(f||'').replace(/([a-z-]+)\(([-\d.]+)(deg|px)?\)/g,(_,k,v)=>{o[k]=parseFloat(v);return '';});return o;}
 const F_DEF={brightness:1,contrast:1,saturate:1,sepia:0,grayscale:0,'hue-rotate':0,blur:0};
-function lookF(){const f=look.f||'none';if(!lookPrev)return f;const q=Math.min(1,(performance.now()-lookAt)/1500);if(q>=1){lookPrev=null;return f;}
+function lookF(){const b=blLv>0?' url(#blf'+blLv+')':'';const f0=lookF0();return b?(f0==='none'?b.trim():f0+b):f0;}
+function lookF0(){const f=look.f||'none';if(!lookPrev)return f;const q=Math.min(1,(performance.now()-lookAt)/1500);if(q>=1){lookPrev=null;return f;}
   const e=q*q*(3-2*q),a=fParse(lookPrev),b=fParse(f),ks=[...new Set([...Object.keys(a),...Object.keys(b)])];
   return ks.map(k=>{const d=F_DEF[k]??0,v=(a[k]??d)+((b[k]??d)-(a[k]??d))*e;return k+'('+v.toFixed(3)+(k==='hue-rotate'?'deg':k==='blur'?'px':'')+')';}).join(' ')||'none';}
 let autoVote='',autoN=0;const autoCv=document.createElement('canvas');autoCv.width=autoCv.height=32;
@@ -1352,6 +1357,23 @@ setInterval(()=>{if(!lookAuto||!isPro())return;const src=sources.find(x=>x.id===
   try{const c=autoCv.getContext('2d',{willReadFrequently:true});c.drawImage(v,0,0,32,32);const sc=sceneOf(c.getImageData(0,0,32,32).data);
     if(sc===autoVote)autoN++;else{autoVote=sc;autoN=1;}
     if(autoN>=3&&sc!==look.id){lookPrev=look.f||'none';lookAt=performance.now();look=LOOKS.find(l=>l.id===sc)||look;$('lblLook').textContent='Auto · '+t('l_'+look.id);}}catch(e){}},1500);
+/* Backlight fix: lowers the cameras' exposure a little (so bright windows keep detail) and lifts the dark parts (faces, food).
+   Auto turns it on when the main camera faces bright light. Camera phones with their own HDR use it (app). */
+let blMode=lsGet('pmc_bl','off'),blOn=false,blLv=0,blVote=0,blSince=0;
+function blSend(s){try{s.conn&&s.conn.send({t:'cc',op:'bl',v:blOn});}catch(e){}if(s.local&&localStream){try{ccDo(localStream.getVideoTracks()[0],'bl',blOn);}catch(e){}}}
+function blSet(on){if(on===blOn)return;blOn=on;blSince=performance.now();sources.forEach(blSend);blPaint();}
+setInterval(()=>{const want=blOn?4:0;if(blLv!==want){blLv+=want>blLv?1:-1;}},300);
+function blScore(d){let n=0,hi=0,cl=0,cn=0,el=0,en=0;for(let y=0;y<32;y++)for(let x=0;x<32;x++){const i=(y*32+x)*4,l=(.299*d[i]+.587*d[i+1]+.114*d[i+2])/255;n++;if(l>.92)hi++;if(x>=8&&x<24&&y>=8&&y<24){cl+=l;cn++;}else{el+=l;en++;}}
+  return {hi:hi/n,c:cl/cn,e:el/en};}
+const blCv=document.createElement('canvas');blCv.width=blCv.height=32;
+setInterval(()=>{if(blMode!=='auto')return;const src=sources.find(x=>x.id===mainId),v=src&&src.video;if(!v||v.readyState<2)return;
+  try{const c=blCv.getContext('2d',{willReadFrequently:true});c.drawImage(v,0,0,32,32);const q=blScore(c.getImageData(0,0,32,32).data);
+    const back=(q.hi>.12&&q.c<.45&&q.e-q.c>.12)||(q.hi>.25&&q.c<.5),clear=q.hi<.03||q.c>.55;
+    if(!blOn){blVote=back?blVote+1:0;if(blVote>=3){blVote=0;blSet(true);toast(t('blAutoOn'));}}
+    else{blVote=clear?blVote+1:0;if(blVote>=5&&performance.now()-blSince>20000){blVote=0;blSet(false);}}}catch(e){}},1500);
+function blPaint(){const g=$('blSeg');if(g)[...g.children].forEach(b=>b.classList.toggle('on',b.dataset.b===blMode));const l=$('lblLook');if(l)l.textContent=(blOn?'🌗 ':'')+(lookAuto?'Auto · ':'')+t('l_'+look.id);}
+function blInit(){const g=$('blSeg');if(!g||g.dataset.ok)return;g.dataset.ok=1;[...g.children].forEach(b=>b.onclick=()=>{blMode=b.dataset.b;lsSet('pmc_bl',blMode);blVote=0;blSet(blMode==='on');blPaint();});blSet(blMode==='on');blPaint();}
+setTimeout(blInit,800);
 let peers=[], roomCode='', sources=[], mainId=null, secId=null, mode='full', wantMain=null;
 let statTimer=null;
 let recorder=null, saver=null, recStart=0, recTimer=null, drawTimer=null, actx=null, adest=null, aNode=null, localStream=null;
@@ -1360,7 +1382,7 @@ function renderLooks(){
   const lb=$('looks');lb.innerHTML='';
   {const b=document.createElement('button');const lk=!isPro();b.textContent=(lk?'🔒 ':'')+t('l_auto');b.className=lookAuto?'on':'';b.onclick=()=>{if(lk){openPro();return;}lookAuto=true;autoVote='';autoN=0;lsSet('pmc_look','auto');[...lb.children].forEach(x=>x.classList.toggle('on',x===b));$('lblLook').textContent='Auto · '+t('l_'+look.id);toast(t('autoLookOn'),3500);};lb.appendChild(b);}
   LOOKS.forEach(l=>{const b=document.createElement('button');const lk=!isPro()&&!FREE_LOOKS.includes(l.id);b.textContent=(lk?'🔒 ':'')+t('l_'+l.id);b.className=l.id===look.id&&!lookAuto?'on':'';b.onclick=()=>{if(lk){openPro();return;}look=l;lookSave();track('look',{id:l.id});[...lb.children].forEach(x=>x.classList.toggle('on',x===b));$('lblLook').textContent=t('l_'+l.id);};lb.appendChild(b);});
-  $('lblLook').textContent=(lookAuto?'Auto · ':'')+t('l_'+look.id);
+  blPaint();
 }
 
 function newCode(){return String(Math.floor(100000+Math.random()*900000));}
@@ -1416,7 +1438,8 @@ function openPeer(id,isCode,onTaken){
       if(!d||!d.t)return;
       if(d.t==='probe'){conn.send({t:'info',name:getName(),cams:sources.length,code:roomCode});setTimeout(()=>{try{conn.close();}catch(e){}},1500);return;}
       if(d.t==='hello'&&overLimit(conn.peer)){try{conn.send({t:'full'});}catch(e){}setTimeout(()=>{try{conn.close();}catch(e){}},500);toast(t('limitCams'),4000);return;}
-      if(d.t==='hello'){const s=getSrc(conn.peer,d.name);s.conn=conn;s.via=d.via||'wifi';renderTiles();renderConnList();sendLive();conn.send({t:'welcome',name:getName()});conn.send({t:'fmt',v:$('aspectSel').value});conn.send({t:'q',hi:recActive()});}
+      if(d.t==='hdr'){if(d.ok){const s=sources.find(x=>x.id===conn.peer);toast('📱 '+(s?s.name:'')+': '+t('hdrOn'));}return;}
+      if(d.t==='hello'){const s=getSrc(conn.peer,d.name);s.conn=conn;if(blOn)setTimeout(()=>blSend(s),2500);s.via=d.via||'wifi';renderTiles();renderConnList();sendLive();conn.send({t:'welcome',name:getName()});conn.send({t:'fmt',v:$('aspectSel').value});conn.send({t:'q',hi:recActive()});}
       if(d.t&&d.t.startsWith('hd')){hdRecv(conn,d);return;}
       if(d.t==='flip'||d.t==='rot'){const s=sources.find(x=>x.id===conn.peer);if(s&&!s.rotManual){setRot(s,d.t==='rot'?Number(d.v)||0:(d.on?180:0));renderConnList();}}
       if(d.t==='caps'){const s=sources.find(x=>x.id===conn.peer);if(s){s.caps=d;updateZoomUI();}}

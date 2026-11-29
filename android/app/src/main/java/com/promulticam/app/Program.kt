@@ -54,6 +54,9 @@ class Program(@Volatile var W: Int, @Volatile var H: Int) {
         }
     }
 
+    /* backlight fix: lifts dark parts and keeps bright parts soft; changes slowly (about 1 s) */
+    @Volatile private var blTo = 0f
+    fun setBacklight(on: Boolean) { blTo = if (on) 1f else 0f }
     fun setLook(f: String) { h.post { lookTo = null; lookF = f; look.setLook(f) } }
     /* change the style slowly (about 1.5 s) instead of in one jump */
     fun setLookSmooth(f: String) { h.post { if (f == lookF) return@post; lookFrom = lookF; lookTo = f; lookAt = SystemClock.uptimeMillis() } }
@@ -186,6 +189,7 @@ class Program(@Volatile var W: Int, @Volatile var H: Int) {
         lookTo?.let { to -> val p = ((SystemClock.uptimeMillis() - lookAt) / 1500f).coerceIn(0f, 1f); look.blend(lookFrom, to, p * p * (3 - 2 * p)); if (p >= 1f) { lookF = to; lookTo = null } }
         GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, fbo[cur])
         GLES20.glViewport(0, 0, W, H); GLES20.glClearColor(0f, 0f, 0f, 1f); GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
+        look.bl += (blTo - look.bl) * 0.06f; if (kotlin.math.abs(blTo - look.bl) < 0.01f) look.bl = blTo
         look.alpha = 1f
         val s = second
         val G = floatArrayOf(0.784f, 0.643f, 0.361f)

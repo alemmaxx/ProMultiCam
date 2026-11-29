@@ -32,6 +32,16 @@ object Looks {
     fun byId(id: String?) = ALL.firstOrNull { it.id == id } ?: ALL[1]
     val AUTO_SET = listOf("supermassive", "malam", "sedap", "produk", "wajah")
 
+    /* bright light behind the subject? (tiny RGBA copy, 32×32): 1 = yes, -1 = clearly not, 0 = unsure */
+    fun backlit(px: ByteArray): Int {
+        var n = 0; var hi = 0; var cl = 0f; var cn = 0; var el = 0f; var en = 0
+        for (y in 0 until 32) for (x in 0 until 32) { val i = (y * 32 + x) * 4; if (i + 2 >= px.size) continue
+            val l = (0.299f * (px[i].toInt() and 255) + 0.587f * (px[i + 1].toInt() and 255) + 0.114f * (px[i + 2].toInt() and 255)) / 255f
+            n++; if (l > 0.92f) hi++; if (x in 8..23 && y in 8..23) { cl += l; cn++ } else { el += l; en++ } }
+        if (n == 0 || cn == 0 || en == 0) return 0
+        val h = hi.toFloat() / n; val c = cl / cn; val e = el / en
+        return when { (h > 0.12f && c < 0.45f && e - c > 0.12f) || (h > 0.25f && c < 0.5f) -> 1; h < 0.03f || c > 0.55f -> -1; else -> 0 }
+    }
     /* what the camera sees, from a tiny copy of the picture (RGBA bytes): dark place, food, faces, white product, or general */
     fun scene(px: ByteArray): String {
         var n = 0; var lum = 0.0; var food = 0; var skin = 0; var white = 0
