@@ -158,7 +158,7 @@ class VideosActivity : AppCompatActivity() {
                     val deg = when (o) { 6 -> 90f; 3 -> 180f; 8 -> 270f; else -> 0f }
                     if (deg != 0f) b = Bitmap.createBitmap(b, 0, 0, b.width, b.height, android.graphics.Matrix().apply { postRotate(deg) }, true)
                     val bo = java.io.ByteArrayOutputStream(); b.compress(Bitmap.CompressFormat.JPEG, 94, bo)
-                    File(Photo.dir(this), "Import_" + System.currentTimeMillis() + "_" + np + ".jpg").writeBytes(bo.toByteArray()); np++; continue } val out = Store.newFile(this, "Import"); contentResolver.openInputStream(u)?.use { i -> out.outputStream().use { i.copyTo(it) } }; n++ } catch (e: Exception) {}
+                    File(Photo.dir(this), "Import_" + System.currentTimeMillis() + "_" + np + ".jpg").writeBytes(bo.toByteArray()); np++; continue }; val out = Store.newFile(this, "Import"); contentResolver.openInputStream(u)?.use { i -> out.outputStream().use { i.copyTo(it) } }; n++ } catch (e: Exception) {}
             main.post { toast(listOfNotNull(if (n > 0) t("$n video(s) imported", "$n video diimport") else null, if (np > 0) t("$np photo(s) added to Photos", "$np gambar ditambah ke Gambar") else null).joinToString(" · ").ifEmpty { t("Nothing imported", "Tiada yang diimport") })
                 if (np > 0 && n == 0) photosTab = true; load() }
         }.start()
