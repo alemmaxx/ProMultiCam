@@ -95,6 +95,9 @@ label.lbl{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:
 .looks::-webkit-scrollbar{display:none}
 .looks button{flex:0 0 auto;min-height:36px;border-radius:999px;padding:6px 14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:700 13px var(--f);white-space:nowrap}
 .looks button.on{background:var(--gold);color:var(--on-gold);border-color:var(--gold)}
+#looks{display:grid!important;grid-template-columns:repeat(3,1fr);gap:8px;overflow:visible}
+#looks button{min-width:0;white-space:normal;line-height:1.15;padding:8px 6px;font-size:12.5px;text-align:center;border-radius:14px;min-height:44px}
+#looks button:first-child{grid-column:1/-1}
 .seg{display:flex;gap:6px}
 .seg button{flex:1;min-height:38px;border:0;border-radius:8px;background:var(--soft2);color:var(--ink);font:700 13px var(--f)}
 .seg button.on{background:var(--gold);color:var(--on-gold)}
@@ -162,6 +165,8 @@ body.ur90 .sheet,body.ur270 .sheet{max-height:92vw}
 .item .tx span{font-size:12px;color:var(--muted)}
 .rec-item{flex-wrap:wrap}
 .rec-item .tx b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rthumb{flex:0 0 auto;width:56px;height:76px;border-radius:10px;background:#1b1a17 center/cover no-repeat;border:1px solid var(--line);cursor:pointer;position:relative}
+.rthumb::after{content:'▶';position:absolute;inset:auto 4px 3px auto;font-size:11px;color:#fff;text-shadow:0 1px 3px #000}
 .rec-item .acts{flex:1 1 100%;display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
 .rec-item .acts .btn{width:100%;min-width:0;min-height:42px;padding:6px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .codebox{background:var(--gold2);border:1px solid var(--gold);border-radius:12px;padding:12px;display:flex;justify-content:space-between;align-items:center}
@@ -1226,6 +1231,13 @@ async function previewRec(it){
   document.getElementById('pvSave').onclick=()=>saveToPhone(b,it.name);
   v.src=URL.createObjectURL(b);bx.style.display='flex';v.play().catch(()=>{});
 }
+/* a small picture of each saved video (like the app), kept so it is made only once */
+const RTH={};
+async function recThumb(it){const k='pmc_th_'+it.name;if(RTH[it.name])return RTH[it.name];try{const c=it.done&&localStorage.getItem(k);if(c){RTH[it.name]=c;return c;}}catch(e){}
+  try{const b=await savedBlob(it.h,mimeOf(it.name));const u=URL.createObjectURL(b);const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.src=u;
+    await new Promise(r=>{v.onloadeddata=r;v.onerror=r;setTimeout(r,5000);});await new Promise(r=>{v.onseeked=r;try{v.currentTime=Math.min(1,(isFinite(v.duration)?v.duration:2)/3);}catch(e){r();}setTimeout(r,3000);});
+    const cv=document.createElement('canvas');cv.width=112;cv.height=Math.round(112*(v.videoHeight||16)/(v.videoWidth||9));cv.getContext('2d').drawImage(v,0,0,cv.width,cv.height);URL.revokeObjectURL(u);
+    const d=cv.toDataURL('image/jpeg',0.7);RTH[it.name]=d;if(it.done)try{localStorage.setItem(k,d);}catch(e){}return d;}catch(e){return null;}}
 async function listSaved(boxId){
   if(!boxId&&$('slave').classList.contains('show'))return;
   const box=$(boxId||'files');if(!box||box.id==='sfiles')return;
@@ -1253,7 +1265,8 @@ async function listSaved(boxId){
   if(box.id!=='files'){const hd=document.createElement('span');hd.className='sec';hd.textContent=t('savedRecs');box.appendChild(hd);}
   items.forEach(it=>{
     const d=document.createElement('div');d.className='item rec-item';
-    d.innerHTML='<span class="dot ok"></span><div class="tx"><b></b><span></span></div><div class="acts"></div>';const acts=d.querySelector('.acts');
+    d.innerHTML='<div class="rthumb"></div><span class="dot ok"></span><div class="tx"><b></b><span></span></div><div class="acts"></div>';const acts=d.querySelector('.acts');
+    {const th=d.querySelector('.rthumb');th.onclick=()=>previewRec(it);recThumb(it).then(u=>{if(u)th.style.backgroundImage='url('+u+')';});}
     d.querySelector('b').textContent=it.name;
     const mc=it.marks?it.marks.trim().split('\n').filter(Boolean).length-1:0;
     d.querySelector('.tx span').textContent=(it.size/1048576).toFixed(1)+' MB'+(mc>0?' · '+t('markers',{n:mc}):'')+(it.done?'':' · '+t('recovered'))+(it.clean?' · '+t('cleanTag'):'')+(draftNames().includes(it.name)?' · '+t('draftTag'):'');
