@@ -591,6 +591,8 @@ body.land .cam-bot .g3 .btn,body.land .cam-tools .btn{min-height:40px;padding:6p
     <div class="seg" id="blSeg"><button data-b="off" data-i18n="bl_off"></button><button data-b="auto" data-i18n="bl_auto"></button><button data-b="on" data-i18n="bl_on"></button></div>
     <span class="sec" data-i18n="zebT"></span>
     <div class="seg" id="zebSeg"><button data-z="0" data-i18n="bl_off"></button><button data-z="1" data-i18n="bl_on"></button></div>
+    <span class="sec" data-i18n="cmT"></span>
+    <div class="seg" id="cmSeg"><button data-c="0" data-i18n="bl_off"></button><button data-c="1" data-i18n="bl_on"></button></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="blf1" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="table" tableValues="0.000 0.104 0.200 0.288 0.368 0.443 0.512 0.576 0.636 0.691 0.743 0.791 0.836 0.878 0.916 0.952 0.985"/><feFuncG type="table" tableValues="0.000 0.104 0.200 0.288 0.368 0.443 0.512 0.576 0.636 0.691 0.743 0.791 0.836 0.878 0.916 0.952 0.985"/><feFuncB type="table" tableValues="0.000 0.104 0.200 0.288 0.368 0.443 0.512 0.576 0.636 0.691 0.743 0.791 0.836 0.878 0.916 0.952 0.985"/></feComponentTransfer></filter><filter id="blf2" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="table" tableValues="0.000 0.143 0.263 0.366 0.454 0.532 0.600 0.660 0.713 0.760 0.803 0.840 0.874 0.904 0.929 0.951 0.970"/><feFuncG type="table" tableValues="0.000 0.143 0.263 0.366 0.454 0.532 0.600 0.660 0.713 0.760 0.803 0.840 0.874 0.904 0.929 0.951 0.970"/><feFuncB type="table" tableValues="0.000 0.143 0.263 0.366 0.454 0.532 0.600 0.660 0.713 0.760 0.803 0.840 0.874 0.904 0.929 0.951 0.970"/></feComponentTransfer></filter><filter id="blf3" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="table" tableValues="0.000 0.178 0.317 0.429 0.520 0.596 0.660 0.715 0.763 0.803 0.838 0.868 0.894 0.915 0.933 0.946 0.955"/><feFuncG type="table" tableValues="0.000 0.178 0.317 0.429 0.520 0.596 0.660 0.715 0.763 0.803 0.838 0.868 0.894 0.915 0.933 0.946 0.955"/><feFuncB type="table" tableValues="0.000 0.178 0.317 0.429 0.520 0.596 0.660 0.715 0.763 0.803 0.838 0.868 0.894 0.915 0.933 0.946 0.955"/></feComponentTransfer></filter><filter id="blf4" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="table" tableValues="0.000 0.211 0.364 0.480 0.571 0.645 0.705 0.755 0.797 0.832 0.862 0.886 0.906 0.921 0.932 0.938 0.940"/><feFuncG type="table" tableValues="0.000 0.211 0.364 0.480 0.571 0.645 0.705 0.755 0.797 0.832 0.862 0.886 0.906 0.921 0.932 0.938 0.940"/><feFuncB type="table" tableValues="0.000 0.211 0.364 0.480 0.571 0.645 0.705 0.755 0.797 0.832 0.862 0.886 0.906 0.921 0.932 0.938 0.940"/></feComponentTransfer></filter></svg>
     <span class="sec" data-i18n="layout"></span>
     <div class="seg" id="modeSeg">
@@ -1378,6 +1380,22 @@ setInterval(()=>{if(blMode!=='auto')return;const src=sources.find(x=>x.id===main
 function blPaint(){const g=$('blSeg');if(g)[...g.children].forEach(b=>b.classList.toggle('on',b.dataset.b===blMode));const l=$('lblLook');if(l)l.textContent=(blOn?'🌗 ':'')+(lookAuto?'Auto · ':'')+t('l_'+look.id);}
 function blInit(){const g=$('blSeg');if(!g||g.dataset.ok)return;g.dataset.ok=1;[...g.children].forEach(b=>b.onclick=()=>{blMode=b.dataset.b;lsSet('pmc_bl',blMode);blVote=0;blSet(blMode==='on');blPaint();});blSet(blMode==='on');blPaint();}
 setTimeout(blInit,800);
+/* colour match: each camera's grey/white is compared with the reference camera (the Director's own, or the one chosen),
+   and small red/green/blue gains make all angles look like one camera. Only near-grey parts count, so food colours do not. */
+let cmOn=lsGet('pmc_cm','1')==='1',cmRef='';const cmCv=document.createElement('canvas');cmCv.width=cmCv.height=32;
+function cmMeasure(v){try{const c=cmCv.getContext('2d',{willReadFrequently:true});c.drawImage(v,0,0,32,32);const d=c.getImageData(0,0,32,32).data;let r0=0,g0=0,b0=0,n=0,lt=0;
+  for(let i=0;i<d.length;i+=4){const r=d[i]/255,g=d[i+1]/255,b=d[i+2]/255,y=.299*r+.587*g+.114*b;lt+=y;const mx=Math.max(r,g,b),mn=Math.min(r,g,b);if(y>=.25&&y<=.92&&mx>0&&(mx-mn)/mx<.2){r0+=r;g0+=g;b0+=b;n++;}}
+  return {neu:n?[r0/n,g0/n,b0/n]:null,n,lum:lt/1024};}catch(e){return null;}}
+function cmGains(R,S){const L=c=>.299*c[0]+.587*c[1]+.114*c[2];const rl=L(R.neu),sl=L(S.neu);if(rl<=.01||sl<=.01)return [1,1,1];
+  const g=[0,1,2].map(k=>(R.neu[k]/rl)/Math.max(.01,S.neu[k]/sl));const gl=L(g);const br=S.lum>.02&&R.lum>.02?Math.min(1.12,Math.max(.88,Math.sqrt(R.lum/S.lum))):1;
+  return g.map(x=>Math.min(1.28,Math.max(.78,x/Math.max(.01,gl)*br)));}
+setInterval(()=>{if(document.hidden)return;const live=sources.filter(s=>s.video&&s.video.readyState>=2&&s.video.videoWidth);live.forEach(s=>{const m=cmMeasure(s.video);if(m)s.cm=m;});
+  const ok=s=>s.cm&&s.cm.n>=20&&s.cm.neu;const ref=live.find(s=>s.id===cmRef&&ok(s))||live.find(s=>s.local&&ok(s))||live.find(ok);
+  live.forEach(s=>{const cur=s.video._cg||[1,1,1];const tg=!cmOn||!ref||s===ref?[1,1,1]:ok(s)?cmGains(ref.cm,s.cm):cur;const nx=cur.map((x,k)=>x*.7+tg[k]*.3);
+    s.video._cg=Math.abs(nx[0]-1)+Math.abs(nx[1]-1)+Math.abs(nx[2]-1)<0.01?null:nx;});},2000);
+window.cmSetRef=(id,name)=>{cmRef=id;toast(t('cmRefSet',{name:name||''}));};
+function cmPaint(){const g=$('cmSeg');if(g)[...g.children].forEach(b=>b.classList.toggle('on',(b.dataset.c==='1')===cmOn));}
+setTimeout(()=>{const g=$('cmSeg');if(g)[...g.children].forEach(b=>b.onclick=()=>{cmOn=b.dataset.c==='1';lsSet('pmc_cm',cmOn?'1':'0');cmPaint();});cmPaint();},800);
 /* zebra: stripes over parts that are too bright — on this screen only, never in the recording */
 let zebOn=lsGet('pmc_zeb','0')==='1';const zebS=document.createElement('canvas');
 function zebPaint(){const g=$('zebSeg');if(g)[...g.children].forEach(b=>b.classList.toggle('on',(b.dataset.z==='1')===zebOn));const z=$('zebCv');if(z){z.classList.toggle('on',zebOn);if(!zebOn)z.getContext('2d').clearRect(0,0,z.width,z.height);}}
@@ -1451,6 +1469,7 @@ function openPeer(id,isCode,onTaken){
       if(!d||!d.t)return;
       if(d.t==='probe'){conn.send({t:'info',name:getName(),cams:sources.length,code:roomCode});setTimeout(()=>{try{conn.close();}catch(e){}},1500);return;}
       if(d.t==='hello'&&overLimit(conn.peer)){try{conn.send({t:'full'});}catch(e){}setTimeout(()=>{try{conn.close();}catch(e){}},500);toast(t('limitCams'),4000);return;}
+      if(d.t==='wide'){if(d.ok===false){const s=sources.find(x=>x.id===conn.peer);toast('📱 '+(s?s.name:'')+': '+t('noWide'));}return;}
       if(d.t==='hdr'){if(d.ok){const s=sources.find(x=>x.id===conn.peer);toast('📱 '+(s?s.name:'')+': '+t('hdrOn'));}return;}
       if(d.t==='hello'){const s=getSrc(conn.peer,d.name);s.conn=conn;if(blOn)setTimeout(()=>blSend(s),2500);s.via=d.via||'wifi';renderTiles();renderConnList();sendLive();conn.send({t:'welcome',name:getName()});conn.send({t:'fmt',v:$('aspectSel').value});conn.send({t:'q',hi:recActive()});}
       if(d.t&&d.t.startsWith('hd')){hdRecv(conn,d);return;}
@@ -1583,9 +1602,9 @@ function renderConnList(){
 }
 function ccDirOpen(){
   const s=sources.find(x=>x.id===mainId);if(!s){toast(t('ccPick'));return;}
-  if(s.local&&localStream){const tr=()=>localStream&&localStream.getVideoTracks()[0];ccOpen({name:s.name,caps:ccCaps(tr()),state:ccState(tr()),run:(op,v)=>op==='beauty'?ccBeauty(tr(),s.video):op==='beautyPref'?0:ccDo(tr(),op,v),tapHint:false});return;}
+  if(s.local&&localStream){const tr=()=>localStream&&localStream.getVideoTracks()[0];ccOpen({name:s.name,src:s.id,caps:ccCaps(tr()),state:ccState(tr()),run:(op,v)=>op==='beauty'?ccBeauty(tr(),s.video):op==='beautyPref'?0:ccDo(tr(),op,v),tapHint:false});return;}
   s.ccSt=s.ccSt||{lock:false,manual:false,ec:0,wb:'auto',torch:false,afZoom:true};
-  ccOpen({name:s.name,caps:s.caps&&s.caps.cc,state:s.ccSt,remote:true,run:(op,v)=>{try{s.conn&&s.conn.send({t:'cc',op,v});}catch(e){}if(op==='beauty')toast(t('beautySent',{name:s.name}));},tapHint:false});
+  ccOpen({name:s.name,src:s.id,caps:s.caps&&s.caps.cc,state:s.ccSt,remote:true,run:(op,v)=>{try{s.conn&&s.conn.send({t:'cc',op,v});}catch(e){}if(op==='beauty')toast(t('beautySent',{name:s.name}));},tapHint:false});
 }
 function camGuide(){if(!lsGet('pmc_camguide',''))openSheet('camGuideSheet');}
 function camGuideDone(){lsSet('pmc_camguide','1');closeSheet('camGuideSheet');}
@@ -1872,7 +1891,9 @@ function drawCover(v,x,y,w,h,zoom){
   const vw=v.videoWidth,vh=v.videoHeight;
   if(!vw||!vh){ctx.fillStyle='#111';ctx.fillRect(x,y,w,h);return;}
   /* look colours through the fast GL pass instead of the slow canvas filter */
-  let I=v,q=1;const F=ctx.filter;if(F&&F!=='none'&&window.PMCFX){const r=PMCFX.src(v,F,Math.max(w,h)*1.25);if(r){I=r.img;q=r.k;ctx.filter='none';}}
+  /* also this camera's colour-match gains and the backlight fix, in the same pass */
+  let I=v,q=1;const F=ctx.filter;let F2=F||'none',bl=0;if(F2.includes('url(')){const mm=F2.match(/blf(\d)/);bl=mm?Number(mm[1])/4:0;F2=F2.replace(/url\([^)]*\)/g,'').trim()||'none';}
+  const G=v._cg;if(window.PMCFX&&(F2!=='none'||bl>0||G)){const r=PMCFX.src(v,F2,Math.max(w,h)*1.25,{g:G||[1,1,1],b:bl});if(r){I=r.img;q=r.k;ctx.filter='none';}}
   try{
   /* crop box (part of the screen/picture to show), as fractions; full picture when not set */
   const C=v._crop,cx0=C?C.x*vw:0,cy0=C?C.y*vh:0,cw=C?Math.max(8,C.w*vw):vw,ch=C?Math.max(8,C.h*vh):vh;

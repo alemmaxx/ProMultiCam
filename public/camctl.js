@@ -41,6 +41,9 @@ window.ccDo=async function(tr,op,v){
     },350);return true;}
   if(op==='afz'){s.afZoom=!!v;return true;}
   /* backlight fix from the Director: one step darker so bright windows keep their detail (the Director lifts the dark parts) */
+  /* keep focus, brightness and colour as they are now (a hand or a pot in front changes nothing) */
+  if(op==='lock'){s.lock=!!v;const adv={};const fm=c.focusMode||[],em=c.exposureMode||[],wm=c.whiteBalanceMode||[];const m=v?'manual':'continuous';
+    if(fm.includes(m))adv.focusMode=m;if(em.includes(m))adv.exposureMode=m;if(wm.includes(m))adv.whiteBalanceMode=m;if(!Object.keys(adv).length)return false;return ap(tr,adv);}
   if(op==='bl'){s.bl=!!v;const r=rng(c.exposureCompensation);if(!r)return false;const adv={exposureCompensation:Math.max(r.min,Math.min(r.max,(s.ec||0)-(s.bl?1.5:0)))};if((c.exposureMode||[]).includes('continuous'))adv.exposureMode='continuous';return ap(tr,adv);}
   if(op==='ec'){s.ec=Number(v);const r0=rng(c.exposureCompensation);const adv={exposureCompensation:r0?Math.max(r0.min,Math.min(r0.max,Number(v)-(s.bl?1.5:0))):Number(v)};if((c.exposureMode||[]).includes('continuous'))adv.exposureMode='continuous';return ap(tr,adv);}
   if(op==='wb'){s.wb=v;if(v==='auto')return ap(tr,{whiteBalanceMode:'continuous'});
@@ -110,6 +113,10 @@ function render(){
   if(k.fm.length||k.fd){const row=el('div','cc-row');const c1=el('button','btn',t('ccAuto')+' · '+t('ccFocus'));c1.type='button';c1.onclick=()=>{s.lock=false;s.manual=false;target.run('auto');target.run('at',{x:0.5,y:0.5});toast(t('ccFocused'));};row.appendChild(c1);box.appendChild(row);}
   if(k.ec){box.appendChild(el('b','cc-h',t('ccExp')));box.appendChild(slider(k.ec,s.ec||0,v=>{s.ec=v;target.run('ec',v);},v=>(v>0?'+':'')+v.toFixed(1)));}
   if(k.torch&&target.torch!==false){const tb=el('button','btn'+(s.torch?' on':''),t('ccTorch'));tb.type='button';tb.onclick=()=>{s.torch=!s.torch;tb.classList.toggle('on',s.torch);target.run('torch',s.torch);};box.appendChild(tb);}
+  /* same as the app: lock focus & light, the 0.5× wide lens (app camera phones), colour reference */
+  {const lk=el('button','btn'+(s.lock?' on':''),'🔒 '+t('ccLock'));lk.type='button';lk.onclick=()=>{s.lock=!s.lock;lk.classList.toggle('on',s.lock);target.run('lock',s.lock);};box.appendChild(lk);}
+  if(target.remote){const wd=el('button','btn'+(s.wide?' on':''),'🔭 '+t('ccWide'));wd.type='button';wd.onclick=()=>{s.wide=!s.wide;wd.classList.toggle('on',s.wide);target.run('wide',s.wide);};box.appendChild(wd);}
+  if(target.src&&window.cmSetRef){const rf=el('button','btn','⭐ '+t('ccRef'));rf.type='button';rf.onclick=()=>{cmSetRef(target.src,target.name);};box.appendChild(rf);}
   const rs=el('button','btn btn-ghost',t('ccReset'));rs.type='button';rs.onclick=()=>{Object.assign(s,{lock:false,manual:false,ec:0,wb:'auto'});target.run('reset');render();};box.appendChild(rs);
   box.appendChild(el('p','hint',t('ccHidden')));
 }

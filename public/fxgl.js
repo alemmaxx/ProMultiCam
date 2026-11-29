@@ -28,13 +28,14 @@
   }
   const cache={};
   function matrixOf(f){
+    if(f==='none')return [];
     if(f in cache)return cache[f];
     let M=ID(),ok=true;const steps=[];const re=/([a-z-]+)\(\s*(-?[\d.]+)(deg|%)?\s*\)/g;let m,n=0;
     const rest=f.replace(re,'').trim();if(rest)ok=false;
     while(ok&&(m=re.exec(f))){let a=parseFloat(m[2]);if(m[3]==='%')a/=100;const o=op(m[1],a);if(!o){ok=false;break;}M=mul(o,M);steps.push(o);n++;}
     return cache[f]=(ok&&n&&n<=4)?steps:null;
   }
-  let gl=null,cv=null,prog=null,tex=null,uM=null,uO=null,uN=null,bad=false;
+  let gl=null,cv=null,prog=null,tex=null,uM=null,uO=null,uN=null,uG=null,uB=null,bad=false;
   function init(){
     if(gl||bad)return !!gl;
     try{cv=document.createElement('canvas');gl=cv.getContext('webgl',{premultipliedAlpha:false,alpha:false,antialias:false,depth:false,preserveDrawingBuffer:true});
@@ -42,7 +43,7 @@
       /* only worth it on a real graphics chip; a software stand-in is slower than the canvas filter */
       try{const di=gl.getExtension('WEBGL_debug_renderer_info'),rn=di?gl.getParameter(di.UNMASKED_RENDERER_WEBGL):'';if(!window.PMCFX_FORCE&&/swiftshader|llvmpipe|software|basic render/i.test(rn))throw 0;}catch(e){if(e===0)throw 0;}
       const vs='attribute vec2 p;varying vec2 u;void main(){u=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}';
-      const fs='precision mediump float;varying vec2 u;uniform sampler2D t;uniform mat3 M[4];uniform vec3 O[4];uniform int N;void main(){vec3 c=texture2D(t,u).rgb;for(int i=0;i<4;i++){if(i<N)c=clamp(M[i]*c+O[i],0.,1.);}gl_FragColor=vec4(c,1.);}';
+      const fs='precision mediump float;varying vec2 u;uniform sampler2D t;uniform mat3 M[4];uniform vec3 O[4];uniform int N;uniform vec3 G;uniform float B;void main(){vec3 c=clamp(texture2D(t,u).rgb*G,0.,1.);if(B>0.){vec3 k=vec3(3.*B);c=clamp((1.+k)*c/(1.+k*c)*(1.-B*.06*c*c*c*c),0.,1.);}for(int i=0;i<4;i++){if(i<N)c=clamp(M[i]*c+O[i],0.,1.);}gl_FragColor=vec4(c,1.);}';
       const sh=(ty,src)=>{const s=gl.createShader(ty);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw 0;return s;};
       prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,vs));gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw 0;gl.useProgram(prog);
       const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
@@ -50,14 +51,16 @@
       tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
       [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T].forEach(k=>gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE));
       gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
-      uM=gl.getUniformLocation(prog,'M');uO=gl.getUniformLocation(prog,'O');uN=gl.getUniformLocation(prog,'N');
+      uM=gl.getUniformLocation(prog,'M');uO=gl.getUniformLocation(prog,'O');uN=gl.getUniformLocation(prog,'N');uG=gl.getUniformLocation(prog,'G');uB=gl.getUniformLocation(prog,'B');
       cv.addEventListener('webglcontextlost',e=>{e.preventDefault();gl=null;bad=true;});
       return true;
     }catch(e){gl=null;bad=true;return false;}
   }
   let tSum=0,tN=0;
-  function src(v,f,maxSide){
-    if(!f||f==='none'||bad)return null;const M=matrixOf(f);if(!M||!init())return null;
+  /* x (optional): {g:[r,g,b] colour-match gains for this camera, b: backlight fix 0..1} */
+  function src(v,f,maxSide,x){
+    const g=x&&x.g||[1,1,1],bl=x&&x.b||0,plain=Math.abs(g[0]-1)+Math.abs(g[1]-1)+Math.abs(g[2]-1)<0.01&&bl<=0;
+    if(!f||bad||(f==='none'&&plain))return null;const M=matrixOf(f);if(!M||!init())return null;
     const vw=v.videoWidth||v.width,vh=v.videoHeight||v.height;if(!vw||!vh)return null;
     const k=Math.min(1,(maxSide||1920)/Math.max(vw,vh)),w=Math.max(2,Math.round(vw*k)),h=Math.max(2,Math.round(vh*k));
     const t0=performance.now();
@@ -66,7 +69,7 @@
       gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,v);
       /* GLSL mat3 is column-major */
       const mm=[],oo=[];M.forEach(A=>{mm.push(A[0],A[4],A[8],A[1],A[5],A[9],A[2],A[6],A[10]);oo.push(A[3],A[7],A[11]);});while(mm.length<36){mm.push(1,0,0,0,1,0,0,0,1);oo.push(0,0,0);}
-      gl.uniformMatrix3fv(uM,false,mm);gl.uniform3fv(uO,oo);gl.uniform1i(uN,M.length);
+      gl.uniformMatrix3fv(uM,false,mm);gl.uniform3fv(uO,oo);gl.uniform1i(uN,M.length);gl.uniform3fv(uG,g);gl.uniform1f(uB,bl);
       gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
       /* safety: if this phone is slow at it, go back to the normal filter for good */
       if(tN<30){tSum+=performance.now()-t0;tN++;if(tN===30&&tSum/tN>12){bad=true;}}
@@ -74,5 +77,5 @@
     }catch(e){return null;}
   }
   let off=false;try{off=localStorage.getItem('pmc_fxgl')==='off';}catch(e){}
-  window.PMCFX={src:(v,f,m)=>off?null:src(v,f,m),matrixOf,ok:()=>init(),setOff:b=>{off=!!b;},isOff:()=>off||bad};
+  window.PMCFX={src:(v,f,m,x)=>off?null:src(v,f,m,x),matrixOf,ok:()=>init(),setOff:b=>{off=!!b;},isOff:()=>off||bad};
 })();
