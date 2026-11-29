@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
 import android.content.pm.PackageManager
 import android.os.Build
 import android.text.InputType
@@ -132,7 +133,7 @@ class AdminActivity : PageActivity() {
     override fun build() {
         if (!Auth.isAdmin) { body.addView(Ui.label(this, t("Super Admin only.", "Untuk Super Admin sahaja."), 15f)); return }
         val r = Flow(this, Ui.px(this, 6))
-        tabs = listOf(t("Summary", "Ringkasan"), t("Customers", "Pelanggan"), t("Payments", "Bayaran"), t("Prices & promo", "Harga & Promo"), t("Support", "Sokongan")).mapIndexed { i, s ->
+        tabs = listOf(t("Summary", "Ringkasan"), t("Customers", "Pelanggan"), t("Payments", "Bayaran"), t("Prices & promo", "Harga & Promo"), t("Support", "Sokongan"), "📦 APK").mapIndexed { i, s ->
             Ui.pill(this, s, i == 0) { show(i) }.also { it.textSize = 13f; r.addView(it) } }
         root.addView(r, 1, Ui.lp(this, 8))
         show(intent.getIntExtra("tab", 0))
@@ -149,8 +150,28 @@ class AdminActivity : PageActivity() {
                     main.post { if (tab != i) return@post; body.removeAllViews(); prices(plans, promos) } }
                 4 -> { val th = Fs.list("supportChats", "lastAt", limit = 300)
                     main.post { if (tab != i) return@post; body.removeAllViews(); support(th) } }
+                5 -> { val d = try { Fs.get("config/release") } catch (e: Exception) { null }
+                    main.post { if (tab != i) return@post; body.removeAllViews(); release(d) } }
             }
         }
+    }
+    /* APK updates wait for the Super Admin: see what changed, test it, then approve; users get it within ~15 minutes */
+    private fun release(d: Fs.Doc?) {
+        val p = d?.n("pCode")?.toLong() ?: 0L; val l = d?.n("lCode")?.toLong() ?: 0L; val a = d?.n("approved")?.toLong() ?: 0L
+        val c = Ui.card(this); body.addView(c)
+        c.addView(Ui.label(this, t("Users have: ", "Versi pengguna: ") + (d?.s("lV")?.ifEmpty { null } ?: "—"), 15f, Color.WHITE, true))
+        if (d == null || p <= 0 || p <= l) { c.addView(Ui.label(this, t("No update waiting.", "Tiada kemas kini menunggu."), 14f, Ui.SUB), Ui.lp(this, 8)); return }
+        c.addView(Ui.label(this, t("Waiting: ", "Menunggu: ") + d.s("pV") + " · " + d.s("pDate") + " · " + String.format(Locale.US, "%.1f", d.n("pMb")) + " MB", 15f, Ui.GOLD, true), Ui.lp(this, 8))
+        c.addView(Ui.label(this, t("What changed", "Apa yang berubah"), 13f, Ui.SUB, true), Ui.lp(this, 10))
+        d.s("pNotes").split('\n').map { it.trim() }.filter { it.isNotEmpty() }.forEach { c.addView(Ui.label(this, "• $it", 13f, Color.WHITE), Ui.lp(this, 4)) }
+        c.addView(Ui.btn(this, "⬇  " + t("Download to test", "Muat turun untuk uji")) {
+            startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/alemmaxx/ProMultiCam/releases/download/app-pending/ProMultiCam.apk"))) }, Ui.lp(this, 12))
+        if (a == p) c.addView(Ui.label(this, t("✅ Approved — users get it within ~15 minutes.", "✅ Diluluskan — pengguna dapat dalam ~15 minit."), 14f, 0xFF5FB38C.toInt(), true), Ui.lp(this, 10))
+        else c.addView(Ui.btn(this, "✅  " + t("Approve & release", "Lulus & keluarkan"), true) {
+            AlertDialog.Builder(this).setMessage(t("Release ", "Keluarkan ") + d.s("pV") + t(" to all users?", " kepada semua pengguna?"))
+                .setPositiveButton(t("Release", "Keluarkan")) { _, _ -> bg { val ok = try { Fs.write("config/release", mapOf("approved" to p), now = listOf("approvedAt")) } catch (e: Exception) { false }
+                    main.post { toast(if (ok) t("Approved", "Diluluskan") else t("Failed", "Gagal")); show(5) } } }
+                .setNegativeButton(t("Cancel", "Batal"), null).show() }, Ui.lp(this, 10))
     }
     private fun status(u: Fs.Doc): Pair<String, Int> {
         val now = System.currentTimeMillis(); val ex = u.t("expiry")

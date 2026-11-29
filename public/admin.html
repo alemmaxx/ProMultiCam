@@ -90,7 +90,7 @@ th{color:var(--muted);font-weight:600;background:var(--card2)}
 
 <div class="hide" id="app">
   <div class="tabs" id="tabs">
-    <button data-t="sum" class="on"><i>📊</i>Ringkasan</button><button data-t="users"><i>👥</i>Pelanggan</button><button data-t="pays"><i>💳</i>Bayaran</button><button data-t="plans"><i>🏷️</i>Harga</button><button data-t="promos"><i>🎟️</i>Kod Promo</button><button data-t="support"><i>💬</i>Sokongan <b id="supCount" style="color:var(--bad)"></b></button>
+    <button data-t="sum" class="on"><i>📊</i>Ringkasan</button><button data-t="users"><i>👥</i>Pelanggan</button><button data-t="pays"><i>💳</i>Bayaran</button><button data-t="plans"><i>🏷️</i>Harga</button><button data-t="promos"><i>🎟️</i>Kod Promo</button><button data-t="support"><i>💬</i>Sokongan <b id="supCount" style="color:var(--bad)"></b></button><button data-t="rel"><i>📦</i>Kemas kini APK</button>
   </div>
   <div class="wrap">
     <section data-s="sum">
@@ -130,6 +130,9 @@ th{color:var(--muted);font-weight:600;background:var(--card2)}
         <span class="muted">Pelanggan masukkan kod ini di Akaun → Kod Promo untuk dapat Pro percuma. Setiap akaun hanya boleh guna kod yang sama sekali sahaja.</span>
       </div>
       <div class="card" style="margin-top:12px"><div class="tbl"><table><thead><tr><th>Kod</th><th>Hari Pro</th><th>Digunakan</th><th>Status</th><th></th></tr></thead><tbody id="pcBody"></tbody></table></div></div>
+    </section>
+    <section data-s="rel" class="hide">
+      <div class="card" style="max-width:620px" id="relBox"><span class="muted">Memuatkan…</span></div>
     </section>
     <section data-s="support" class="hide">
       <div class="sup-wrap">
@@ -179,8 +182,22 @@ function start(){
   unsubs.push(F.onSnapshot(F.query(F.collection(db,'payments'),F.orderBy('createdAt','desc'),F.limit(500)),s=>{pays=s.docs.map(d=>({id:d.id,...d.data()}));renderPays();renderStats();}));
   unsubs.push(F.onSnapshot(F.collection(db,'promos'),s=>renderPromos(s.docs.map(d=>({id:d.id,...d.data()})))));
   startSupport();
+  unsubs.push(F.onSnapshot(F.doc(db,'config/release'),s=>renderRel(s.data()||{})));
   F.getDoc(F.doc(db,'config/plans')).then(s=>{const d=s.data()||{};$('prM').value=d.monthly||'';$('prY').value=d.yearly||'';$('prT').value=d.trialDays??7;});
 }
+/* APK updates wait here: the Super Admin checks what changed, can test the APK, then approves; users get it within ~15 minutes */
+function renderRel(d){const b=$('relBox');if(!b)return;const p=Number(d.pCode||0),l=Number(d.lCode||0),a=Number(d.approved||0);
+  const esc2=x=>String(x||'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+  let h='<b>Versi pengguna sekarang:</b> '+(d.lV?esc2(d.lV):'—')+'<br>';
+  if(!p||p<=l){h+='<p class="muted" style="margin-top:10px">Tiada kemas kini menunggu.</p>';b.innerHTML=h;return;}
+  h+='<b>Menunggu kelulusan:</b> '+esc2(d.pV)+' · '+esc2(d.pDate)+' · '+esc2(d.pMb)+' MB';
+  const notes=String(d.pNotes||'').split('\n').map(x=>x.trim()).filter(Boolean);
+  h+='<div style="margin:10px 0"><b>Apa yang berubah</b><ul style="margin:6px 0 0 18px">'+(notes.length?notes.map(x=>'<li>'+esc2(x)+'</li>').join(''):'<li class="muted">—</li>')+'</ul></div>';
+  h+='<a class="btn" style="margin-right:8px" href="https://github.com/alemmaxx/ProMultiCam/releases/download/app-pending/ProMultiCam.apk">⬇ Muat turun untuk uji</a>';
+  if(a===p)h+='<p style="margin-top:10px;color:#5fb38c">✅ Diluluskan — pengguna dapat dalam ~15 minit.</p>';
+  else h+='<button class="btn btn-gold" id="relOk">✅ Lulus & keluarkan</button>';
+  b.innerHTML=h;const ok=$('relOk');if(ok)ok.onclick=async()=>{if(!confirm('Keluarkan '+d.pV+' kepada semua pengguna?'))return;ok.disabled=true;
+    try{await F.setDoc(F.doc(db,'config/release'),{approved:p,approvedAt:F.serverTimestamp()},{merge:true});toast('Diluluskan');}catch(e){ok.disabled=false;toast('Gagal: '+e.message);}};}
 const PLAN_LBL={admin:'Admin',trial:'Percubaan',monthly:'Bulanan',yearly:'Tahunan',promo:'Kod promo',free:'Percuma'};
 function status(u){const now=Date.now(),ex=u.expiry?.toMillis?.()||0;
   if(u.plan==='admin')return['ADMIN','p-ok'];

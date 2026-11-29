@@ -1,0 +1,56 @@
+name: Release approved APK
+
+# The Super Admin approves a waiting APK in the admin page (config/release.approved).
+# Every 15 minutes this checks: if the waiting build is approved and not out yet,
+# it becomes the one users get (release "app-latest" + the website's version.json).
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch: {}
+
+concurrency:
+  group: release-apk
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      HAS_SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT != '' }}
+    steps:
+      - name: Skip (no secret)
+        if: env.HAS_SA != 'true'
+        run: echo "no service account"
+      - uses: actions/checkout@v4
+        if: env.HAS_SA == 'true'
+      - name: Check the approval and release
+        if: env.HAS_SA == 'true'
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
+          PID=$(jq -r .project_id "$RUNNER_TEMP/sa.json"); echo "::add-mask::$PID"
+          gcloud auth activate-service-account --key-file="$RUNNER_TEMP/sa.json" --quiet; TOKEN=$(gcloud auth print-access-token); rm -f "$RUNNER_TEMP/sa.json"
+          URL="https://firestore.googleapis.com/v1/projects/$PID/databases/promulticam/documents/config/release"
+          DOC=$(curl -sS -H "Authorization: Bearer $TOKEN" "$URL" || echo '{}')
+          P=$(echo "$DOC" | jq -r '.fields.pCode.integerValue // "0"'); A=$(echo "$DOC" | jq -r '.fields.approved.integerValue // "0"'); L=$(echo "$DOC" | jq -r '.fields.lCode.integerValue // "0"')
+          SHA=$(echo "$DOC" | jq -r '.fields.pSha.stringValue // ""'); V=$(echo "$DOC" | jq -r '.fields.pV.stringValue // ""')
+          echo "waiting=$P approved=$A live=$L"
+          if [ "$P" = "0" ] || [ "$A" != "$P" ] || [ "$L" = "$P" ]; then echo "nothing to release"; exit 0; fi
+          R="${{ github.repository }}"
+          mkdir rel && gh release download app-pending -R "$R" -D rel -p ProMultiCam.apk -p version.json
+          # the waiting build must be the approved one
+          [ "$(jq -r .code rel/version.json)" = "$P" ] || { echo "waiting build changed; not releasing"; exit 0; }
+          gh release view app-latest -R "$R" >/dev/null 2>&1 || gh release create app-latest -R "$R" --title "ProMultiCam app" --notes "Latest app" --target main
+          gh release upload app-latest rel/ProMultiCam.apk rel/version.json -R "$R" --clobber
+          if [ -n "$SHA" ]; then git tag -f app-live "$SHA" && git push -f "https://x-access-token:${GH_TOKEN}@github.com/$R" app-live || true; fi
+          NOW=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          jq -n --arg c "$P" --arg v "$V" --arg at "$NOW" '{fields:{lCode:{integerValue:$c},lV:{stringValue:$v},lAt:{timestampValue:$at}}}' > body.json
+          curl -sS -f -X PATCH -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" "$URL?updateMask.fieldPaths=lCode&updateMask.fieldPaths=lV&updateMask.fieldPaths=lAt" --data @body.json > /dev/null
+          gh workflow run deploy.yml --ref main -R "$R"
+          echo "released $V"

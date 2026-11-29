@@ -53,13 +53,14 @@ jobs:
         if: env.HAS_SA == 'true'
         run: npx --yes firebase-tools@latest hosting:sites:create "$SITE" --project "$PID" --non-interactive || true
 
-      - name: Add the APK (built by the Build APK workflow)
+      - name: Add the APK version (approved by the Super Admin)
         if: env.HAS_SA == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p public/apk
-          if git fetch -q --depth=1 origin apk; then
-            git show origin/apk:version.json > public/apk/version.json
-          else echo "no APK yet"; fi
+          # the version users get: only the one the Super Admin approved (release "app-latest")
+          gh release download app-latest -R "${{ github.repository }}" -p version.json -O public/apk/version.json --clobber || echo "no approved APK yet"
 
       - name: Deploy
         if: env.HAS_SA == 'true'
