@@ -21,6 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       HAS_SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT != '' }}
+      APPROVAL: "off"   # "on" = new builds wait for the Super Admin approval
     steps:
       - uses: actions/checkout@v4
         with:
@@ -84,6 +85,17 @@ jobs:
           R="${{ github.repository }}"
           gh release view app-pending -R "$R" >/dev/null 2>&1 || gh release create app-pending -R "$R" --title "ProMultiCam app (waiting for approval)" --notes "Waiting for the Super Admin" --prerelease --target main
           gh release upload app-pending out/ProMultiCam.apk out/version.json -R "$R" --clobber
+      # Approval switch: 'off' = every new build goes to users straight away (as before); 'on' = it waits for the Super Admin.
+      - name: Send to everyone now (approval is switched off)
+        if: github.ref == 'refs/heads/main' && env.APPROVAL != 'on'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          R="${{ github.repository }}"
+          gh release view app-latest -R "$R" >/dev/null 2>&1 || gh release create app-latest -R "$R" --title "ProMultiCam app" --notes "Latest app" --target main
+          gh release upload app-latest out/ProMultiCam.apk out/version.json -R "$R" --clobber
+          git tag -f app-live "$GITHUB_SHA" && git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" app-live
+          gh workflow run deploy.yml --ref main -R "$R" && echo "released to everyone"
       - name: Tell the Super Admin what changed
         if: github.ref == 'refs/heads/main' && env.HAS_SA == 'true'
         env:
@@ -94,8 +106,9 @@ jobs:
           gcloud auth activate-service-account --key-file="$RUNNER_TEMP/sa.json" --quiet; TOKEN=$(gcloud auth print-access-token); rm -f "$RUNNER_TEMP/sa.json"
           git fetch -q --tags || true
           if git rev-parse -q --verify refs/tags/app-live >/dev/null; then NOTES=$(git log app-live..HEAD --no-merges --pretty='%s' -- android/ | head -40); else NOTES=$(git log -15 --no-merges --pretty='%s' -- android/); fi
-          jq -n --arg n "$NOTES" --arg sha "$GITHUB_SHA" --slurpfile v out/version.json --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-            '{fields:{pCode:{integerValue:($v[0].code|tostring)},pV:{stringValue:$v[0].v},pDate:{stringValue:$v[0].date},pMb:{doubleValue:$v[0].mb},pSha:{stringValue:$sha},pNotes:{stringValue:$n},pAt:{timestampValue:$at}}}' > "$RUNNER_TEMP/rel.json"
+          jq -n --arg n "$NOTES" --arg sha "$GITHUB_SHA" --slurpfile v out/version.json --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --arg auto "$([ "$APPROVAL" = on ] && echo 0 || echo 1)" \
+            '{fields:{pCode:{integerValue:($v[0].code|tostring)},pV:{stringValue:$v[0].v},pDate:{stringValue:$v[0].date},pMb:{doubleValue:$v[0].mb},pSha:{stringValue:$sha},pNotes:{stringValue:$n},pAt:{timestampValue:$at}} + (if $auto == "1" then {approved:{integerValue:($v[0].code|tostring)},lCode:{integerValue:($v[0].code|tostring)},lV:{stringValue:$v[0].v},lAt:{timestampValue:$at}} else {} end)}' > "$RUNNER_TEMP/rel.json"
           Q="updateMask.fieldPaths=pCode&updateMask.fieldPaths=pV&updateMask.fieldPaths=pDate&updateMask.fieldPaths=pMb&updateMask.fieldPaths=pSha&updateMask.fieldPaths=pNotes&updateMask.fieldPaths=pAt"
+          [ "$APPROVAL" = on ] || Q="$Q&updateMask.fieldPaths=approved&updateMask.fieldPaths=lCode&updateMask.fieldPaths=lV&updateMask.fieldPaths=lAt"
           curl -sS -f -X PATCH -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
             "https://firestore.googleapis.com/v1/projects/$PID/databases/promulticam/documents/config/release?$Q" --data @"$RUNNER_TEMP/rel.json" > /dev/null && echo "waiting for approval"

@@ -1798,6 +1798,8 @@ function watchTurn(cb){
   return ()=>{window.removeEventListener('deviceorientation',h);window.removeEventListener('orientationchange',oc);};
 }
 let dirTurn=0,dirTurnWatch=null;
+/* the back camera turns one way, the front (selfie) camera the other way */
+function dirRotFor(need){return (typeof dirFacing!=='undefined'&&dirFacing==='user')?need:(360-need)%360;}
 function isSide(n){return n===90||n===270;}
 function effLand(){const scrL=window.innerWidth>window.innerHeight;
   if($('master').classList.contains('show'))return scrL!==isSide(dirTurn);
@@ -1808,7 +1810,7 @@ function setLand(){document.body.classList.toggle('land',$('master').classList.c
 window.addEventListener('resize',()=>{clearTimeout(window._slT);window._slT=setTimeout(setLand,200);});
 function onDirTurn(need){
   dirTurn=need;const b=document.body;b.classList.remove('ur90','ur180','ur270');if(need)b.classList.add('ur'+need);
-  const l=sources.find(x=>x.local);if(l&&!l.rotManual){setRot(l,(360-need)%360);renderConnList();}
+  const l=sources.find(x=>x.local);if(l&&!l.rotManual){setRot(l,dirRotFor(need));renderConnList();}
   setLand();setTimeout(()=>{document.querySelectorAll('.tile video').forEach(sizeTileVid);rotateHint();},350);
 }
 /* ---------- live switch transitions (only drawn for ~0.3–0.5 s after a switch) ---------- */
@@ -3597,7 +3599,7 @@ async function flipTrack(stream,facing){
 let dirFacing='environment';
 async function dirFlip(){
   const s=sources.find(x=>x.id==='local');if(!s||!localStream)return;
-  try{const r=await flipTrack(localStream,dirFacing);if(r.facing===dirFacing)toast(t('flipFail'));dirFacing=r.facing;
+  try{const r=await flipTrack(localStream,dirFacing);if(r.facing===dirFacing)toast(t('flipFail'));dirFacing=r.facing;if(!s.rotManual)setRot(s,dirRotFor(dirTurn));
     s.video.srcObject=null;s.video.srcObject=localStream;s.video.play().catch(()=>{});
     let c={};try{c=r.track.getCapabilities?r.track.getCapabilities():{};}catch(e){}
     s.caps={zoom:c.zoom?{min:c.zoom.min,max:c.zoom.max,step:c.zoom.step||0.1}:null,cc:ccCaps(r.track)};s.zoom=s.caps.zoom?c.zoom.min:1;
