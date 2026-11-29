@@ -23,6 +23,13 @@ object Focus {
     var torch = false; var ev = 0
     /* backlight fix: one stop darker, and the phone's own HDR scene mode when the phone has it */
     var hdr = false; @Volatile var hdrOk = false
+    /* backlight fix: how much darker (half stops), changed one small step at a time so the picture never jumps */
+    @Volatile var blEv = 0; private val ui = Handler(android.os.Looper.getMainLooper())
+    fun backlight(cap: CameraVideoCapturer, front: Boolean, on: Boolean) {
+        hdr = on; val to = if (on) 2 else 0
+        fun step() { if (blEv == to) return; blEv += if (to > blEv) 1 else -1; light(cap, front, torch, ev); ui.postDelayed({ step() }, 400) }
+        ui.removeCallbacksAndMessages(null); step()
+    }
     /* hdrBlock: the phone's HDR made the video slow, so only the app's backlight fix is used
        wide: the 0.5× ultra-wide lens (when the phone has one); lock: focus, brightness and colour stay as they are now */
     var hdrBlock = false; var wide = false; @Volatile var wideOk = false; var lock = false
@@ -67,12 +74,12 @@ object Focus {
                     wideOk = zr.lower < 0.95f; if (wide && wideOk) rb.set(CaptureRequest.CONTROL_ZOOM_RATIO, maxOf(zr.lower, 0.5f)) }
                 rb.set(CaptureRequest.CONTROL_MODE, CameraMetadata.CONTROL_MODE_AUTO)
                 val scenes = ch.get(CameraCharacteristics.CONTROL_AVAILABLE_SCENE_MODES) ?: intArrayOf()
-                hdrOk = hdr && !hdrBlock && scenes.contains(CameraMetadata.CONTROL_SCENE_MODE_HDR)
+                hdrOk = false   // the phone's HDR scene mode is not used for video: on some phones it made the picture dark or slow (photos still use the phone's HDR)
                 if (hdrOk) { rb.set(CaptureRequest.CONTROL_MODE, CameraMetadata.CONTROL_MODE_USE_SCENE_MODE); rb.set(CaptureRequest.CONTROL_SCENE_MODE, CameraMetadata.CONTROL_SCENE_MODE_HDR) }
                 if (torch && ch.get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true) rb.set(CaptureRequest.FLASH_MODE, CameraMetadata.FLASH_MODE_TORCH)
                 ch.get(CameraCharacteristics.CONTROL_AE_COMPENSATION_RANGE)?.let { r -> val st = ch.get(CameraCharacteristics.CONTROL_AE_COMPENSATION_STEP)?.toFloat() ?: 0.33f
                     // ev = -2..+2 (in half stops of light)
-                    rb.set(CaptureRequest.CONTROL_AE_EXPOSURE_COMPENSATION, Math.round((ev - (if (hdr) 3 else 0)) * 0.5f / maxOf(0.05f, st)).coerceIn(r.lower, r.upper)) }
+                    rb.set(CaptureRequest.CONTROL_AE_EXPOSURE_COMPENSATION, Math.round((ev - blEv) * 0.5f / maxOf(0.05f, st)).coerceIn(r.lower, r.upper)) }
                 val afModes = ch.get(CameraCharacteristics.CONTROL_AF_AVAILABLE_MODES) ?: intArrayOf()
                 if (lock) {   // keep focus, brightness and colour as they are: a hand or a pot in front changes nothing
                     rb.set(CaptureRequest.CONTROL_AE_LOCK, true); rb.set(CaptureRequest.CONTROL_AWB_LOCK, true)

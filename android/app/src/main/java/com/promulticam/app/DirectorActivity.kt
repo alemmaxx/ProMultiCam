@@ -350,8 +350,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         srcs.forEach { blSend(it) }; paintChips()
     }
     private fun blSend(s: Src) {
-        if (s.local) cam?.let { c -> Focus.hdr = blOn; Focus.light(c.capturer, c.front, Focus.torch, Focus.ev)
-            if (blOn) main.postDelayed({ if (Focus.hdrOk) toast(t("📱 This phone's own HDR is on", "📱 HDR telefon ini dihidupkan")) }, 700) }
+        if (s.local) cam?.let { c -> Focus.backlight(c.capturer, c.front, blOn) }
         else s.data?.send(mapOf("t" to "cc", "op" to "bl", "v" to blOn))
     }
     private fun blVote(b: Int) {

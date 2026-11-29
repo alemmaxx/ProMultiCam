@@ -44,8 +44,8 @@ window.ccDo=async function(tr,op,v){
   /* keep focus, brightness and colour as they are now (a hand or a pot in front changes nothing) */
   if(op==='lock'){s.lock=!!v;const adv={};const fm=c.focusMode||[],em=c.exposureMode||[],wm=c.whiteBalanceMode||[];const m=v?'manual':'continuous';
     if(fm.includes(m))adv.focusMode=m;if(em.includes(m))adv.exposureMode=m;if(wm.includes(m))adv.whiteBalanceMode=m;if(!Object.keys(adv).length)return false;return ap(tr,adv);}
-  if(op==='bl'){s.bl=!!v;const r=rng(c.exposureCompensation);if(!r)return false;const adv={exposureCompensation:Math.max(r.min,Math.min(r.max,(s.ec||0)-(s.bl?1.5:0)))};if((c.exposureMode||[]).includes('continuous'))adv.exposureMode='continuous';return ap(tr,adv);}
-  if(op==='ec'){s.ec=Number(v);const r0=rng(c.exposureCompensation);const adv={exposureCompensation:r0?Math.max(r0.min,Math.min(r0.max,Number(v)-(s.bl?1.5:0))):Number(v)};if((c.exposureMode||[]).includes('continuous'))adv.exposureMode='continuous';return ap(tr,adv);}
+  if(op==='bl'){s.bl=!!v;const r=rng(c.exposureCompensation);if(!r)return false;const adv={exposureCompensation:Math.max(r.min,Math.min(r.max,(s.ec||0)-(s.bl?1:0)))};if((c.exposureMode||[]).includes('continuous'))adv.exposureMode='continuous';return ap(tr,adv);}
+  if(op==='ec'){s.ec=Number(v);const r0=rng(c.exposureCompensation);const adv={exposureCompensation:r0?Math.max(r0.min,Math.min(r0.max,Number(v)-(s.bl?1:0))):Number(v)};if((c.exposureMode||[]).includes('continuous'))adv.exposureMode='continuous';return ap(tr,adv);}
   if(op==='wb'){s.wb=v;if(v==='auto')return ap(tr,{whiteBalanceMode:'continuous'});
     const r=rng(c.colorTemperature);if(!r)return false;const k=Math.max(r.min,Math.min(r.max,WB[v]||5500));return ap(tr,{whiteBalanceMode:'manual',colorTemperature:k});}
   if(op==='torch'){s.torch=!!v;return ap(tr,{torch:!!v});}

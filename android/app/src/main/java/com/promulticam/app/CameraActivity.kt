@@ -242,8 +242,7 @@ class CameraActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
                 // the Director changes this camera: front/back, torch, brightness
                 "flip" -> { c.flip(); view.setMirror(c.front); Focus.torch = false; toast(t("Camera switched by the Director", "Kamera ditukar oleh Pengarah")) }
                 // backlight fix from the Director: darker exposure + the phone's own HDR when it has it; tell the Director which
-                "bl" -> { Focus.hdr = msg["v"] == true; Focus.light(c.capturer, c.front, Focus.torch, Focus.ev)
-                    if (Focus.hdr) main.postDelayed({ link.send(mapOf("t" to "hdr", "ok" to Focus.hdrOk)) }, 600); Unit }
+                "bl" -> { Focus.backlight(c.capturer, c.front, msg["v"] == true); Unit }
                 "light" -> { val on = msg["torch"] == true; val e = (msg["ev"] as? Number)?.toInt() ?: 0
                     main.postDelayed({ Focus.light(c.capturer, c.front, on, e) }, 50); Unit }
                 else -> {} }; Unit }

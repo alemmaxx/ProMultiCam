@@ -41,7 +41,7 @@ object Looks {
         if (n == 0 || cn == 0 || en == 0) return 0
         val h = hi.toFloat() / n; val c = cl / cn; val e = el / en; val k = dk.toFloat() / n
         // bright light behind, or a bright window inside a dark room (too much light and too much dark at once)
-        return when { (h > 0.12f && c < 0.45f && e - c > 0.12f) || (h > 0.25f && c < 0.5f) || (h > 0.05f && k > 0.3f) -> 1; (h < 0.02f && k < 0.2f) || c > 0.6f -> -1; else -> 0 }
+        return when { (h > 0.12f && c < 0.45f && e - c > 0.12f) || (h > 0.25f && c < 0.5f) || (h > 0.10f && k > 0.35f) -> 1; (h < 0.02f && k < 0.2f) || c > 0.6f -> -1; else -> 0 }
     }
     /* what the camera sees, from a tiny copy of the picture (RGBA bytes): dark place, food, faces, white product, or general */
     fun scene(px: ByteArray): String {
