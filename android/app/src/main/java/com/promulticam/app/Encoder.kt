@@ -23,6 +23,7 @@ class Encoder(private val W: Int, private val H: Int, fd: FileDescriptor, privat
     lateinit var surface: Surface; private set
     @Volatile var running = false; private set
     @Volatile var paused = false; private set
+    @Volatile var written = false; private set   // true once the file really gets pictures (the first ones wait for the sound)
     private var t0 = 0L
     @Volatile private var pausedNs = 0L
     private var pauseAt = 0L
@@ -61,7 +62,7 @@ class Encoder(private val W: Int, private val H: Int, fd: FileDescriptor, privat
             if (i == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) synchronized(lock) { vTrack = muxer.addTrack(venc.outputFormat); startMuxerIfReady() }
             else if (i >= 0) {
                 val buf = venc.getOutputBuffer(i)
-                if (buf != null && info.size > 0 && info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG == 0) synchronized(lock) { if (started) muxer.writeSampleData(vTrack, buf, info) }
+                if (buf != null && info.size > 0 && info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG == 0) synchronized(lock) { if (started) { muxer.writeSampleData(vTrack, buf, info); written = true } }
                 venc.releaseOutputBuffer(i, false)
                 if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) break
             } else if (eosSent && ++idle > 150) break

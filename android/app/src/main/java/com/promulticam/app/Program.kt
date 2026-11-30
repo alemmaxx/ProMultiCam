@@ -119,7 +119,10 @@ class Program(@Volatile var W: Int, @Volatile var H: Int) {
     /* continue / resume: keep the last recorded picture, then play the switch effect from it into the new part */
     fun holdLast() { h.post { if (fbW > 0) { cur = 1 - cur; hasFrozen = false } } }
     /* continuing a video: hold the last picture of the earlier part a moment (so the recording catches it), then play the switch effect */
-    fun fadeIn(holdMs: Long = 0, len: Float = 450f, soft: Boolean = false) { h.post { if (fbW > 0) { hasFrozen = true; transLen = len; transAt = SystemClock.uptimeMillis() + holdMs; if (soft) eff = "fade" else pickEff() } } }
+    private var joinHold = -1L
+    fun fadeIn(holdMs: Long = 0, len: Float = 450f, soft: Boolean = false) { h.post { if (fbW > 0) { hasFrozen = true; transLen = len; if (soft) eff = "fade" else pickEff()
+        // a joined part: keep the earlier picture until the file really receives pictures, then fade (else the fade is lost)
+        if (soft) { joinHold = holdMs; transAt = SystemClock.uptimeMillis() + 3_600_000L } else transAt = SystemClock.uptimeMillis() + holdMs } } }
     fun fromStill(b: Bitmap) {
         h.post {
             val e = egl0 ?: return@post; e.makeCurrent(); if (fbW != W || fbH != H) makeFbos()
@@ -258,6 +261,7 @@ class Program(@Volatile var W: Int, @Volatile var H: Int) {
                     fill(fd1, f, r[0].toInt(), (H - r[1] - r[3]).toInt(), r[2].toInt(), r[3].toInt(), zoomMain) } }
         }
         // switch effect: fade (or dip to black) from the last picture of the previous angle
+        if (joinHold >= 0) { val e0 = enc; if (e0 == null || e0.written) { transAt = SystemClock.uptimeMillis() + joinHold; joinHold = -1 } }
         val p = (SystemClock.uptimeMillis() - transAt) / transLen
         if (hasFrozen && p < 1f && trans != "cut" && trans != "none") {
             GLES20.glEnable(GLES20.GL_BLEND); GLES20.glBlendFunc(GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA)
