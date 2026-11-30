@@ -32,6 +32,7 @@ object Focus {
     }
     /* hdrBlock: the phone's HDR made the video slow, so only the app's backlight fix is used
        wide: the 0.5× ultra-wide lens (when the phone has one); lock: focus, brightness and colour stay as they are now */
+    var eis = true   // steady video (crops the picture a little); off in Photo mode so the screen shows the whole photo
     var hdrBlock = false; var wide = false; @Volatile var wideOk = false; var lock = false
     /* lamps flicker at the mains frequency: 60 Hz in these countries, 50 Hz elsewhere (Malaysia: 50) */
     private val HZ60 = setOf("US", "CA", "MX", "BR", "CO", "VE", "PE", "EC", "KR", "TW", "PH", "SA", "PR", "GT", "HN", "NI", "CR", "PA", "DO", "BS", "JM", "BZ", "LR", "BM", "GU", "AS")
@@ -61,8 +62,9 @@ object Focus {
                 val rb = dev.createCaptureRequest(CameraDevice.TEMPLATE_RECORD); rb.addTarget(sf)
                 val fr = ch.get(CameraCharacteristics.CONTROL_AE_AVAILABLE_TARGET_FPS_RANGES)
                 (fr?.filter { it.upper == 30 }?.minByOrNull { it.upper - it.lower } ?: fr?.maxByOrNull { it.upper })?.let { rb.set(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE, it as Range<Int>) }
-                if (ch.get(CameraCharacteristics.CONTROL_AVAILABLE_VIDEO_STABILIZATION_MODES)?.contains(CameraMetadata.CONTROL_VIDEO_STABILIZATION_MODE_ON) == true)
+                if (eis && ch.get(CameraCharacteristics.CONTROL_AVAILABLE_VIDEO_STABILIZATION_MODES)?.contains(CameraMetadata.CONTROL_VIDEO_STABILIZATION_MODE_ON) == true)
                     rb.set(CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE, CameraMetadata.CONTROL_VIDEO_STABILIZATION_MODE_ON)
+                else rb.set(CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE, CameraMetadata.CONTROL_VIDEO_STABILIZATION_MODE_OFF)
                 // optical stabiliser too (steadier picture, no crop)
                 if (ch.get(CameraCharacteristics.LENS_INFO_AVAILABLE_OPTICAL_STABILIZATION)?.contains(CameraMetadata.LENS_OPTICAL_STABILIZATION_MODE_ON) == true)
                     rb.set(CaptureRequest.LENS_OPTICAL_STABILIZATION_MODE, CameraMetadata.LENS_OPTICAL_STABILIZATION_MODE_ON)

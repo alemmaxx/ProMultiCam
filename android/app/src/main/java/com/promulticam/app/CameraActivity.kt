@@ -233,6 +233,7 @@ class CameraActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
                 "at" -> { val v = msg["v"] as? Map<*, *>; val x = (v?.get("x") as? Number)?.toFloat() ?: 0.5f; val y = (v?.get("y") as? Number)?.toFloat() ?: 0.5f
                     Focus.tap(c.capturer, x, y, c.front); val r = view.parent as? FrameLayout; if (r != null) Focus.ring(r, x * r.width, y * r.height); Unit }
                 "auto" -> { Focus.lock = false; Focus.tap(c.capturer, 0.5f, 0.5f, c.front, true) }
+                "eis" -> { Focus.eis = msg["v"] == true; Focus.light(c.capturer, c.front, Focus.torch, Focus.ev); Unit }
                 "lock" -> { Focus.lock = msg["v"] == true; Focus.light(c.capturer, c.front, Focus.torch, Focus.ev); Unit }
                 // 0.5× ultra-wide lens; tell the Director when this phone has none
                 "wide" -> { Focus.wide = msg["v"] == true; Focus.light(c.capturer, c.front, Focus.torch, Focus.ev)

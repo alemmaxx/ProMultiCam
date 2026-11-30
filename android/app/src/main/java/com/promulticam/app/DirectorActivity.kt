@@ -360,7 +360,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
             mPhoto.setTextColor(if (ph) Ui.GOLD else Ui.SUB); mVideo.setTextColor(if (ph) Ui.SUB else Ui.GOLD)
             pauseBtn.visibility = if (ph) View.INVISIBLE else View.VISIBLE; shotBtn?.visibility = View.GONE; paintShutter() }
         fun setMode(ph: Boolean) { if (enc != null && ph != shootPhoto) { toast(t("Stop recording first", "Tamatkan rakaman dahulu")); return }
-            shootPhoto = ph; sp.edit().putBoolean("shootPhoto", ph).apply(); paintMode() }
+            shootPhoto = ph; sp.edit().putBoolean("shootPhoto", ph).apply(); paintMode(); applyEis() }
         mPhoto.setOnClickListener { setMode(true) }; mVideo.setOnClickListener { setMode(false) }
         shutter.setOnClickListener {
             if (shootPhoto) { val n = sp.getInt("ptimer", 0); if (n > 0) countdown(n) { askHd() } else askHd() }
@@ -441,6 +441,10 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         }
         main.postDelayed({ if (!stopped) fpsLoop() }, 1000)
     }
+    /* Photo mode: no video steadying, so the screen shows exactly what the photo will hold (steadying crops the edges) */
+    private fun applyEis() { val v = !shootPhoto; Focus.eis = v
+        cam?.let { c -> Focus.light(c.capturer, c.front, Focus.torch, Focus.ev) }
+        srcs.filter { !it.local }.forEach { it.data?.send(mapOf("t" to "cc", "op" to "eis", "v" to v)) } }
     private fun sendFmt() { srcs.forEach { it.data?.send(mapOf("t" to "fmt", "v" to if (land) "l" else "p")) }; refreshOverlay() }
     private fun paintChips() { srcChip.text = mainSrc?.name ?: t("Director phone", "Telefon Pengarah"); lookChip.text = (if (blOn) "🌗 " else "") + (if (autoLook) "Auto · " else "") + lookName(look) }
 
@@ -1080,6 +1084,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
     private fun startAll() {
         refreshOverlay()
         cam = if (sp.getBoolean("selfCam", true)) Rtc.camera(this, false, 1920, 1080, "dir") else null
+        Focus.eis = !shootPhoto; if (shootPhoto) main.postDelayed({ applyEis() }, 1500)
         cam?.let { c -> val s = Src("local", t("Director", "Pengarah"), true); s.track = c.track; addSrc(s) }
         if (look.ev != 0) main.postDelayed({ applyEv() }, 1500)
         openStudio()
@@ -1122,7 +1127,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
                 (msg["name"] as? String)?.takeIf { it.isNotEmpty() }?.let { s.name = it; label(s) }
                 s.data = link
                 link.send(mapOf("t" to "welcome", "name" to t("Director", "Pengarah")))
-                link.send(mapOf("t" to "fmt", "v" to if (land) "l" else "p"))
+                link.send(mapOf("t" to "fmt", "v" to if (land) "l" else "p")); if (shootPhoto) link.send(mapOf("t" to "cc", "op" to "eis", "v" to false))
                 link.send(mapOf("t" to "q", "hi" to (enc != null)))
                 sendLive(); toast(s.name + t(" joined", " menyertai"))
                 if (blOn) main.postDelayed({ if (srcs.contains(s)) blSend(s) }, 2500)
