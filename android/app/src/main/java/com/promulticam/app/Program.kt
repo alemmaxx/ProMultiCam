@@ -274,8 +274,10 @@ class Program(@Volatile var W: Int, @Volatile var H: Int) {
         pv?.let { v ->
             try {
                 v.makeCurrent()
-                var w = pvW; var hh = w * H / W; if (hh > pvH) { hh = pvH; w = hh * W / H }
+                val r = pvRot; val turned = r == 90 || r == 270; val aw = if (turned) H else W; val ah = if (turned) W else H
+                var w = pvW; var hh = w * ah / aw; if (hh > pvH) { hh = pvH; w = hh * aw / ah }
                 GLES20.glViewport(0, 0, pvW, pvH); GLES20.glClearColor(0f, 0f, 0f, 1f); GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
+                if (r != 0) { show((pvW - w) / 2, (pvH - hh) / 2, w, hh, rotM(r)); v.swapBuffers(); return@let }
                 show((pvW - w) / 2, (pvH - hh) / 2, w, hh)
                 if (peak) pk.draw(tex[cur], (pvW - w) / 2, (pvH - hh) / 2, w, hh, 0L, 1f / W, 1f / H)
                 if (zebra) zeb.draw(tex[cur], (pvW - w) / 2, (pvH - hh) / 2, w, hh, SystemClock.uptimeMillis())
@@ -326,11 +328,16 @@ class Program(@Volatile var W: Int, @Volatile var H: Int) {
             else -> old(0, 0, W, H, 1f - p)   // fade
         }
     }
-    private fun show(x: Int, y: Int, w: Int, hh: Int) {
-        plain.drawRgb(tex[cur], LookDrawer.ID, W, H, x, y, w, hh)
+    /* the screen picture turned (phone held sideways while the screen stays upright), so it looks upright to the person */
+    @Volatile var pvRot = 0
+    private fun rotM(deg: Int): FloatArray { val m = FloatArray(16); android.opengl.Matrix.setIdentityM(m, 0)
+        android.opengl.Matrix.translateM(m, 0, 0.5f, 0.5f, 0f); android.opengl.Matrix.rotateM(m, 0, deg.toFloat(), 0f, 0f, 1f); android.opengl.Matrix.translateM(m, 0, -0.5f, -0.5f, 0f); return m }
+    private fun show(x: Int, y: Int, w: Int, hh: Int, rm: FloatArray? = null) {
+        plain.drawRgb(tex[cur], rm ?: LookDrawer.ID, W, H, x, y, w, hh)
         if (ovTex != 0) {
             GLES20.glEnable(GLES20.GL_BLEND); GLES20.glBlendFunc(GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA)
-            plain.drawRgb(ovTex, FLIP, W, H, x, y, w, hh)
+            val om = if (rm == null) FLIP else FloatArray(16).also { android.opengl.Matrix.multiplyMM(it, 0, FLIP, 0, rm, 0) }
+            plain.drawRgb(ovTex, om, W, H, x, y, w, hh)
             GLES20.glDisable(GLES20.GL_BLEND)
         }
         val dm = dim

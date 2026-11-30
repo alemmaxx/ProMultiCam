@@ -151,7 +151,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
     /* like the web: the screen turns and the picture stays upright, but the video format you chose (9:16 or 16:9) never changes by itself */
     /* like a phone camera: the screen stays upright, the icons turn, and held sideways the video is horizontal 16:9 and upright */
     private fun phoneTurn() {
-        if (!::turn.isInitialized || turn.screen) { Rtc.extraRot = 0; return }
+        if (!::turn.isInitialized || turn.screen) { Rtc.extraRot = 0; if (::prog.isInitialized && prog.pvRot != 0) { prog.pvRot = 0; main.post { fitSv() } }; return }
         val n = turn.cur; val c = cam
         if (enc == null) {
             Rtc.extraRot = if (n == 0 || c == null) 0 else if (c.front) (360 - n) % 360 else n
@@ -159,6 +159,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
             if (want != land) { sp.edit().putString("fmt", if (want) "l" else "p").apply(); prog.resize(W, H); sendFmt() }
         }
         val deg = if (n == 90) -90f else if (n == 270) 90f else if (n == 180) 180f else 0f
+        val pr = ((deg.toInt() % 360) + 360) % 360; if (prog.pvRot != pr) { prog.pvRot = pr; main.post { fitSv() } }
         val icons = ArrayList<View>(); (topV as? LinearLayout)?.let { tp -> for (k in 0 until tp.childCount) if (k != 1) icons.add(tp.getChildAt(k)) }
         flipV?.let { icons.add(it) }; if (::phThumb.isInitialized) icons.add(phThumb); if (::shutter.isInitialized) icons.add(shutter)
         icons.forEach { it.animate().rotation(deg).setDuration(250).start() }
@@ -432,7 +433,8 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
     /* the picture keeps its own shape; the squares show around it */
     private var bandL = 0; private var bandR = 0; private var bandB = 0   // sideways: room kept for the buttons
     private fun fitSv() { val sv = mainSv ?: return; val st = sv.parent as? View ?: return; val sw = st.width - bandL - bandR; val sh = st.height - bandB; if (sw <= 0 || sh <= 0) return
-        var w = sw; var h = w * H / W; if (h > sh) { h = sh; w = h * W / H }
+        val tn = prog.pvRot == 90 || prog.pvRot == 270; val aw = if (tn) H else W; val ah = if (tn) W else H
+        var w = sw; var h = w * ah / aw; if (h > sh) { h = sh; w = h * aw / ah }
         val lm = bandL + (sw - w) / 2; val tm = (sh - h) / 2
         val lp = sv.layoutParams as FrameLayout.LayoutParams; if (lp.width != w || lp.height != h || lp.leftMargin != lm || lp.topMargin != tm) { lp.width = w; lp.height = h; lp.gravity = Gravity.TOP or Gravity.START; lp.leftMargin = lm; lp.topMargin = tm; sv.layoutParams = lp } }
     private fun fpsLoop() {
@@ -647,7 +649,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         b.addView(sf, Ui.lp(this, 6)); b.addView(editB, Ui.lp(this, 8)); paintSlots()
         slotPaint = { paintSlots() }
         b.addView(Ui.hr(this))
-        b.addView(Ui.check(this, t("Turn the screen with the phone", "Skrin ikut putaran telefon"), sp.getBoolean("followTurn", false)) { v -> sp.edit().putBoolean("followTurn", v).apply(); turn.screen = v; turn.apply(); if (v) { Rtc.extraRot = 0; listOfNotNull(flipV, shutter).forEach { it.rotation = 0f } }; phoneTurn() })
+        b.addView(Ui.check(this, t("Turn the screen with the phone", "Skrin ikut putaran telefon"), sp.getBoolean("followTurn", false)) { v -> sp.edit().putBoolean("followTurn", v).apply(); turn.screen = v; turn.apply(); if (v) { Rtc.extraRot = 0; prog.pvRot = 0; listOfNotNull(flipV, shutter).forEach { it.rotation = 0f } }; phoneTurn() })
         b.addView(Ui.check(this, t("Use this phone's camera", "Guna kamera telefon ini"), sp.getBoolean("selfCam", true)) { v -> sp.edit().putBoolean("selfCam", v).apply(); toast(t("Applies next time you open the Director", "Berkuat kuasa bila buka Pengarah semula")) })
         b.addView(Ui.check(this, t("3s countdown", "Kiraan 3 saat"), sp.getBoolean("count", true)) { v -> sp.edit().putBoolean("count", v).apply() })
         b.addView(Ui.label(this, t("Auto-switch angles", "Tukar sudut automatik"), 13f, Ui.SUB, true), Ui.lp(this, 12))
