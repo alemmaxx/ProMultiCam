@@ -11,7 +11,9 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
+import android.view.View
 import android.widget.Button
+import android.widget.FrameLayout
 import android.widget.CheckBox
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -38,15 +40,15 @@ class VideosActivity : AppCompatActivity() {
         val root = LinearLayout(this); root.orientation = LinearLayout.VERTICAL; root.setBackgroundColor(Ui.BG); root.setPadding(d, d * 2, d, d)
         val top = LinearLayout(this); top.orientation = LinearLayout.HORIZONTAL; top.gravity = Gravity.CENTER_VERTICAL
         top.addView(Ui.iconBtn(this, R.drawable.ic_back) { finish() }, LinearLayout.LayoutParams(Ui.px(this, 46), Ui.px(this, 46)))
-        top.addView(Ui.label(this, t("Saved Recordings & Photos", "Rakaman & Gambar Tersimpan"), 22f, Ui.TEXT, true).apply { setPadding(d, 0, 0, 0) }, LinearLayout.LayoutParams(0, -2, 1f))
+        top.addView(Ui.label(this, t("Saved Recordings & Photos", "Rakaman & Gambar Tersimpan"), 18f, Ui.TEXT, true).apply { setPadding(d, 0, 0, 0) }, LinearLayout.LayoutParams(0, -2, 1f))
         root.addView(top)
         val r1 = LinearLayout(this); r1.orientation = LinearLayout.HORIZONTAL
-        r1.addView(btn(t("Import Video & Photo", "Import Video & Gambar"), true) { importer.launch(PickMedia.Req(true, "all", saved = false)) }, LinearLayout.LayoutParams(0, Ui.px(this, 52), 1f).apply { rightMargin = d / 2 })
-        r1.addView(btn(t("Join Video", "Join Video")) { joinPicked() }.apply { setTextColor(Ui.GOLD) }, LinearLayout.LayoutParams(0, Ui.px(this, 52), 1f))
+        r1.addView(btn(t("Import Video & Photo", "Import Video & Gambar"), true) { importer.launch(PickMedia.Req(true, "all", saved = false)) }, LinearLayout.LayoutParams(0, Ui.px(this, 42), 1f).apply { rightMargin = d / 2 })
+        r1.addView(btn(t("Join Video", "Join Video")) { joinPicked() }.apply { setTextColor(Ui.GOLD) }, LinearLayout.LayoutParams(0, Ui.px(this, 42), 1f))
         root.addView(r1, LinearLayout.LayoutParams(-1, -2).apply { topMargin = d })
         val r2 = LinearLayout(this); r2.orientation = LinearLayout.HORIZONTAL
         draftBtn = btn(t("Drafts", "Draf")) { drafts() }; draftBtn.setTextColor(Ui.GOLD)
-        r2.addView(draftBtn, LinearLayout.LayoutParams(0, Ui.px(this, 52), 1f))
+        r2.addView(draftBtn, LinearLayout.LayoutParams(0, Ui.px(this, 42), 1f))
         root.addView(r2, LinearLayout.LayoutParams(-1, -2).apply { topMargin = d / 2 })
         // Videos | Photos tabs
         tabs = LinearLayout(this); tabs.orientation = LinearLayout.HORIZONTAL
@@ -65,8 +67,8 @@ class VideosActivity : AppCompatActivity() {
     private fun drawTabs() {
         tabs.removeAllViews(); val d = Ui.px(this, 6)
         val nv = Store.list(this).size; val np = Photo.list(this).size
-        tabs.addView(Ui.pill(this, "🎬 " + t("Videos", "Video") + " ($nv)", !photosTab) { photosTab = false; load() }, LinearLayout.LayoutParams(0, Ui.px(this, 44), 1f).apply { rightMargin = d })
-        tabs.addView(Ui.pill(this, "📷 " + t("Photos", "Gambar") + " ($np)", photosTab) { photosTab = true; load() }, LinearLayout.LayoutParams(0, Ui.px(this, 44), 1f))
+        tabs.addView(Ui.pill(this, "🎬 " + t("Videos", "Video") + " ($nv)", !photosTab) { photosTab = false; load() }, LinearLayout.LayoutParams(0, Ui.px(this, 38), 1f).apply { rightMargin = d })
+        tabs.addView(Ui.pill(this, "📷 " + t("Photos", "Gambar") + " ($np)", photosTab) { photosTab = true; load() }, LinearLayout.LayoutParams(0, Ui.px(this, 38), 1f))
     }
     /* photo boxes, 3 per row; tap to view, zoom, save, share or delete */
     private fun loadPhotos() {
@@ -108,34 +110,36 @@ class VideosActivity : AppCompatActivity() {
         val vs = Store.list(this)
         val d = Ui.px(this, 10)
         if (vs.isEmpty()) list.addView(Ui.label(this, t("No videos yet.", "Belum ada video."), 15f, Ui.SUB))
+        // one small line per video: tick, picture (with its length), then the buttons
         for (f in vs) {
-            val card = Ui.card(this)
-            val head = LinearLayout(this); head.orientation = LinearLayout.HORIZONTAL; head.gravity = Gravity.CENTER_VERTICAL
+            val row = LinearLayout(this); row.orientation = LinearLayout.HORIZONTAL; row.gravity = Gravity.CENTER_VERTICAL
+            row.background = Ui.round(Ui.CARD, Ui.dp(this, 14f)); row.setPadding(Ui.px(this, 2), Ui.px(this, 6), Ui.px(this, 6), Ui.px(this, 6))
             val cb = CheckBox(this); cb.buttonTintList = android.content.res.ColorStateList.valueOf(Ui.GOLD); cb.setOnCheckedChangeListener { _, on -> if (on) picked.add(f) else picked.remove(f) }
-            head.addView(cb)
+            row.addView(cb, LinearLayout.LayoutParams(Ui.px(this, 34), -2))
+            val th = FrameLayout(this)
             val iv = ImageView(this); iv.scaleType = ImageView.ScaleType.CENTER_CROP; iv.background = Ui.round(Color.BLACK, Ui.dp(this, 8f)); iv.clipToOutline = true
-            head.addView(iv, LinearLayout.LayoutParams(Ui.px(this, 54), Ui.px(this, 54)).apply { rightMargin = d })
-            Thread { val b = thumb(f); main.post { iv.setImageBitmap(b) } }.start()
-            val txt = LinearLayout(this); txt.orientation = LinearLayout.VERTICAL
-            txt.addView(Ui.label(this, f.name, 14f, Ui.TEXT, true))
-            val info = Ui.label(this, String.format(Locale.US, "%.1f MB", f.length() / 1048576f), 12f, Ui.SUB); txt.addView(info)
-            Thread { val s = durSec(f); main.post { info.text = String.format(Locale.US, "%.1f MB · %d:%02d", f.length() / 1048576f, s / 60, s % 60) } }.start()
-            head.addView(txt, LinearLayout.LayoutParams(0, -2, 1f))
-            card.addView(head)
-            val items = listOf(
-                btn("▶ " + t("Preview", "Tonton")) { startActivity(Intent(this, PlayerActivity::class.java).putExtra("path", f.absolutePath)) },
-                btn(t("Save to Phone", "Simpan ke Telefon"), true) { saveToPhone(f) },
-                btn(t("Share", "Kongsi")) { share(f) },
-                btn(t("Continue", "Sambung")) { startActivity(Intent(this, DirectorActivity::class.java).putExtra("resume", f.absolutePath).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)) },
-                btn("Edit") { Nav.open(this, "edit", f.name) },
-                Ui.dangerBtn(this, t("Delete", "Padam")) { del(f) }.apply { textSize = 14f; maxLines = 1 })
-            val g = android.widget.GridLayout(this); g.columnCount = 3
-            items.forEachIndexed { i, x ->
-                val p = android.widget.GridLayout.LayoutParams(android.widget.GridLayout.spec(i / 3), android.widget.GridLayout.spec(i % 3, 1f))
-                p.width = 0; p.height = Ui.px(this, 50); p.setMargins(4, 6, 4, 6); g.addView(x, p)
-            }
-            card.addView(g, LinearLayout.LayoutParams(-1, -2).apply { topMargin = d / 2 })
-            list.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = d })
+            th.addView(iv, FrameLayout.LayoutParams(-1, -1))
+            val len = Ui.label(this, "", 9f, Color.WHITE, true); len.background = Ui.round(0xAA000000.toInt(), Ui.dp(this, 4f)); len.setPadding(Ui.px(this, 3), 0, Ui.px(this, 3), 0)
+            th.addView(len, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.END).apply { setMargins(2, 2, 2, 2) })
+            th.setOnClickListener { startActivity(Intent(this, PlayerActivity::class.java).putExtra("path", f.absolutePath)) }
+            th.setOnLongClickListener { Toast.makeText(this, f.name + String.format(Locale.US, "  ·  %.1f MB", f.length() / 1048576f), Toast.LENGTH_LONG).show(); true }
+            row.addView(th, LinearLayout.LayoutParams(Ui.px(this, 48), Ui.px(this, 48)).apply { rightMargin = Ui.px(this@VideosActivity, 6) })
+            Thread { val bm = thumb(f); main.post { iv.setImageBitmap(bm) } }.start()
+            Thread { val sec = durSec(f); main.post { len.text = String.format(Locale.US, "%d:%02d", sec / 60, sec % 60) } }.start()
+            fun mini(ic: String, lab: String, col: Int = Ui.TEXT, bg: Int = 0xFF26241F.toInt(), go: () -> Unit): View {
+                val v = LinearLayout(this); v.orientation = LinearLayout.VERTICAL; v.gravity = Gravity.CENTER; v.background = Ui.round(bg, Ui.dp(this, 10f)); v.isClickable = true
+                v.addView(Ui.label(this, ic, 15f, col, true).apply { gravity = Gravity.CENTER })
+                v.addView(Ui.label(this, lab, 9f, col).apply { gravity = Gravity.CENTER; maxLines = 1 })
+                v.contentDescription = lab; v.setOnClickListener { go() }; return v }
+            val btns = listOf(
+                mini("▶", t("Play", "Tonton")) { startActivity(Intent(this, PlayerActivity::class.java).putExtra("path", f.absolutePath)) },
+                mini("⬇", t("Save", "Simpan"), 0xFF1A1408.toInt(), Ui.GOLD) { saveToPhone(f) },
+                mini("↗", t("Share", "Kongsi")) { share(f) },
+                mini("⏩", t("Continue", "Sambung")) { startActivity(Intent(this, DirectorActivity::class.java).putExtra("resume", f.absolutePath).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)) },
+                mini("✎", "Edit") { Nav.open(this, "edit", f.name) },
+                mini("🗑", t("Delete", "Padam"), 0xFFFF8A80.toInt(), 0xFF3A1D1B.toInt()) { del(f) })
+            btns.forEachIndexed { i, x -> row.addView(x, LinearLayout.LayoutParams(0, Ui.px(this, 46), 1f).apply { if (i > 0) leftMargin = Ui.px(this@VideosActivity, 4) }) }
+            list.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = Ui.px(this@VideosActivity, 6) })
         }
     }
 
