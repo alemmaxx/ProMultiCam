@@ -155,7 +155,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         val n = turn.cur; val c = cam
         if (enc == null) {
             Rtc.extraRot = if (n == 0 || c == null) 0 else if (c.front) (360 - n) % 360 else n
-            val side = n == 90 || n == 270; val want = if (side) true else sp.getString("fmtUser", sp.getString("fmt", "p")) == "l"
+            val side = n == 90 || n == 270; val want = side
             if (want != land) { sp.edit().putString("fmt", if (want) "l" else "p").apply(); prog.resize(W, H); sendFmt() }
         }
         val deg = if (n == 90) -90f else if (n == 270) 90f else if (n == 180) 180f else 0f
@@ -178,8 +178,8 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         row.orientation = LinearLayout.VERTICAL; row.gravity = if (on) Gravity.TOP or Gravity.CENTER_HORIZONTAL else Gravity.NO_GRAVITY
         m.orientation = LinearLayout.HORIZONTAL; m.gravity = Gravity.CENTER
         for (k in 0 until m.childCount) (m.getChildAt(k) as? TextView)?.let { tv -> val p = Ui.px(this, if (on) 6 else 24); tv.setPadding(p, Ui.px(this, if (on) 4 else 6), p, Ui.px(this, if (on) 4 else 6)); tv.textSize = if (on) 14f else 15f; tv.gravity = Gravity.CENTER }
-        b.layoutParams = if (on) LinearLayout.LayoutParams(Ui.px(this, 150), Ui.px(this, 130)).apply { topMargin = Ui.px(this@DirectorActivity, 14) } else LinearLayout.LayoutParams(-1, Ui.px(this, 84)).apply { topMargin = Ui.px(this@DirectorActivity, 4) }
-        (shutter.layoutParams as? FrameLayout.LayoutParams)?.let { it.width = Ui.px(this, if (on) 88 else 96); it.height = Ui.px(this, if (on) 72 else 80); it.gravity = if (on) Gravity.TOP or Gravity.CENTER_HORIZONTAL else Gravity.CENTER; shutter.layoutParams = it }
+        b.layoutParams = if (on) LinearLayout.LayoutParams(Ui.px(this, 150), Ui.px(this, 130)).apply { topMargin = Ui.px(this@DirectorActivity, 14) } else LinearLayout.LayoutParams(-1, Ui.px(this, 92)).apply { topMargin = Ui.px(this@DirectorActivity, 4) }
+        (shutter.layoutParams as? FrameLayout.LayoutParams)?.let { it.width = Ui.px(this, 88); it.height = Ui.px(this, if (on) 72 else 88); it.gravity = if (on) Gravity.TOP or Gravity.CENTER_HORIZONTAL else Gravity.CENTER; shutter.layoutParams = it }
         (pauseBtn.layoutParams as? FrameLayout.LayoutParams)?.let { it.width = if (on) Ui.px(this, 92) else -2; it.height = Ui.px(this, if (on) 44 else 46); it.gravity = if (on) Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL else Gravity.CENTER_VERTICAL or Gravity.END; pauseBtn.layoutParams = it }
         pauseBtn.textSize = if (on) 12f else 13f
         row.setPadding(Ui.px(this, 8), Ui.px(this, if (on) 28 else 6), Ui.px(this, 8), Ui.px(this, 12))
@@ -369,7 +369,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         for (mv in listOf(mPhoto, mVideo)) { mv.setPadding(d * 2, d / 2, d * 2, d / 2); modes.addView(mv) }
         shutter = Shutter(c)
         val bar = android.widget.FrameLayout(c)
-        bar.addView(shutter, android.widget.FrameLayout.LayoutParams(Ui.px(c, 96), Ui.px(c, 80), Gravity.CENTER))
+        bar.addView(shutter, android.widget.FrameLayout.LayoutParams(Ui.px(c, 88), Ui.px(c, 88), Gravity.CENTER))
         pauseBtn.textSize = 13f; pauseBtn.minWidth = 0; pauseBtn.minimumWidth = 0
         bar.addView(pauseBtn, android.widget.FrameLayout.LayoutParams(-2, Ui.px(c, 46), Gravity.CENTER_VERTICAL or Gravity.END))
         fun paintMode() { val ph = shootPhoto
@@ -384,7 +384,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         shutter.setOnLongClickListener { if (shootPhoto) { photoSheet(); true } else false }
         recBtn.addTextChangedListener(object : android.text.TextWatcher { override fun beforeTextChanged(a: CharSequence?, b: Int, cc: Int, e: Int) {}
             override fun onTextChanged(a: CharSequence?, b: Int, cc: Int, e: Int) {}; override fun afterTextChanged(e: android.text.Editable?) { paintShutter() } })
-        row.addView(modes); row.addView(bar, LinearLayout.LayoutParams(-1, Ui.px(c, 84)).apply { topMargin = d / 3 }); modesV = modes; barV = bar
+        row.addView(modes); row.addView(bar, LinearLayout.LayoutParams(-1, Ui.px(c, 92)).apply { topMargin = d / 3 }); modesV = modes; barV = bar
         shootPhoto = sp.getBoolean("shootPhoto", false); paintMode()
         root.addView(row); rowV = row
         qBtn = Ui.btn(c, "") {}   // quality lives in Settings
@@ -608,12 +608,8 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
     private fun settingsSheet() {
         val s = Ui.sheet(this, t("Recording settings", "Tetapan Rakaman"), t("Save settings", "Simpan Tetapan") to { refreshOverlay(); paintChips() })
         val b = s.body
-        b.addView(Ui.label(this, t("Video format", "Format video"), 13f, Ui.SUB, true))
-        lateinit var fp: Button; lateinit var fl: Button
-        fp = Ui.pill(this, t("Vertical 9:16 · Short video & Story", "Menegak 9:16 · Video Pendek & Story"), !land) { if (enc != null) return@pill; sp.edit().putString("fmt", "p").putString("fmtUser", "p").apply(); main.post { arrangeNow() }; prog.resize(W, H); Ui.setPill(this, fp, true); Ui.setPill(this, fl, false); sendFmt() }
-        fl = Ui.pill(this, t("Horizontal 16:9 · Widescreen", "Melintang 16:9 · Skrin lebar"), land) { if (enc != null) return@pill; sp.edit().putString("fmt", "l").putString("fmtUser", "l").apply(); main.post { arrangeNow() }; prog.resize(W, H); Ui.setPill(this, fp, false); Ui.setPill(this, fl, true); sendFmt() }
-        b.addView(fp, Ui.lp(this, 6)); b.addView(fl, Ui.lp(this, 6))
-        b.addView(Ui.label(this, t("Quality", "Kualiti"), 13f, Ui.SUB, true), Ui.lp(this, 12))
+        // video shape follows the phone: upright = 9:16, sideways = 16:9 (no setting needed)
+        b.addView(Ui.label(this, t("Quality", "Kualiti"), 13f, Ui.SUB, true))
         val qr = LinearLayout(this); qr.orientation = LinearLayout.HORIZONTAL
         lateinit var q7: Button; lateinit var q10: Button
         q7 = Ui.pill(this, "720p", !brand.hd) { if (enc == null) { brand.hd = false; prog.resize(W, H); Ui.setPill(this, q7, true); Ui.setPill(this, q10, false) } }
