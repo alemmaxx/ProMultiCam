@@ -153,8 +153,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         val side = n == 90 || n == 270
         if (side != land) toast(if (land) t("Video stays horizontal 16:9", "Video kekal melintang 16:9") else t("Video stays vertical 9:16", "Video kekal menegak 9:16"))
     }
-    override fun onConfigurationChanged(c: android.content.res.Configuration) { super.onConfigurationChanged(c); val l = c.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
-        if (fmtAuto && enc == null && ::prog.isInitialized && l != land) setFmt(l) else arrange(l) }
+    override fun onConfigurationChanged(c: android.content.res.Configuration) { super.onConfigurationChanged(c); arrange(c.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) }
     private lateinit var rootV: LinearLayout; private lateinit var topV: View; private lateinit var stageV: View; private lateinit var tilesV: View; private lateinit var rowV: View
     private var flipV: View? = null; private var chipsV: View? = null; private var modesV: LinearLayout? = null; private var barV: FrameLayout? = null
     /* sideways: Photo / Video stacked beside a smaller big button, so the bottom row stays thin */
@@ -172,7 +171,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
     private fun arrangeNow() = arrange(resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE)
     private fun arrange(sideUi: Boolean) {
         if (!::rootV.isInitialized) return
-        listOf(topV, stageV, tilesV, rowV).forEach { (it.parent as? android.view.ViewGroup)?.removeView(it) }; botV?.let { (it.parent as? android.view.ViewGroup)?.removeView(it) }; botV = null
+        listOf(topV, stageV, tilesV, rowV).forEach { (it.parent as? android.view.ViewGroup)?.removeView(it) }
         rootV.removeAllViews(); rootV.orientation = LinearLayout.VERTICAL
         val d0 = Ui.px(this, 12); val st = stageV as FrameLayout; val top = topV as LinearLayout; val tc = top.getChildAt(1)
         if (!sideUi) {
@@ -180,14 +179,12 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
             top.orientation = LinearLayout.HORIZONTAL; top.gravity = Gravity.CENTER_VERTICAL; top.background = null; top.setPadding(d0, d0 * 2, d0, d0); tc.visibility = View.VISIBLE
             tc.layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
             for (k in 0 until top.childCount) if (k != 1) top.getChildAt(k).layoutParams = LinearLayout.LayoutParams(Ui.px(this, 46), Ui.px(this, 46)).apply { if (k > 1) leftMargin = Ui.px(this@DirectorActivity, 5) }
-            // upright: like a phone camera, the picture fills the screen; the top bar and the buttons float over it
-            rootV.addView(st, LinearLayout.LayoutParams(-1, -1))
-            top.background = android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0xA6000000.toInt(), 0x00000000))
-            st.addView(top, FrameLayout.LayoutParams(-1, -2, Gravity.TOP))
-            val bot = LinearLayout(this); bot.orientation = LinearLayout.VERTICAL; botV = bot
-            bot.background = android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.BOTTOM_TOP, intArrayOf(0xCC000000.toInt(), 0x66000000, 0x00000000))
-            bot.addView(tilesV, LinearLayout.LayoutParams(-1, Ui.px(this, 100))); bot.addView(rowV, LinearLayout.LayoutParams(-1, -2))
-            st.addView(bot, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
+            rootV.addView(top, LinearLayout.LayoutParams(-1, -2))
+            if (land) {   // 16:9 on an upright phone: the picture sits right under the top bar
+                val sw = resources.displayMetrics.widthPixels; rootV.addView(st, LinearLayout.LayoutParams(-1, sw * 9 / 16 + Ui.px(this, 120)))
+                rootV.addView(tilesV, LinearLayout.LayoutParams(-1, Ui.px(this, 108))); rootV.addView(View(this), LinearLayout.LayoutParams(-1, 0, 1f))
+            } else { rootV.addView(st, LinearLayout.LayoutParams(-1, 0, 1f)); rootV.addView(tilesV, LinearLayout.LayoutParams(-1, Ui.px(this, 108))) }
+            rootV.addView(rowV, LinearLayout.LayoutParams(-1, -2))
         } else {
             // sideways: the picture fills the screen; buttons sit in the dark bands at the left and right, the camera tiles along the bottom
             rootV.addView(st, LinearLayout.LayoutParams(-1, -1))
@@ -206,15 +203,15 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         val dd = Ui.px(this, 12); tiles.setPadding(dd, if (sideUi) dd / 2 else dd, dd, if (sideUi) dd / 2 else 0)
         if (addTile.childCount > 1) addTile.getChildAt(1).visibility = if (sideUi) View.GONE else View.VISIBLE
         rowCompact(sideUi)
-        (chipsV?.layoutParams as? FrameLayout.LayoutParams)?.let { it.topMargin = if (sideUi) d0 else Ui.px(this, 92); it.leftMargin = bandL + d0; chipsV?.layoutParams = it }
-        (fpsTx.layoutParams as? FrameLayout.LayoutParams)?.let { it.topMargin = if (sideUi) d0 else Ui.px(this, 92); it.rightMargin = bandR + d0; fpsTx.layoutParams = it }
+        (chipsV?.layoutParams as? FrameLayout.LayoutParams)?.let { it.topMargin = d0; it.leftMargin = bandL + d0; chipsV?.layoutParams = it }
+        (fpsTx.layoutParams as? FrameLayout.LayoutParams)?.let { it.topMargin = d0; it.rightMargin = bandR + d0; fpsTx.layoutParams = it }
         // the last photo: upright = left of the big button (under the camera tiles); sideways = right band, above the front/back button
         (phThumb.parent as? android.view.ViewGroup)?.removeView(phThumb)
         val tb = Ui.px(this, 54)
         if (sideUi) st.addView(phThumb, FrameLayout.LayoutParams(tb, tb, Gravity.BOTTOM or Gravity.END).apply { rightMargin = (bandR - tb) / 2; bottomMargin = d0 + Ui.px(this@DirectorActivity, 62) })
         else barV?.addView(phThumb, FrameLayout.LayoutParams(tb, tb, Gravity.START or Gravity.CENTER_VERTICAL).apply { leftMargin = d0 })
-        (flipV?.layoutParams as? FrameLayout.LayoutParams)?.let { it.rightMargin = if (sideUi) (bandR - Ui.px(this, 48)) / 2 else d0; it.bottomMargin = if (sideUi) d0 else Ui.px(this, 262); flipV?.layoutParams = it }
-        if (sideUi) { listOf(top, tilesV, rowV, phThumb).forEach { it.bringToFront() }; flipV?.bringToFront() } else { top.bringToFront(); botV?.bringToFront(); flipV?.bringToFront() }   // (in the upright column this would change the order)
+        (flipV?.layoutParams as? FrameLayout.LayoutParams)?.let { it.rightMargin = if (sideUi) (bandR - Ui.px(this, 48)) / 2 else d0; it.bottomMargin = d0; flipV?.layoutParams = it }
+        if (sideUi) { listOf(top, tilesV, rowV, phThumb).forEach { it.bringToFront() }; flipV?.bringToFront() }   // (in the upright column this would change the order)
         main.post { fitSv() }
     }
 
@@ -377,7 +374,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         qBtn = Ui.btn(c, "") {}   // quality lives in Settings
         lookBtn = Ui.btn(c, "") {}; layBtn = Ui.btn(c, "") {}; trBtn = Ui.btn(c, "") {}
         paintChips(); fpsLoop(); afOn = sp.getBoolean("autoframe", false); main.postDelayed(afTick, 500); cmOn = sp.getBoolean("cm", true); main.postDelayed({ colourLoop() }, 2000); main.postDelayed({ visLoop() }, 500)
-        main.post { if (fmtAuto && enc == null && ::prog.isInitialized) setFmt(sideways()) else arrangeNow() }
+        main.post { arrangeNow() }
         return root
     }
     private lateinit var addTile: LinearLayout
@@ -418,7 +415,6 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         main.postDelayed({ colourLoop() }, 2000)
     }
     /* the picture keeps its own shape; the squares show around it */
-    private var botV: View? = null
     private var bandL = 0; private var bandR = 0; private var bandB = 0   // sideways: room kept for the buttons
     private fun fitSv() { val sv = mainSv ?: return; val st = sv.parent as? View ?: return; val sw = st.width - bandL - bandR; val sh = st.height - bandB; if (sw <= 0 || sh <= 0) return
         var w = sw; var h = w * H / W; if (h > sh) { h = sh; w = h * W / H }
@@ -445,11 +441,6 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         }
         main.postDelayed({ if (!stopped) fpsLoop() }, 1000)
     }
-    /* the picture shape follows how the phone is held, so it always fills the screen (unless a shape is chosen by hand) */
-    private var fmtAuto: Boolean get() = sp.getBoolean("fmtAuto", true); set(v) { sp.edit().putBoolean("fmtAuto", v).apply() }
-    private fun sideways() = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
-    private fun setFmt(l: Boolean) { if (l == land) { main.post { arrangeNow() }; return }
-        sp.edit().putString("fmt", if (l) "l" else "p").apply(); prog.resize(W, H); main.post { arrangeNow() }; sendFmt() }
     private fun sendFmt() { srcs.forEach { it.data?.send(mapOf("t" to "fmt", "v" to if (land) "l" else "p")) }; refreshOverlay() }
     private fun paintChips() { srcChip.text = mainSrc?.name ?: t("Director phone", "Telefon Pengarah"); lookChip.text = (if (blOn) "🌗 " else "") + (if (autoLook) "Auto · " else "") + lookName(look) }
 
@@ -596,12 +587,10 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         val s = Ui.sheet(this, t("Recording settings", "Tetapan Rakaman"), t("Save settings", "Simpan Tetapan") to { refreshOverlay(); paintChips() })
         val b = s.body
         b.addView(Ui.label(this, t("Video format", "Format video"), 13f, Ui.SUB, true))
-        lateinit var fp: Button; lateinit var fl: Button; lateinit var fa: Button
-        val paintF = { Ui.setPill(this, fa, fmtAuto); Ui.setPill(this, fp, !fmtAuto && !land); Ui.setPill(this, fl, !fmtAuto && land) }
-        fa = Ui.pill(this, t("Auto · follows the phone (upright 9:16, sideways 16:9)", "Auto · ikut phone (tegak 9:16, melintang 16:9)"), fmtAuto) { if (enc != null) return@pill; fmtAuto = true; setFmt(sideways()); paintF() }
-        fp = Ui.pill(this, t("Vertical 9:16 · Short video & Story", "Menegak 9:16 · Video Pendek & Story"), !fmtAuto && !land) { if (enc != null) return@pill; fmtAuto = false; setFmt(false); paintF() }
-        fl = Ui.pill(this, t("Horizontal 16:9 · Widescreen", "Melintang 16:9 · Skrin lebar"), !fmtAuto && land) { if (enc != null) return@pill; fmtAuto = false; setFmt(true); paintF() }
-        b.addView(fa, Ui.lp(this, 6)); b.addView(fp, Ui.lp(this, 6)); b.addView(fl, Ui.lp(this, 6))
+        lateinit var fp: Button; lateinit var fl: Button
+        fp = Ui.pill(this, t("Vertical 9:16 · Short video & Story", "Menegak 9:16 · Video Pendek & Story"), !land) { if (enc != null) return@pill; sp.edit().putString("fmt", "p").apply(); main.post { arrangeNow() }; prog.resize(W, H); Ui.setPill(this, fp, true); Ui.setPill(this, fl, false); sendFmt() }
+        fl = Ui.pill(this, t("Horizontal 16:9 · Widescreen", "Melintang 16:9 · Skrin lebar"), land) { if (enc != null) return@pill; sp.edit().putString("fmt", "l").apply(); main.post { arrangeNow() }; prog.resize(W, H); Ui.setPill(this, fp, false); Ui.setPill(this, fl, true); sendFmt() }
+        b.addView(fp, Ui.lp(this, 6)); b.addView(fl, Ui.lp(this, 6))
         b.addView(Ui.label(this, t("Quality", "Kualiti"), 13f, Ui.SUB, true), Ui.lp(this, 12))
         val qr = LinearLayout(this); qr.orientation = LinearLayout.HORIZONTAL
         lateinit var q7: Button; lateinit var q10: Button
