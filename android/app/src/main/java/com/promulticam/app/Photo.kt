@@ -170,7 +170,7 @@ object Photo {
     }
 
     /* a JPEG turned upright, with the look's colours and (optional) the brand on top */
-    fun styled(jpeg: ByteArray, lookF: String, ov: Bitmap?, progW: Int, progH: Int, zoom: Float = 1f, px: Float = 0f, py: Float = 0f): ByteArray {
+    fun styled(jpeg: ByteArray, lookF: String, ov: Bitmap?, progW: Int, progH: Int, zoom: Float = 1f, px: Float = 0f, py: Float = 0f, ref: Bitmap? = null): ByteArray {
         var b = BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size) ?: return jpeg
         val o = try { ExifInterface(ByteArrayInputStream(jpeg)).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL) } catch (e: Exception) { 1 }
         val deg = when (o) { ExifInterface.ORIENTATION_ROTATE_90 -> 90; ExifInterface.ORIENTATION_ROTATE_180 -> 180; ExifInterface.ORIENTATION_ROTATE_270 -> 270; else -> 0 }
@@ -186,12 +186,43 @@ object Photo {
         // the same zoom and framing as the screen showed, so the photo holds what was seen
         val z = zoom.coerceIn(1f, 8f); val cw = (w / z).toInt(); val ch = (hh / z).toInt(); val lim = 0.5f - 0.5f / z
         val cx = b.width / 2f + px.coerceIn(-lim, lim) * w; val cy = b.height / 2f + py.coerceIn(-lim, lim) * hh
-        val sx = (cx - cw / 2f).toInt().coerceIn(0, b.width - cw); val sy = (cy - ch / 2f).toInt().coerceIn(0, b.height - ch)
-        c.drawBitmap(b, Rect(sx, sy, sx + cw, sy + ch), Rect(0, 0, w, hh), p)
+        var src = Rect((cx - cw / 2f).toInt().coerceIn(0, b.width - cw), (cy - ch / 2f).toInt().coerceIn(0, b.height - ch), 0, 0).apply { right = left + cw; bottom = top + ch }
+        // best of all: find on the photo exactly the part the screen showed (phones' video and photo views differ a little)
+        if (ref != null) try { matchCrop(b, ref, w, hh)?.let { src = it } } catch (e: Throwable) {}
+        c.drawBitmap(b, src, Rect(0, 0, w, hh), p)
         ov?.let { c.drawBitmap(it, null, Rect(0, 0, w, hh), Paint(Paint.FILTER_BITMAP_FLAG)) }
         return jpg(out)
     }
 
+    private fun grey(b: Bitmap, w: Int, h: Int): FloatArray { val sm = Bitmap.createScaledBitmap(b, w, h, true); val px = IntArray(w * h); sm.getPixels(px, 0, w, 0, 0, w, h)
+        return FloatArray(w * h) { val c = px[it]; ((c shr 16 and 255) * 0.3f + (c shr 8 and 255) * 0.59f + (c and 255) * 0.11f) } }
+    /* where on the photo is the picture the screen showed? tries sizes and positions on small grey copies; null when unsure */
+    private fun matchCrop(b: Bitmap, ref: Bitmap, w: Int, hh: Int): Rect? {
+        val rw = 48; val rh = maxOf(16, Math.round(rw * ref.height.toFloat() / ref.width)); val R = grey(ref, rw, rh)
+        val sw = 320; val sh = Math.round(sw * b.height.toFloat() / b.width); val S = grey(b, sw, sh); val k = sw.toFloat() / b.width
+        val idx = ArrayList<Int>(); for (y in (rh * 0.2f).toInt() until (rh * 0.9f).toInt()) for (x in (rw * 0.08f).toInt() until (rw * 0.92f).toInt()) idx.add(y * rw + x)
+        var rm = 0f; for (i in idx) rm += R[i]; rm /= idx.size
+        var rs = 0f; for (i in idx) rs += (R[i] - rm) * (R[i] - rm); rs = Math.sqrt((rs / idx.size).toDouble()).toFloat().coerceAtLeast(4f)
+        if (rs < 6f) return null   // a flat picture (wall, dark): nothing to match on
+        val cand = FloatArray(idx.size)
+        fun cost(z: Float, dx: Float, dy: Float, flip: Boolean): Float {
+            val cw = w / z * k; val ch = hh / z * k; val l = sw / 2f + dx * sw - cw / 2; val t = sh / 2f + dy * sh - ch / 2
+            if (l < 0 || t < 0 || l + cw > sw || t + ch > sh) return Float.MAX_VALUE
+            var m = 0f
+            for ((j, i) in idx.withIndex()) { var x = (i % rw + 0.5f) / rw; if (flip) x = 1 - x; val y = (i / rw + 0.5f) / rh
+                val v = S[(t + y * ch).toInt().coerceIn(0, sh - 1) * sw + (l + x * cw).toInt().coerceIn(0, sw - 1)]; cand[j] = v; m += v }
+            m /= idx.size; var sd = 0f; for (j in idx.indices) sd += (cand[j] - m) * (cand[j] - m); sd = Math.sqrt((sd / idx.size).toDouble()).toFloat().coerceAtLeast(4f)
+            var e = 0f; for ((j, i) in idx.withIndex()) e += Math.abs((cand[j] - m) / sd - (R[i] - rm) / rs); return e / idx.size }
+        var best = Float.MAX_VALUE; var bz = 1f; var bx = 0f; var by = 0f; var bf = false
+        for (flip in listOf(false, true)) { var z = 0.8f; while (z <= 1.6f) { var dx = -0.14f; while (dx <= 0.141f) { var dy = -0.14f; while (dy <= 0.141f) {
+            val e = cost(z, dx, dy, flip); if (e < best) { best = e; bz = z; bx = dx; by = dy; bf = flip }; dy += 0.02f }; dx += 0.02f }; z += 0.04f } }
+        var step = 0.01f; repeat(3) { val z0 = bz; val x0 = bx; val y0 = by
+            for (a in -2..2) for (c in -2..2) for (d in -2..2) { val e = cost(z0 + a * step * 2, x0 + c * step, y0 + d * step, bf); if (e < best) { best = e; bz = z0 + a * step * 2; bx = x0 + c * step; by = y0 + d * step } }
+            step /= 2 }
+        if (best > 0.55f) return null   // not a clear match: keep the usual cut
+        val cw = (w / bz).toInt(); val ch = (hh / bz).toInt(); val l = (b.width / 2f + bx * b.width - cw / 2f).toInt().coerceIn(0, b.width - cw); val t = (b.height / 2f + by * b.height - ch / 2f).toInt().coerceIn(0, b.height - ch)
+        return Rect(l, t, l + cw, t + ch)
+    }
     fun colour(lookF: String): ColorMatrix {
         val (m, o) = Looks.matrix(lookF)   // column-major 4x4 + offset (0..1)
         val a = FloatArray(20)

@@ -961,11 +961,12 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         }
     }
     private val phParts = HashMap<String, Array<ByteArray?>>()
-    private var phWait: Runnable? = null
+    private var phWait: Runnable? = null; @Volatile private var phRef: android.graphics.Bitmap? = null
     private fun askHd() {
         val s = mainSrc ?: run { toast(t("No camera yet", "Belum ada kamera")); return }
         if (s.track == null && !s.local) { toast(t("No camera yet", "Belum ada kamera")); return }
         toast(t("📸 HD photo…", "📸 Gambar HD…"))
+        phRef = null; if (prog.layout == "full") prog.snap { b -> phRef = b }   // what the screen shows now, to cut the photo the same
         val pm = sp.getString("phMode", "hdr") ?: "hdr"
         if (s.local) { val c = cam ?: run { snapScreen(); return }; Photo.still(this, c, 1920, 1080, mode = pm) { j ->
             if (pm != "hdr" && j != null && Photo.lastMode != pm) toast(t("This phone has no such photo mode — normal photo taken", "Telefon ini tiada mod itu — gambar biasa diambil")); gotHd(j) }; return }
@@ -989,7 +990,8 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         if (j == null) { snapScreen(); return }
         val ov = brandForPhoto(); val f = look.f; val w = W; val h = H
         val z = prog.zoomMain * prog.afZoom; val px = prog.panX; val py = prog.panY   // what the screen showed (zoom, auto framing)
-        Thread { val ok = try { kept(Photo.styled(j, f, ov, w, h, z, px, py)) } catch (e: Throwable) { false }
+        val ref = phRef; phRef = null
+        Thread { val ok = try { kept(Photo.styled(j, f, ov, w, h, z, px, py, ref)) } catch (e: Throwable) { false }
             main.post { if (!ok) toast(t("Could not take the photo", "Gambar tak dapat diambil")) } }.start()
     }
 
