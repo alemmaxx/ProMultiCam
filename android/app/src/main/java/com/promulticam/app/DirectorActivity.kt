@@ -146,7 +146,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
     private lateinit var turn: Turn
     /* "Continue" from Videos comes back to this same Director (no second Director behind it) */
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); i.getStringExtra("resume")?.let { if (enc == null) { resumeFile = File(it); stillReady = false; main.postDelayed({ loadStill() }, 300); toast(t("Continue: the next recording joins this video", "Sambung: rakaman seterusnya masuk ke video ini")) } } }
-    override fun onResume() { super.onResume(); if (::turn.isInitialized && sp.getBoolean("follow", true)) turn.enable(); if (::phThumb.isInitialized) refreshThumb() }   // photos may have been deleted elsewhere
+    override fun onResume() { super.onResume(); if (::turn.isInitialized && sp.getBoolean("followTurn", false)) turn.enable(); if (::phThumb.isInitialized) refreshThumb() }   // photos may have been deleted elsewhere
     override fun onPause() { super.onPause(); if (::turn.isInitialized) turn.disable() }
     /* like the web: the screen turns and the picture stays upright, but the video format you chose (9:16 or 16:9) never changes by itself */
     private fun onTurn(n: Int) {
@@ -627,7 +627,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         b.addView(sf, Ui.lp(this, 6)); b.addView(editB, Ui.lp(this, 8)); paintSlots()
         slotPaint = { paintSlots() }
         b.addView(Ui.hr(this))
-        b.addView(Ui.check(this, t("Turn the screen with the phone", "Skrin ikut putaran telefon"), sp.getBoolean("follow", true)) { v -> sp.edit().putBoolean("follow", v).apply(); if (v) turn.enable() else { turn.disable(); turn.cur = 0; turn.apply() } })
+        b.addView(Ui.check(this, t("Turn the screen with the phone", "Skrin ikut putaran telefon"), sp.getBoolean("followTurn", false)) { v -> sp.edit().putBoolean("followTurn", v).apply(); if (v) turn.enable() else { turn.disable(); turn.cur = 0; turn.apply() } })
         b.addView(Ui.check(this, t("Use this phone's camera", "Guna kamera telefon ini"), sp.getBoolean("selfCam", true)) { v -> sp.edit().putBoolean("selfCam", v).apply(); toast(t("Applies next time you open the Director", "Berkuat kuasa bila buka Pengarah semula")) })
         b.addView(Ui.check(this, t("3s countdown", "Kiraan 3 saat"), sp.getBoolean("count", true)) { v -> sp.edit().putBoolean("count", v).apply() })
         b.addView(Ui.label(this, t("Auto-switch angles", "Tukar sudut automatik"), 13f, Ui.SUB, true), Ui.lp(this, 12))
