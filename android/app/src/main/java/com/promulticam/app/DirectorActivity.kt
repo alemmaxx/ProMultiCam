@@ -146,7 +146,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
     /* ---------- turning the phone (like the web): the screen turns, and when not recording the video format follows so the logo and names sit right ---------- */
     private lateinit var turn: Turn
     /* "Continue" from Videos comes back to this same Director (no second Director behind it) */
-    override fun onNewIntent(i: Intent) { super.onNewIntent(i); i.getStringExtra("resume")?.let { if (enc == null) { resumeFile = File(it); stillReady = false; main.postDelayed({ loadStill() }, 300); toast(t("Continue: the next recording joins this video", "Sambung: rakaman seterusnya masuk ke video ini")) } } }
+    override fun onNewIntent(i: Intent) { super.onNewIntent(i); i.getStringExtra("resume")?.let { if (enc == null) { resumeFile = File(it); paintModeFn?.invoke(); stillReady = false; main.postDelayed({ loadStill() }, 300); toast(t("Continue: the next recording joins this video", "Sambung: rakaman seterusnya masuk ke video ini")) } } }
     override fun onResume() { super.onResume(); if (::turn.isInitialized) { turn.screen = sp.getBoolean("followTurn", false); turn.enable() }; if (::phThumb.isInitialized) refreshThumb() }   // photos may have been deleted elsewhere
     override fun onPause() { super.onPause(); if (::turn.isInitialized) turn.disable() }
     /* like the web: the screen turns and the picture stays upright, but the video format you chose (9:16 or 16:9) never changes by itself */
@@ -378,10 +378,12 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         bar.addView(shutter, android.widget.FrameLayout.LayoutParams(Ui.px(c, 88), Ui.px(c, 88), Gravity.CENTER))
         pauseBtn.textSize = 13f; pauseBtn.minWidth = 0; pauseBtn.minimumWidth = 0
         bar.addView(pauseBtn, android.widget.FrameLayout.LayoutParams(-2, Ui.px(c, 46), Gravity.CENTER_VERTICAL or Gravity.END))
-        fun paintMode() { val ph = shootPhoto
+        fun paintMode() { if (resumeFile != null) shootPhoto = false   // continuing a video: video only
+            val ph = shootPhoto; mPhoto.alpha = if (resumeFile != null) 0.35f else 1f
             mPhoto.setTextColor(if (ph) Ui.GOLD else Ui.SUB); mVideo.setTextColor(if (ph) Ui.SUB else Ui.GOLD)
             pauseBtn.visibility = if (ph) View.INVISIBLE else View.VISIBLE; shotBtn?.visibility = View.GONE; paintShutter() }
         fun setMode(ph: Boolean) { if (enc != null && ph != shootPhoto) { toast(t("Stop recording first", "Tamatkan rakaman dahulu")); return }
+            if (ph && resumeFile != null) { toast(t("Photo is off while continuing a video", "Foto tak boleh semasa sambung video")); return }
             shootPhoto = ph; sp.edit().putBoolean("shootPhoto", ph).apply(); paintMode(); applyEis() }
         mPhoto.setOnClickListener { setMode(true) }; mVideo.setOnClickListener { setMode(false) }
         shutter.setOnClickListener {
@@ -391,7 +393,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         recBtn.addTextChangedListener(object : android.text.TextWatcher { override fun beforeTextChanged(a: CharSequence?, b: Int, cc: Int, e: Int) {}
             override fun onTextChanged(a: CharSequence?, b: Int, cc: Int, e: Int) {}; override fun afterTextChanged(e: android.text.Editable?) { paintShutter() } })
         row.addView(modes); row.addView(bar, LinearLayout.LayoutParams(-1, Ui.px(c, 92)).apply { topMargin = d / 3 }); modesV = modes; barV = bar
-        shootPhoto = sp.getBoolean("shootPhoto", false); paintMode()
+        shootPhoto = sp.getBoolean("shootPhoto", false); paintMode(); paintModeFn = { paintMode() }
         root.addView(row); rowV = row
         qBtn = Ui.btn(c, "") {}   // quality lives in Settings
         lookBtn = Ui.btn(c, "") {}; layBtn = Ui.btn(c, "") {}; trBtn = Ui.btn(c, "") {}
@@ -400,6 +402,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         return root
     }
     private lateinit var addTile: LinearLayout
+    private var paintModeFn: (() -> Unit)? = null
     private var shootPhoto = false; private var shotBtn: View? = null; private lateinit var shutter: Shutter
     private fun paintShutter() { if (!::shutter.isInitialized) return; shutter.photo = shootPhoto; shutter.rec = enc != null; shutter.alpha = if (shootPhoto || recBtn.isEnabled) 1f else 0.5f; shutter.invalidate()
         shutter.contentDescription = if (shootPhoto) t("Take photo", "Ambil foto") else recBtn.text }
@@ -1009,6 +1012,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
     private val phParts = HashMap<String, Array<ByteArray?>>()
     private var phWait: Runnable? = null; @Volatile private var phRef: android.graphics.Bitmap? = null
     private fun askHd() {
+        if (enc != null) { snapScreen(); return }   // while recording, an HD photo would pause the camera and freeze the video
         val s = mainSrc ?: run { toast(t("No camera yet", "Belum ada kamera")); return }
         if (s.track == null && !s.local) { toast(t("No camera yet", "Belum ada kamera")); return }
         toast(t("📸 HD photo…", "📸 Gambar HD…"))

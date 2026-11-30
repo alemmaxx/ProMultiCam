@@ -1477,7 +1477,7 @@ function dirFull(on){document.body.classList.toggle('dfull',!!on);
   try{if(on){document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{});}else if(document.fullscreenElement)document.exitFullscreen();}catch(e){}
   setTimeout(()=>{try{window._ovm&&window._ovm();}catch(e){}},50);}
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&document.body.classList.contains('dfull'))dirFull(false);});
-function shootMode(m){const rec=typeof recorder!=='undefined'&&recorder&&recorder.state!=='inactive';const ph=document.body.classList.contains('shootPh');
+function shootMode(m){if(m==='ph'&&window._resumeLock){toast(t('noPhotoResume'));return;}{const b=document.querySelector('#shootModes [data-m=ph]');if(b)b.style.opacity=window._resumeLock?'.35':'';}const rec=typeof recorder!=='undefined'&&recorder&&recorder.state!=='inactive';const ph=document.body.classList.contains('shootPh');
   if(rec&&(m==='ph')!==ph){toast(t('stopFirst'));return;}document.body.classList.toggle('shootPh',m==='ph');lsSet('pmc_shoot',m);
   document.querySelectorAll('#shootModes button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));}
 function shutterTap(){if(document.body.classList.contains('shootPh'))snapTimed();else toggleRec();}
@@ -2661,7 +2661,7 @@ async function toggleRec(force){
 }
 /* ---------- drafts: stop now, carry on later, then join every part into one video ---------- */
 let recToDraft=false,recFromDraft=false,recResume=null;
-function resumeRec(it){
+function resumeRec(it){window._resumeLock=true;setTimeout(()=>{try{shootMode('vd');}catch(e){}},0);
   if(!/\.mp4$/i.test(it.name)){toast(t('resumeMp4'),5000);return;}
   if(!sources.some(s=>s.stream)){toast(t('needCam'));return;}
   recResume=it;closeSheet('filesSheet');toast(t('resumeGo',{n:it.name}),4000);toggleRec(true);
