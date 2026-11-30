@@ -1,0 +1,22 @@
+name: Add FreePD music
+# Adds free public-domain songs (FreePD, no copyright, no credit needed) to the app's music library. Run by hand.
+on:
+  workflow_dispatch:
+    inputs:
+      count:
+        description: How many songs to add
+        default: "20"
+jobs:
+  add:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Add songs
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          COUNT: ${{ github.event.inputs.count }}
+        run: |
+          printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
+          export PID=$(jq -r .project_id "$RUNNER_TEMP/sa.json"); echo "::add-mask::$PID"
+          gcloud auth activate-service-account --key-file="$RUNNER_TEMP/sa.json" --quiet; export TOKEN=$(gcloud auth print-access-token); rm -f "$RUNNER_TEMP/sa.json"
+          python3 tools/freepd_music.py
