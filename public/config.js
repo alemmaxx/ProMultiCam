@@ -15,7 +15,7 @@ window.PMC_CONFIG = {
   },
   /* Google sign-in on phones as a full page (not a small pop-up), shown as promulticam.web.app.
      Turn on only after adding https://promulticam.web.app/__/auth/handler to the OAuth web client's redirect URIs. */
-  authSelf: false,
+  authSelf: true,
   dbId: 'promulticam',
   superUid: 'D3U6Dxs5joZQq5EYRdjZQUmRV773',
   region: 'asia-southeast1',
