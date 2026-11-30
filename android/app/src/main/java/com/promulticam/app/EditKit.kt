@@ -24,6 +24,10 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.sin
+import kotlin.math.cos
+import kotlin.math.floor
+import kotlin.math.pow
+import kotlin.math.tanh
 
 /* ---------------- the project ---------------- */
 class Clip(val file: File, var inUs: Long, var outUs: Long, val still: Boolean) {
@@ -173,9 +177,60 @@ class TextArt(private val c: Context) {
 /* ---------------- sound: effects, music, voice, all mixed into one extra track ---------------- */
 object Snd {
     const val RATE = 48000
-    val SFX = listOf("whoosh", "ding", "pop", "clap", "cash", "drum")
+    val SFX2 = listOf("wow", "ooh", "laugh", "boom", "rise", "drop", "glitch", "tada", "fail", "swipe", "boing", "shutter", "magic", "airhorn")
+    val SFX = listOf("whoosh", "ding", "pop", "clap", "cash", "drum") + SFX2
     private val sfxCache = HashMap<String, FloatArray>()
-    fun sfx(k: String): FloatArray = sfxCache.getOrPut(k) {
+    fun sfx(k: String): FloatArray = sfxCache.getOrPut(k) { if (k in SFX2) gen2(k, RATE) else sfx1(k) }
+    /* viral-style sounds made from maths (no recordings) — same recipe as the web app */
+    private class Res(val R: Int) { var y1 = 0.0; var y2 = 0.0
+        fun run(x: Double, f: Double, bw: Double): Double { val r = exp(-PI * bw / R); val b1 = 2 * r * cos(2 * PI * f / R); val b2 = r * r; val y = (1 - r) * x + b1 * y1 - b2 * y2; y2 = y1; y1 = y; return y } }
+    private fun gen2(k: String, R: Int): FloatArray {
+        var seed = 7L; fun rnd(): Double { seed = (seed * 1103515245 + 12345) and 0x7fffffff; return seed / 2147483647.0 }
+        val TP = 2 * PI; fun n(s: Double) = DoubleArray((s * R).toInt())
+        fun lerp(a: Double, b: Double, u: Double) = a + (b - a) * u.coerceIn(0.0, 1.0)
+        fun saw(f: Double, t: Double): Double { val x = f * t; return 2 * (x - floor(x)) - 1 }
+        fun note(m: Int) = 440.0 * 2.0.pow((m - 69) / 12.0)
+        fun voices(a: DoubleArray, ps: List<Double>, fm: (Double) -> DoubleArray, pf: (Double) -> Double, env: (Double) -> Double, br: (Double) -> Double) {
+            for (p0 in ps) { val off = rnd() * 0.06; val F = arrayOf(Res(R), Res(R), Res(R)); val vib = 4.5 + rnd() * 1.5; var ph = 0.0
+                for (i in a.indices) { val t = i.toDouble() / R - off; if (t < 0) continue; val p = p0 * pf(t) * (1 + 0.012 * sin(TP * vib * t)); ph += p / R; ph -= floor(ph)
+                    val src = (2 * ph - 1) * 0.6 + (rnd() * 2 - 1) * br(t); val fs = fm(t)
+                    a[i] += (F[0].run(src, fs[0], 80.0) + F[1].run(src, fs[1], 110.0) * 0.6 + F[2].run(src, fs[2], 160.0) * 0.3) * env(t) } } }
+        val a: DoubleArray
+        when (k) {
+            "wow" -> { a = n(1.4); voices(a, listOf(175.0, 215.0, 245.0, 135.0, 265.0, 195.0), { t -> val u = (t - 0.12) / 0.3; doubleArrayOf(lerp(320.0, 780.0, u), lerp(820.0, 1250.0, u), lerp(2300.0, 2600.0, u)) },
+                { t -> if (t < 0.35) 0.88 + 0.3 * t / 0.35 else 1.18 - 0.25 * minOf(1.0, (t - 0.35) / 0.8) }, { t -> minOf(1.0, t / 0.07) * (if (t > 0.9) maxOf(0.0, 1 - (t - 0.9) / 0.45) else 1.0) }, { t -> if (t > 0.8) 0.35 else 0.06 }) }
+            "ooh" -> { a = n(1.6); voices(a, listOf(160.0, 200.0, 230.0, 130.0, 250.0), { doubleArrayOf(440.0, 820.0, 2400.0) },
+                { t -> if (t < 0.5) 0.9 + 0.35 * t / 0.5 else 1.25 - 0.3 * minOf(1.0, (t - 0.5) / 1) }, { t -> minOf(1.0, t / 0.12) * (if (t > 1.1) maxOf(0.0, 1 - (t - 1.1) / 0.45) else 1.0) }, { 0.05 }) }
+            "laugh" -> { a = n(1.25); listOf(230.0, 205.0).forEachIndexed { vi, p0 -> val F = arrayOf(Res(R), Res(R), Res(R)); var ph = 0.0
+                for (i in a.indices) { val t = i.toDouble() / R; val s = floor(t / 0.2).toInt(); if (s > 4) break; val u = t - s * 0.2
+                    val p = p0 * (1 - 0.04 * s) * (1 + 0.15 * maxOf(0.0, 0.06 - u) / 0.06); ph += p / R; ph -= floor(ph)
+                    val src = if (u < 0.04) (rnd() * 2 - 1) * 0.8 else (2 * ph - 1) * 0.6 + (rnd() * 2 - 1) * 0.1
+                    val env = if (u < 0.16) minOf(1.0, u / 0.02) else maxOf(0.0, 1 - (u - 0.16) / 0.04)
+                    a[i] += (F[0].run(src, 760.0, 90.0) + 0.6 * F[1].run(src, 1300.0, 120.0) + 0.3 * F[2].run(src, 2600.0, 180.0)) * env * (if (vi == 1) 0.7 else 1.0) } } }
+            "boom" -> { a = n(1.6); var ph = 0.0; for (i in a.indices) { val t = i.toDouble() / R; val f = 45 + 50 * exp(-t * 8); ph += TP * f / R; var y = sin(ph) * exp(-t * 2.2); if (t < 0.02) y += (rnd() * 2 - 1) * (1 - t / 0.02) * 0.5; a[i] = tanh(2.2 * y) } }
+            "rise" -> { a = n(2.0); val F = Res(R); var ph = 0.0; for (i in a.indices) { val t = i.toDouble() / R; val u = t / 2.0; val f = 300 * 20.0.pow(u); ph += TP * (200 * 6.0.pow(u)) / R
+                a[i] = (F.run(rnd() * 2 - 1, f, f * 0.25) * 3 + sin(ph) * 0.25) * u.pow(1.5) * (if (t > 1.97) (2.0 - t) / 0.03 else 1.0) } }
+            "drop" -> { a = n(1.5); var ph = 0.0; for (i in a.indices) { val t = i.toDouble() / R; val f = 40 + 360 * exp(-t * 3.2); ph += TP * f / R; a[i] = tanh(1.8 * sin(ph)) * minOf(1.0, t / 0.01) * exp(-t * 1.3) } }
+            "glitch" -> { a = n(0.6); var t0 = 0.0; while (t0 < 0.58) { val d = 0.02 + rnd() * 0.03; val f = 200 + rnd() * 1800; val s = (t0 * R).toInt(); val e = minOf(a.size, ((t0 + d) * R).toInt()); val sq = rnd() < 0.5
+                for (i in s until e) { val t = (i - s).toDouble() / R; a[i] = if (sq) (if (sin(TP * f * t) > 0) 0.5 else -0.5) else (rnd() * 2 - 1) * 0.5 }; t0 += d + rnd() * 0.025 } }
+            "tada" -> { a = n(1.3); fun ch(st: Double, du: Double, ns: List<Int>) { var lp = 0.0; for (i in (st * R).toInt() until minOf(a.size, ((st + du) * R).toInt())) { val t = i.toDouble() / R - st; var x = 0.0; ns.forEach { x += saw(note(it), t) }
+                lp += 0.18 * (x / ns.size - lp); a[i] += lp * minOf(1.0, t / 0.015) * (if (t > du - 0.12) maxOf(0.0, (du - t) / 0.12) else 1.0) } }
+                ch(0.0, 0.14, listOf(72, 76, 79)); ch(0.16, 1.1, listOf(72, 76, 79, 84)) }
+            "fail" -> { a = n(2.1); listOf(58, 57, 56, 55).forEachIndexed { j, m -> val st = j * 0.45; val du = if (j < 3) 0.42 else 0.85; var lp = 0.0
+                for (i in (st * R).toInt() until minOf(a.size, ((st + du) * R).toInt())) { val t = i.toDouble() / R - st; val vib = if (j == 3) 1 + 0.03 * sin(TP * 6 * t) else 1.0; val x = saw(note(m) * vib, t)
+                    val c = 0.05 + 0.25 * sin(PI * minOf(1.0, t / du)); lp += c * (x - lp); a[i] += lp * minOf(1.0, t / 0.03) * (if (t > du - 0.06) maxOf(0.0, (du - t) / 0.06) else 1.0) } } }
+            "swipe" -> { a = n(0.28); val F = Res(R); for (i in a.indices) { val t = i.toDouble() / R; val u = t / 0.28; val f = 2000 * 3.5.pow(u); a[i] = F.run(rnd() * 2 - 1, f, f * 0.3) * 4 * sin(PI * u) } }
+            "boing" -> { a = n(0.8); var ph = 0.0; for (i in a.indices) { val t = i.toDouble() / R; val f = 280 * (1 + 0.25 * t) + 110 * sin(TP * 11 * t) * exp(-t * 3); ph += TP * f / R; a[i] = sin(ph) * exp(-t * 3.5) * minOf(1.0, t / 0.005) } }
+            "shutter" -> { a = n(0.25); val F = Res(R); for (st in listOf(0.0, 0.085)) for (i in (st * R).toInt() until ((st + 0.03) * R).toInt()) { val t = i.toDouble() / R - st; a[i] += F.run(rnd() * 2 - 1, 3200.0, 1500.0) * 3 * exp(-t * 120) + sin(TP * 180 * t) * 0.3 * exp(-t * 90) } }
+            "magic" -> { a = n(1.4); listOf(84, 88, 91, 96, 100, 103, 108, 112).forEachIndexed { j, m -> val st = j * 0.07; val f = note(m); for (i in (st * R).toInt() until a.size) { val t = i.toDouble() / R - st; a[i] += (sin(TP * f * t) + 0.3 * sin(TP * 2.01 * f * t)) * exp(-t * 5) * 0.3 } }
+                for (i in a.indices) { val t = i.toDouble() / R; a[i] += (rnd() * 2 - 1) * 0.03 * exp(-t * 2) } }
+            else -> { a = n(1.7); for ((st, du) in listOf(0.0 to 0.2, 0.27 to 0.2, 0.54 to 1.05)) { var lp = 0.0; for (i in (st * R).toInt() until minOf(a.size, ((st + du) * R).toInt())) { val t = i.toDouble() / R - st; var x = 0.0
+                for (f in doubleArrayOf(415.0, 466.0, 523.0, 622.0)) x += saw(f * (1 + 0.004 * sin(TP * 7 * t)), t); lp += 0.35 * (x / 4 - lp); a[i] += tanh(2.5 * lp) * minOf(1.0, t / 0.01) * (if (t > du - 0.04) maxOf(0.0, (du - t) / 0.04) else 1.0) } } }
+        }
+        var pk = 0.0; for (v in a) pk = maxOf(pk, abs(v)); val g = if (pk > 0) 0.85 / pk else 1.0
+        return FloatArray(a.size) { (a[it] * g).toFloat() }
+    }
+    private fun sfx1(k: String): FloatArray = run {
         val r = RATE.toFloat(); val rnd = java.util.Random(7)
         fun arr(sec: Float, f: (Int, Float) -> Float) = FloatArray((sec * r).toInt()) { i -> f(i, i / r) }
         when (k) {

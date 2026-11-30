@@ -1622,7 +1622,9 @@ class EditorActivity : AppCompatActivity() {
     private fun sfxSheet() {
         if (clips.isEmpty()) return
         val s = Ui.sheet(this, t("Sound FX", "Kesan bunyi"))
-        val names = mapOf("whoosh" to "Whoosh", "ding" to "Ding", "pop" to "Pop", "clap" to t("Clap", "Tepuk"), "cash" to t("Cash", "Duit"), "drum" to t("Drum", "Dram"))
+        val names = mapOf("whoosh" to "Whoosh", "ding" to "Ding", "pop" to "Pop", "clap" to t("Clap", "Tepuk"), "cash" to t("Cash", "Duit"), "drum" to t("Drum", "Dram"),
+            "wow" to "Uwahh!", "ooh" to "Ooooh", "laugh" to "Haha", "boom" to "Boom", "rise" to t("Riser", "Naik"), "drop" to "Bass drop", "glitch" to "Glitch", "tada" to "Ta-da!",
+            "fail" to t("Fail", "Gagal"), "swipe" to "Swipe", "boing" to "Boing", "shutter" to t("Camera", "Kamera"), "magic" to "Magic", "airhorn" to "Air horn")
         Snd.SFX.forEach { k -> val r = LinearLayout(this); r.orientation = LinearLayout.HORIZONTAL
             r.addView(Ui.btn(this, "▶  " + names[k]) { playSfx(k) }, LinearLayout.LayoutParams(0, -2, 1f).apply { rightMargin = 8 })
             r.addView(Ui.btn(this, "+ " + t("Add", "Tambah"), true) { snap(); val a = Snd.sfx(k); val ss = Sound("sfx", tl.time, minOf(total(), tl.time + maxOf(300_000L, Snd.durUs(a)))); ss.sfx = k; sounds.add(ss); s.dialog.dismiss(); onSelect(Sel.S(sounds.size - 1)); rebuild(tl.time) })

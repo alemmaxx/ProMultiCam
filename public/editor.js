@@ -456,9 +456,47 @@ async function trackSubject(){
   }catch(e){toast(t('seFail'));}
   prog.classList.remove('show');renderPanel();drawAt();
 }
-const SFX=['whoosh','ding','pop','clap','cash','drum'];
+/* new viral-style sound effects, made from maths (no recordings) — same recipe as the app */
+const SFX2=['wow','ooh','laugh','boom','rise','drop','glitch','tada','fail','swipe','boing','shutter','magic','airhorn'];
+function sfxGen(k,R){
+  let seed=7;const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff;};
+  const n=s=>new Float32Array(Math.floor(s*R)),TP=2*Math.PI;
+  const res=()=>({y1:0,y2:0,run(x,f,bw){const r=Math.exp(-Math.PI*bw/R),b1=2*r*Math.cos(TP*f/R),b2=r*r,y=(1-r)*x+b1*this.y1-b2*this.y2;this.y2=this.y1;this.y1=y;return y;}});
+  const lerp=(a,b,u)=>a+(b-a)*Math.max(0,Math.min(1,u));
+  /* a choir of voices saying a vowel glide; fm(t) gives [F1,F2,F3], pf(t) the pitch factor, env(t) the loudness */
+  const voices=(a,pitches,fm,pf,env,breath)=>{pitches.forEach((p0,vi)=>{const off=rnd()*0.06,F=[res(),res(),res()],vib=4.5+rnd()*1.5;let ph=0;
+    for(let i=0;i<a.length;i++){const t=i/R-off;if(t<0)continue;const p=p0*pf(t)*(1+0.012*Math.sin(TP*vib*t));ph+=p/R;ph-=Math.floor(ph);
+      const src=(2*ph-1)*0.6+(rnd()*2-1)*breath(t);const fs=fm(t);const y=F[0].run(src,fs[0],80)*1+F[1].run(src,fs[1],110)*0.6+F[2].run(src,fs[2],160)*0.3;a[i]+=y*env(t);}});return a;};
+  const saw=(f,t)=>{const x=f*t;return 2*(x-Math.floor(x))-1;};
+  const note=f=>440*Math.pow(2,(f-69)/12);
+  let a;
+  switch(k){
+    case 'wow':a=voices(n(1.4),[175,215,245,135,265,195],t=>{const u=(t-0.12)/0.3;return [lerp(320,780,u),lerp(820,1250,u),lerp(2300,2600,u)];},
+      t=>t<0.35?0.88+0.3*t/0.35:1.18-0.25*Math.min(1,(t-0.35)/0.8),t=>Math.min(1,t/0.07)*(t>0.9?Math.max(0,1-(t-0.9)/0.45):1),t=>t>0.8?0.35:0.06);break;
+    case 'ooh':a=voices(n(1.6),[160,200,230,130,250],t=>[440,820,2400],t=>t<0.5?0.9+0.35*t/0.5:1.25-0.3*Math.min(1,(t-0.5)/1),t=>Math.min(1,t/0.12)*(t>1.1?Math.max(0,1-(t-1.1)/0.45):1),t=>0.05);break;
+    case 'laugh':{a=n(1.25);const syl=[0,0.2,0.4,0.6,0.8];[230,205].forEach((p0,vi)=>{const F=[res(),res(),res()];let ph=0;for(let i=0;i<a.length;i++){const t=i/R;const s=Math.floor(t/0.2);if(s>4)break;const u=t-s*0.2;const p=p0*(1-0.04*s)*(1+0.15*Math.max(0,0.06-u)/0.06);ph+=p/R;ph-=Math.floor(ph);
+      const asp=u<0.04;const src=asp?(rnd()*2-1)*0.8:(2*ph-1)*0.6+(rnd()*2-1)*0.1;const env=u<0.16?Math.min(1,u/0.02):Math.max(0,1-(u-0.16)/0.04);
+      a[i]+=(F[0].run(src,760,90)+0.6*F[1].run(src,1300,120)+0.3*F[2].run(src,2600,180))*env*(vi?0.7:1);}});break;}
+    case 'boom':{a=n(1.6);let ph=0;for(let i=0;i<a.length;i++){const t=i/R,f=45+50*Math.exp(-t*8);ph+=TP*f/R;let y=Math.sin(ph)*Math.exp(-t*2.2);if(t<0.02)y+=(rnd()*2-1)*(1-t/0.02)*0.5;a[i]=Math.tanh(2.2*y);}break;}
+    case 'rise':{a=n(2.0);const F=res();let ph=0;for(let i=0;i<a.length;i++){const t=i/R,u=t/2.0,f=300*Math.pow(20,u);ph+=TP*(200*Math.pow(6,u))/R;a[i]=(F.run(rnd()*2-1,f,f*0.25)*3+Math.sin(ph)*0.25)*Math.pow(u,1.5)*(t>1.97?(2.0-t)/0.03:1);}break;}
+    case 'drop':{a=n(1.5);let ph=0;for(let i=0;i<a.length;i++){const t=i/R,f=40+360*Math.exp(-t*3.2);ph+=TP*f/R;a[i]=Math.tanh(1.8*Math.sin(ph))*Math.min(1,t/0.01)*Math.exp(-t*1.3);}break;}
+    case 'glitch':{a=n(0.6);let t0=0;while(t0<0.58){const d=0.02+rnd()*0.03,f=200+rnd()*1800,s=Math.floor(t0*R),e=Math.min(a.length,Math.floor((t0+d)*R)),sq=rnd()<0.5;for(let i=s;i<e;i++){const t=(i-s)/R;a[i]=(sq?(Math.sin(TP*f*t)>0?0.5:-0.5):(rnd()*2-1)*0.5);}t0+=d+rnd()*0.025;}break;}
+    case 'tada':{a=n(1.3);const ch=(st,du,ns)=>{let lp=0;for(let i=Math.floor(st*R);i<Math.min(a.length,Math.floor((st+du)*R));i++){const t=i/R-st;let x=0;ns.forEach(m=>x+=saw(note(m),t));lp+=0.18*(x/ns.length-lp);a[i]+=lp*Math.min(1,t/0.015)*(t>du-0.12?Math.max(0,(du-t)/0.12):1);}};ch(0,0.14,[72,76,79]);ch(0.16,1.1,[72,76,79,84]);break;}
+    case 'fail':{a=n(2.1);const ns=[58,57,56,55];ns.forEach((m,j)=>{const st=j*0.45,du=j<3?0.42:0.85;let lp=0;for(let i=Math.floor(st*R);i<Math.min(a.length,Math.floor((st+du)*R));i++){const t=i/R-st;const vib=j===3?1+0.03*Math.sin(TP*6*t):1;const x=saw(note(m)*vib,t);const c=0.05+0.25*Math.sin(Math.PI*Math.min(1,t/du));lp+=c*(x-lp);a[i]+=lp*Math.min(1,t/0.03)*(t>du-0.06?Math.max(0,(du-t)/0.06):1);}});break;}
+    case 'swipe':{a=n(0.28);const F=res();for(let i=0;i<a.length;i++){const t=i/R,u=t/0.28,f=2000*Math.pow(3.5,u);a[i]=F.run(rnd()*2-1,f,f*0.3)*4*Math.sin(Math.PI*u);}break;}
+    case 'boing':{a=n(0.8);let ph=0;for(let i=0;i<a.length;i++){const t=i/R,f=280*(1+0.25*t)+110*Math.sin(TP*11*t)*Math.exp(-t*3);ph+=TP*f/R;a[i]=Math.sin(ph)*Math.exp(-t*3.5)*Math.min(1,t/0.005);}break;}
+    case 'shutter':{a=n(0.25);const F=res();[0,0.085].forEach(st=>{for(let i=Math.floor(st*R);i<Math.floor((st+0.03)*R);i++){const t=i/R-st;a[i]+=F.run(rnd()*2-1,3200,1500)*3*Math.exp(-t*120)+Math.sin(TP*180*t)*0.3*Math.exp(-t*90);}});break;}
+    case 'magic':{a=n(1.4);[84,88,91,96,100,103,108,112].forEach((m,j)=>{const st=j*0.07,f=note(m);for(let i=Math.floor(st*R);i<a.length;i++){const t=i/R-st;a[i]+=(Math.sin(TP*f*t)+0.3*Math.sin(TP*2.01*f*t))*Math.exp(-t*5)*0.3;}});for(let i=0;i<a.length;i++){const t=i/R;a[i]+=(rnd()*2-1)*0.03*Math.exp(-t*2);}break;}
+    case 'airhorn':{a=n(1.7);[[0,0.2],[0.27,0.2],[0.54,1.05]].forEach(([st,du])=>{let lp=0;for(let i=Math.floor(st*R);i<Math.min(a.length,Math.floor((st+du)*R));i++){const t=i/R-st;let x=0;[415,466,523,622].forEach(f=>x+=saw(f*(1+0.004*Math.sin(TP*7*t)),t));lp+=0.35*(x/4-lp);a[i]+=Math.tanh(2.5*lp)*Math.min(1,t/0.01)*(t>du-0.04?Math.max(0,(du-t)/0.04):1);}});break;}
+    default:return null;}
+  let pk=0;for(const v of a){const q=Math.abs(v);if(q>pk)pk=q;}if(pk>0)for(let i=0;i<a.length;i++)a[i]*=0.85/pk;return a;}
+const SFX=['whoosh','ding','pop','clap','cash','drum'].concat(SFX2);
+const sfxBufs={};
+const SFXD={wow:1.4,ooh:1.6,laugh:1.25,boom:1.6,rise:2,drop:1.5,glitch:0.6,tada:1.3,fail:2.1,swipe:0.3,boing:0.8,shutter:0.3,magic:1.4,airhorn:1.7};
 function sfxPlay(A,dst,kind,at,vol){
   const g=A.createGain();g.gain.value=(vol==null?80:vol)/100;g.connect(dst);
+  if(SFX2.includes(kind)){const key=kind+'@'+A.sampleRate;let b=sfxBufs[key];if(!b){const d=sfxGen(kind,A.sampleRate);b=A.createBuffer(1,d.length,A.sampleRate);b.copyToChannel(d,0);sfxBufs[key]=b;}
+    const s=A.createBufferSource();s.buffer=b;s.connect(g);s.start(at);return;}
   const noise=dur=>{const b=A.createBuffer(1,Math.ceil(A.sampleRate*dur),A.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const s=A.createBufferSource();s.buffer=b;return s;};
   const tone=(f,type,t0,dur,v)=>{const o=A.createOscillator(),e=A.createGain();o.type=type;o.frequency.value=f;e.gain.setValueAtTime(0.0001,t0);e.gain.exponentialRampToValueAtTime(v,t0+0.01);e.gain.exponentialRampToValueAtTime(0.0001,t0+dur);o.connect(e);e.connect(g);o.start(t0);o.stop(t0+dur+0.05);return o;};
   if(kind==='whoosh'){const n=noise(0.7),f=A.createBiquadFilter(),e=A.createGain();f.type='bandpass';f.Q.value=1.2;f.frequency.setValueAtTime(300,at);f.frequency.exponentialRampToValueAtTime(4000,at+0.35);f.frequency.exponentialRampToValueAtTime(800,at+0.65);
