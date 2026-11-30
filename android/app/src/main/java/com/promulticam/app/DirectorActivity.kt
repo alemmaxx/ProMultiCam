@@ -966,7 +966,12 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         val s = mainSrc ?: run { toast(t("No camera yet", "Belum ada kamera")); return }
         if (s.track == null && !s.local) { toast(t("No camera yet", "Belum ada kamera")); return }
         toast(t("📸 HD photo…", "📸 Gambar HD…"))
-        phRef = null; if (prog.layout == "full") prog.snap { b -> phRef = b }   // what the screen shows now, to cut the photo the same
+        phRef = null
+        // first keep what the screen shows now (the photo is cut to match it), then take the photo — taking it pauses the camera
+        if (prog.layout == "full") { var went = false; val go = { if (!went) { went = true; shootHd(s) } }
+            prog.snap { b -> phRef = b; main.post { go() } }; main.postDelayed({ go() }, 500) } else shootHd(s)
+    }
+    private fun shootHd(s: Src) {
         val pm = sp.getString("phMode", "hdr") ?: "hdr"
         if (s.local) { val c = cam ?: run { snapScreen(); return }; Photo.still(this, c, 1920, 1080, mode = pm) { j ->
             if (pm != "hdr" && j != null && Photo.lastMode != pm) toast(t("This phone has no such photo mode — normal photo taken", "Telefon ini tiada mod itu — gambar biasa diambil")); gotHd(j) }; return }
