@@ -1349,7 +1349,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         try { e.start() } catch (x: Exception) { toast(t("Recording failed", "Rakaman gagal")); pfd.close(); return }
         enc = e; prog.attachEncoder(e); phThumb.visibility = View.GONE   // the small photo hides while recording
         val joinFx = resumeFile != null && useStill() && stillReady
-        if (joinFx) { prog.dim = 0f; e.vol = 1f; prog.fadeIn(200, 900f, wait = true) } else { fadeIn(e); if (resumeFile != null) stillReady = false }
+        if (joinFx) { prog.dim = 0f; e.vol = 1f; prog.fadeIn(if (recFo() > 0f) 0 else 200, 900f, wait = true, black = recFo() > 0f) } else { fadeIn(e); if (resumeFile != null) stillReady = false }
         if (sp.getBoolean("intro", false)) { prog.setOverlay(brand.card(W, H, false, sp.getString("introSub", "") ?: "")); main.postDelayed({ if (enc === e && !ending) refreshOverlay() }, 3000) }
         recStart = System.currentTimeMillis(); pausedMs = 0; pauseAt = 0; ending = false
         isoStart()
@@ -1482,7 +1482,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         if (fading) return
         if (!e.paused && recFo() > 0 && !fadeOutDone) { fadeOut { togglePause(); prog.dim = 0f }; return }
         if (isoActive) { val p = !e.paused; Iso.rec?.let { if (p) it.pause() else it.resume() }; srcs.forEach { it.data?.send(mapOf("t" to "iso", "pause" to p)) } }
-        if (e.paused) { if (useStill()) { prog.dim = 0f; e.vol = 1f; prog.fadeIn(200, 900f, wait = true) } else fadeIn(e); e.resume(); pausedMs += System.currentTimeMillis() - pauseAt; pauseAt = 0; pauseBtn.text = "‖ " + t("Pause", "Jeda") }
+        if (e.paused) { if (useStill()) { prog.dim = 0f; e.vol = 1f; prog.fadeIn(if (recFo() > 0f) 0 else 200, 900f, wait = true, black = recFo() > 0f) } else fadeIn(e); e.resume(); pausedMs += System.currentTimeMillis() - pauseAt; pauseAt = 0; pauseBtn.text = "‖ " + t("Pause", "Jeda") }
         else { if (useStill()) prog.holdLast(); e.pause(); pauseAt = System.currentTimeMillis(); pauseBtn.text = "▶ " + t("Resume", "Sambung") }
     }
     /* fade in / out of a recording (picture to black and sound), set in Settings */
