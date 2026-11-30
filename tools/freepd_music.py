@@ -27,18 +27,18 @@ links = []
 try:
     home = get("https://freepd.com/")
     pages = []
-    for h in re.findall(r'href="([^"#?]+)"', home, re.I):
+    for h in re.findall(r"href=[\"']([^\"'#?]+)[\"']", home, re.I):
         u = urllib.parse.urljoin("https://freepd.com/", h)
         if u.startswith("https://freepd.com/") and not u.lower().endswith((".mp3", ".css", ".js", ".png", ".jpg", ".ico")) and u not in pages and u.rstrip("/") != "https://freepd.com": pages.append(u)
-    print("pages:", pages[:40])
-    links += [urllib.parse.urljoin("https://freepd.com/", h) for h in re.findall(r'href="([^"]+?\.mp3)"', home, re.I)][:4]
+    print("pages:", pages[:40]); print("home size", len(home)); print("HOME>>", re.sub(r"\s+", " ", home)[:2500])
+    links += [urllib.parse.urljoin("https://freepd.com/", h) for h in re.findall(r"[\"']([^\"']+?\.mp3)[\"']", home, re.I)][:4]
 except Exception as e: print("home", e); pages = []
 for pu in pages[:30]:
     p = pu
     try: html = get(pu)
     except Exception as e: print("page", p, e); continue
     found = []
-    for h in re.findall(r'href="([^"]+?\.mp3)"', html, re.I):
+    for h in re.findall(r"[\"']([^\"']+?\.mp3)[\"']", html, re.I):
         u = urllib.parse.urljoin(pu, h)
         if u not in links and u not in found: found.append(u)
     print(p, len(found), "songs"); links += found[:3]
@@ -48,7 +48,7 @@ for u in links:
     if added >= COUNT: break
     name = urllib.parse.unquote(u.rsplit("/", 1)[-1][:-4]).replace("_", " ").strip()
     if name.lower() in have: print("already have", name); continue
-    try: data = get(u, True)
+    try: data = get(urllib.parse.quote(u, safe=":/%"), True)
     except Exception as e: print("download", name, e); continue
     if len(data) > 15_000_000 or len(data) < 20_000: print("skip size", name, len(data)); continue
     sid = "".join(random.choice(string.ascii_letters + string.digits) for _ in range(20))
