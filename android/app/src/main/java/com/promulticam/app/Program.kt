@@ -46,7 +46,7 @@ class Program(@Volatile var W: Int, @Volatile var H: Int) {
     @Volatile var trans = "fade"          // same list as the editor (Fx.TRANS); "none"/"cut" = straight cut
     @Volatile var vRect: FloatArray? = null     // polaroid / panel: the video uses only part of the picture (x, y, w, h from the top, kind)
     @Volatile var zoomMain = 1f; @Volatile var zoomSec = 1f   // digital zoom per view (works for any camera)
-    private var transAt = 0L
+    private var transAt = 0L; private var transLen = 450f
     private var second: VideoFrame? = null
     private var lastTs = -1L; private var outNs = 0L
     private val inFlight = AtomicInteger(0)
@@ -114,11 +114,12 @@ class Program(@Volatile var W: Int, @Volatile var H: Int) {
     /* the effect for this switch: "auto" picks a different one each time */
     private var eff = "fade"; private val AUTO = listOf("fade", "black", "white", "flash", "slide", "slideup", "zoom", "whip", "wipe", "circle", "doors", "leak", "bands", "reveal", "tilt")
     private fun pickEff() { eff = if (trans == "auto") AUTO.filter { it != eff }.random() else trans }
-    fun switched() { h.post { if (fbW > 0) { cur = 1 - cur; hasFrozen = true; transAt = SystemClock.uptimeMillis(); pickEff() } } }
+    fun switched() { h.post { if (fbW > 0) { cur = 1 - cur; hasFrozen = true; transLen = 450f; transAt = SystemClock.uptimeMillis(); pickEff() } } }
 
     /* continue / resume: keep the last recorded picture, then play the switch effect from it into the new part */
     fun holdLast() { h.post { if (fbW > 0) { cur = 1 - cur; hasFrozen = false } } }
-    fun fadeIn() { h.post { if (fbW > 0) { hasFrozen = true; transAt = SystemClock.uptimeMillis(); pickEff() } } }
+    /* continuing a video: hold the last picture of the earlier part a moment (so the recording catches it), then play the switch effect */
+    fun fadeIn(holdMs: Long = 0, len: Float = 450f) { h.post { if (fbW > 0) { hasFrozen = true; transLen = len; transAt = SystemClock.uptimeMillis() + holdMs; pickEff() } } }
     fun fromStill(b: Bitmap) {
         h.post {
             val e = egl0 ?: return@post; e.makeCurrent(); if (fbW != W || fbH != H) makeFbos()
@@ -257,10 +258,10 @@ class Program(@Volatile var W: Int, @Volatile var H: Int) {
                     fill(fd1, f, r[0].toInt(), (H - r[1] - r[3]).toInt(), r[2].toInt(), r[3].toInt(), zoomMain) } }
         }
         // switch effect: fade (or dip to black) from the last picture of the previous angle
-        val p = (SystemClock.uptimeMillis() - transAt) / 450f
+        val p = (SystemClock.uptimeMillis() - transAt) / transLen
         if (hasFrozen && p < 1f && trans != "cut" && trans != "none") {
             GLES20.glEnable(GLES20.GL_BLEND); GLES20.glBlendFunc(GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA)
-            transDraw(p)
+            transDraw(p.coerceAtLeast(0f))
             GLES20.glDisable(GLES20.GL_BLEND); GLES20.glDisable(GLES20.GL_SCISSOR_TEST)
             GLES20.glViewport(0, 0, W, H)
         } else if (p >= 1f) hasFrozen = false
