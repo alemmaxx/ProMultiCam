@@ -563,7 +563,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
 
     /* ---------- the panels (same as the web sheets) ---------- */
     private fun styleSheet() {
-        val s = Ui.sheet(this, t("Visual Style", "Gaya Visual"))
+        val s = Ui.sheet(this, t("Visual Style", "Gaya Visual")); Ui.seeThrough(s)
         s.body.addView(Ui.label(this, "Look", 13f, Ui.SUB, true))
         val grid = android.widget.GridLayout(this); grid.columnCount = 3
         val pills = ArrayList<Button>()

@@ -155,6 +155,8 @@ object Ui {
         }
         return Sheet(d, body)
     }
+    /* see the picture behind while choosing (e.g. looks): no dimming, panel see-through, buttons unchanged */
+    fun seeThrough(s: Sheet) { s.dialog.window?.setDimAmount(0f); ((s.body.parent as? android.view.View)?.parent as? android.view.View)?.background?.mutate()?.alpha = 120 }
     fun section(c: Context, s: String) = label(c, s, 15f, TEXT, true).apply { layoutParams = lp(c, 14) }
     fun hint(c: Context, s: String) = label(c, s, 13f, SUB).apply { layoutParams = lp(c, 4) }
     fun fl(w: Int, h: Int, g: Int = Gravity.NO_GRAVITY) = FrameLayout.LayoutParams(w, h, g)
