@@ -214,9 +214,10 @@ object Photo {
             m /= idx.size; var sd = 0f; for (j in idx.indices) sd += (cand[j] - m) * (cand[j] - m); sd = Math.sqrt((sd / idx.size).toDouble()).toFloat().coerceAtLeast(4f)
             var e = 0f; for ((j, i) in idx.withIndex()) e += Math.abs((cand[j] - m) / sd - (R[i] - rm) / rs); return e / idx.size }
         var best = Float.MAX_VALUE; var bz = 1f; var bx = 0f; var by = 0f; var bf = false
-        for (flip in listOf(false, true)) { var z = 0.8f; while (z <= 1.6f) { var dx = -0.14f; while (dx <= 0.141f) { var dy = -0.14f; while (dy <= 0.141f) {
-            val e = cost(z, dx, dy, flip); if (e < best) { best = e; bz = z; bx = dx; by = dy; bf = flip }; dy += 0.02f }; dx += 0.02f }; z += 0.04f } }
-        var step = 0.01f; repeat(3) { val z0 = bz; val x0 = bx; val y0 = by
+        // wide range: on a widescreen (16:9) picture the video view can be much tighter than the photo
+        for (flip in listOf(false, true)) { var z = 0.8f; while (z <= 2.6f) { var dx = -0.3f; while (dx <= 0.301f) { var dy = -0.3f; while (dy <= 0.301f) {
+            val e = cost(z, dx, dy, flip); if (e < best) { best = e; bz = z; bx = dx; by = dy; bf = flip }; dy += 0.03f }; dx += 0.03f }; z += 0.06f } }
+        var step = 0.015f; repeat(4) { val z0 = bz; val x0 = bx; val y0 = by
             for (a in -2..2) for (c in -2..2) for (d in -2..2) { val e = cost(z0 + a * step * 2, x0 + c * step, y0 + d * step, bf); if (e < best) { best = e; bz = z0 + a * step * 2; bx = x0 + c * step; by = y0 + d * step } }
             step /= 2 }
         if (best > 0.55f) return null   // not a clear match: keep the usual cut
