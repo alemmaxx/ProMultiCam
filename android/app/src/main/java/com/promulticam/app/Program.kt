@@ -119,7 +119,7 @@ class Program(@Volatile var W: Int, @Volatile var H: Int) {
     /* continue / resume: keep the last recorded picture, then play the switch effect from it into the new part */
     fun holdLast() { h.post { if (fbW > 0) { cur = 1 - cur; hasFrozen = false } } }
     /* continuing a video: hold the last picture of the earlier part a moment (so the recording catches it), then play the switch effect */
-    fun fadeIn(holdMs: Long = 0, len: Float = 450f) { h.post { if (fbW > 0) { hasFrozen = true; transLen = len; transAt = SystemClock.uptimeMillis() + holdMs; pickEff() } } }
+    fun fadeIn(holdMs: Long = 0, len: Float = 450f, soft: Boolean = false) { h.post { if (fbW > 0) { hasFrozen = true; transLen = len; transAt = SystemClock.uptimeMillis() + holdMs; if (soft) eff = "fade" else pickEff() } } }
     fun fromStill(b: Bitmap) {
         h.post {
             val e = egl0 ?: return@post; e.makeCurrent(); if (fbW != W || fbH != H) makeFbos()
@@ -326,7 +326,7 @@ class Program(@Volatile var W: Int, @Volatile var H: Int) {
                 val off = ((if (i % 2 == 0) -1 else 1) * q * W).toInt(); clip(0, y, W, bh); old(off, 0, W, H) } }
             "reveal" -> { val hh = ((1f - e) * H / 2).toInt(); clip(0, H - hh, W, hh); old(0, 0, W, H); clip(0, 0, W, hh); old(0, 0, W, H) }
             "tilt" -> { val s = 1f + e * 0.35f; val w = (W * s).toInt(); val hh = (H * s).toInt(); old((W - w) / 2 - (e * W * 0.25f).toInt(), (H - hh) / 2 + (e * H * 0.12f).toInt(), w, hh, 1f - e) }
-            else -> old(0, 0, W, H, 1f - p)   // fade
+            else -> old(0, 0, W, H, 1f - e)   // fade (smooth start and end)
         }
     }
     /* the screen picture turned (phone held sideways while the screen stays upright), so it looks upright to the person */
