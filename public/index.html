@@ -240,7 +240,7 @@ input[type=range]{accent-color:var(--gold);width:100%}
 .zoomv span{font-size:11px;font-weight:800;color:var(--gold);background:rgba(14,14,15,.75);border-radius:8px;padding:2px 5px}
 .zoomv input{width:170px;transform:rotate(-90deg) translateX(-80px);transform-origin:center;margin-top:70px}
 .ov-bot{position:absolute;left:0;right:0;bottom:0;padding-top:8px;background:#0e0e0f;z-index:3}
-#tileHint{display:block;padding:0 12px 6px;font-size:11px;color:var(--sub)}
+#tileHint{display:none;padding:0 12px 6px;font-size:11px;color:var(--sub)}
 .strip{display:flex;gap:8px;overflow-x:auto;padding:0 12px 8px;scrollbar-width:none}
 .strip::-webkit-scrollbar{display:none}
 .strip .tile{flex:0 0 66px;height:88px;border-width:2px;border-radius:10px}
@@ -1836,7 +1836,7 @@ function pvRotate(deg){[$('stage'),$('stageOv')].forEach(el=>{if(!el)return;if(!
   const f=$('stageFull'),cs=getComputedStyle(f),t=parseFloat(cs.getPropertyValue('--ovt'))||0,bo=parseFloat(cs.getPropertyValue('--ovb'))||0,W=f.clientWidth,H=f.clientHeight-t-bo;
   Object.assign(el.style,{width:H+'px',height:W+'px',left:((W-H)/2)+'px',top:(t+(H-W)/2)+'px',right:'auto',bottom:'auto',transform:'rotate('+deg+'deg)'});});}
 function phoneCam(deg){window._pcDeg=deg;pvRotate(deg);
-  document.querySelectorAll('#master .ov-top button,#master .m-foot button,#master .cc-mini,#shootModes').forEach(e=>{e.style.transition='transform .25s';e.style.transform=deg?'rotate('+deg+'deg)':'';});
+  document.querySelectorAll('#master .ov-top button,#master .m-foot button,#master .cc-mini').forEach(e=>{e.style.transition='transform .25s';e.style.transform=deg?'rotate('+deg+'deg)':'';});
   fmtByTurn();}
 function fmtByTurn(){if(lsGet('pmc_follow','0')==='1'||recActive())return;const d=window._dirNeed||0,want=(d===90||d===270)?'l':'p',a=$('aspectSel');
   if(a&&a.value!==want){a.value=want;a.onchange&&a.onchange();}}
