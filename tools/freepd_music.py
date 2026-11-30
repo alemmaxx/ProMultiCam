@@ -22,26 +22,28 @@ try:
         have.add(d["fields"].get("name", {}).get("stringValue", "").lower())
 except Exception as e: print("list:", e)
 
-links = []
-# find the genre pages from the home page
-try:
-    home = get("https://freepd.com/")
-    pages = []
-    for h in re.findall(r"href=[\"']([^\"'#?]+)[\"']", home, re.I):
-        u = urllib.parse.urljoin("https://freepd.com/", h)
-        if u.startswith("https://freepd.com/") and not u.lower().endswith((".mp3", ".css", ".js", ".png", ".jpg", ".ico")) and u not in pages and u.rstrip("/") != "https://freepd.com": pages.append(u)
-    print("pages:", pages[:40]); print("home size", len(home)); print("HOME>>", re.sub(r"\s+", " ", home)[:2500])
-    links += [urllib.parse.urljoin("https://freepd.com/", h) for h in re.findall(r"[\"']([^\"']+?\.mp3)[\"']", home, re.I)][:4]
-except Exception as e: print("home", e); pages = []
-for pu in pages[:30]:
-    p = pu
-    try: html = get(pu)
-    except Exception as e: print("page", p, e); continue
-    found = []
-    for h in re.findall(r"[\"']([^\"']+?\.mp3)[\"']", html, re.I):
-        u = urllib.parse.urljoin(pu, h)
-        if u not in links and u not in found: found.append(u)
-    print(p, len(found), "songs"); links += found[:3]
+# FreePD.com has closed; its CC0 music is kept on a public mirror (CC0 lets anyone copy it)
+BASE = os.environ.get("SRC", "https://a.ocv.me/pub/stuff/music/freepd/")
+MP3 = re.compile(r"""href=["']([^"'?#]+?\.mp3)["']""", re.I); DIR = re.compile(r"""href=["']([^"'?#]+/)["']""", re.I)
+groups = {}
+def crawl(url, depth):
+    try: html = get(url)
+    except Exception as e: print("page", url, e); return
+    for h in MP3.findall(html):
+        u = urllib.parse.urljoin(url, h)
+        if u.startswith(BASE): groups.setdefault(url, []).append(u)
+    if depth > 0:
+        for h in DIR.findall(html):
+            u = urllib.parse.urljoin(url, h)
+            if u.startswith(BASE) and u != url and len(u) > len(url): crawl(u, depth - 1)
+crawl(BASE, 2)
+for g, l in groups.items(): print("folder", g[len(BASE):] or "/", len(l), "songs")
+# take songs from every folder in turn, so there is a mix of moods
+links = []; lists = [sorted(set(l)) for l in groups.values()]; i = 0
+while any(lists) and len(links) < COUNT * 3:
+    l = lists[i % len(lists)]
+    if l: links.append(l.pop(len(l) // 2 if i < len(lists) else 0))
+    i += 1
 random.seed(1)
 added = 0
 for u in links:
