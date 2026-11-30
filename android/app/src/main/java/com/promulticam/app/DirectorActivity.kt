@@ -975,10 +975,11 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         sh.body.addView(Ui.check(this, t("Put my brand / logo on the photo", "Letak jenama / logo pada gambar"), sp.getBoolean("phBrand", true)) { v -> sp.edit().putBoolean("phBrand", v).apply() }, Ui.lp(this, 8))
         // the phone's own photo modes (when the phone offers them to apps)
         sh.body.addView(Ui.label(this, t("Photo mode", "Mod gambar"), 13f, Ui.SUB, true), Ui.lp(this, 12))
-        val mr = LinearLayout(this); mr.orientation = LinearLayout.HORIZONTAL; val mb = ArrayList<Button>(); val ms = listOf("hdr", "night", "bokeh")
-        ms.forEachIndexed { k, m -> val b = Ui.pill(this, listOf("HDR", "🌙 " + t("Night", "Malam"), "👤 " + t("Portrait", "Potret"))[k], sp.getString("phMode", "hdr") == m) { sp.edit().putString("phMode", m).apply(); mb.forEachIndexed { q, x -> Ui.setPill(this, x, ms[q] == m) } }
+        val mr = LinearLayout(this); mr.orientation = LinearLayout.HORIZONTAL; val mb = ArrayList<Button>(); val ms = listOf("fast", "hdr", "night", "bokeh")
+        ms.forEachIndexed { k, m -> val b = Ui.pill(this, listOf("⚡ " + t("Fast", "Laju"), "HDR", "🌙 " + t("Night", "Malam"), "👤 " + t("Portrait", "Potret"))[k], phMode() == m) { sp.edit().putString("phMode2", m).apply(); mb.forEachIndexed { q, x -> Ui.setPill(this, x, ms[q] == m) } }
             mb.add(b); mr.addView(b, LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(4, 6, 4, 6) }) }
         sh.body.addView(mr)
+        sh.body.addView(Ui.hint(this, t("⚡ Fast: instant, no need to hold still. HDR / Night / Portrait: sharper, hold still ~2 s.", "⚡ Laju: terus jadi, tak perlu tunggu. HDR / Malam / Potret: lebih tajam, pegang ~2 saat.")))
         sh.body.addView(Ui.btn(this, t("📸 Photo of the screen (instant)", "📸 Gambar skrin (segera)"), true) { sh.dialog.dismiss(); snapScreen() }, Ui.lp(this, 10))
         sh.body.addView(Ui.hint(this, t("Same look as the video, about 2 MP.", "Gaya sama macam video, lebih kurang 2 MP.")))
         sh.body.addView(Ui.btn(this, t("✨ HD photo from ", "✨ Gambar HD dari ") + (s?.name ?: t("camera", "kamera"))) { sh.dialog.dismiss(); askHd() }, Ui.lp(this, 12))
@@ -1012,6 +1013,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
     private val phParts = HashMap<String, Array<ByteArray?>>()
     private var phWait: Runnable? = null; @Volatile private var phRef: android.graphics.Bitmap? = null
     private fun askHd() {
+        if (phMode() == "fast") { fastShot(); return }   // fast: the camera's picture right now, no camera pause
         if (enc != null) { snapScreen(); return }   // while recording, an HD photo would pause the camera and freeze the video
         val s = mainSrc ?: run { toast(t("No camera yet", "Belum ada kamera")); return }
         if (s.track == null && !s.local) { toast(t("No camera yet", "Belum ada kamera")); return }
@@ -1021,10 +1023,23 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         if (prog.layout == "full") { var went = false; val go = { if (!went) { went = true; shootHd(s) } }
             prog.snap { b -> phRef = b; main.post { go() } }; main.postDelayed({ go() }, 500) } else shootHd(s)
     }
+    /* instant photo: the main camera's own picture (full size, with the look), framed like the screen; other layouts: the screen */
+    private fun fastShot() {
+        if (mainSrc?.track == null && mainSrc?.local != true) { toast(t("No camera yet", "Belum ada kamera")); return }
+        if (prog.layout != "full" || prog.vRect != null) { snapScreen(); return }
+        val ov = brandForPhoto(); val w = W; val h = H
+        val z = prog.zoomMain * prog.afZoom; val px = prog.panX; val py = prog.panY
+        prog.snapRaw { b ->
+            if (b == null) { main.post { snapScreen() }; return@snapRaw }
+            val ok = try { kept(Photo.styled(Photo.jpg(b, 97), "", ov, w, h, z, px, py)) } catch (e: Throwable) { false }
+            if (!ok) main.post { snapScreen() }
+        }
+    }
+    private fun phMode() = sp.getString("phMode2", "fast") ?: "fast"
     @Volatile private var phRot = 0
     private fun shootHd(s: Src) {
         phRot = if (s.local && ::turn.isInitialized && !turn.screen) turn.cur else 0   // phone held sideways: turn the photo upright too
-        val pm = sp.getString("phMode", "hdr") ?: "hdr"
+        val pm = phMode()
         if (s.local) { val c = cam ?: run { snapScreen(); return }; Photo.still(this, c, 1920, 1080, mode = pm) { j ->
             if (pm != "hdr" && j != null && Photo.lastMode != pm) toast(t("This phone has no such photo mode — normal photo taken", "Telefon ini tiada mod itu — gambar biasa diambil")); gotHd(j) }; return }
         val d = s.data ?: run { snapScreen(); return }

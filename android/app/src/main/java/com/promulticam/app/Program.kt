@@ -107,6 +107,26 @@ class Program(@Volatile var W: Int, @Volatile var H: Int) {
     /* the next finished picture (look applied, no brand) as a bitmap, upright */
     @Volatile private var snapCb: ((Bitmap?) -> Unit)? = null
     fun snap(cb: (Bitmap?) -> Unit) { snapCb = cb }
+    /* the main camera's own picture at its full size (sharper than the screen), with the look: an instant photo */
+    @Volatile private var rawCb: ((Bitmap?) -> Unit)? = null
+    fun snapRaw(cb: (Bitmap?) -> Unit) { rawCb = cb }
+    private fun rawShot(f: VideoFrame, cb: (Bitmap?) -> Unit) {
+        val rw = f.rotatedWidth; val rh = f.rotatedHeight
+        if (rw <= 0 || rh <= 0) { cb(null); return }
+        val t = IntArray(1); val fb = IntArray(1)
+        GLES20.glGenTextures(1, t, 0); GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, t[0])
+        GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, rw, rh, 0, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, null)
+        GLES20.glGenFramebuffers(1, fb, 0); GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, fb[0])
+        GLES20.glFramebufferTexture2D(GLES20.GL_FRAMEBUFFER, GLES20.GL_COLOR_ATTACHMENT0, GLES20.GL_TEXTURE_2D, t[0], 0)
+        GLES20.glViewport(0, 0, rw, rh); GLES20.glClearColor(0f, 0f, 0f, 1f); GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
+        mat.reset(); look.cg = cgMain; look.alpha = 1f
+        try { fd1.drawFrame(f, look, mat, 0, 0, rw, rh) } catch (e: Exception) {}
+        look.cg = ONE
+        val bb = java.nio.ByteBuffer.allocateDirect(rw * rh * 4).order(java.nio.ByteOrder.nativeOrder())
+        GLES20.glReadPixels(0, 0, rw, rh, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, bb)
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0); GLES20.glDeleteFramebuffers(1, fb, 0); GLES20.glDeleteTextures(1, t, 0)
+        Thread { cb(try { Photo.fromGl(bb, rw, rh) } catch (e: Throwable) { null }) }.start()
+    }
     fun clearSecond() { h.post { second?.release(); second = null } }
     fun resize(w: Int, h0: Int) { W = w; H = h0; h.post { makeFbos() } }
 
@@ -220,6 +240,7 @@ class Program(@Volatile var W: Int, @Volatile var H: Int) {
         if (fbW != W || fbH != H) makeFbos()
         ovPending?.let { b -> uploadOverlay(b); ovPending = null }
         if (statCb != null) stat(f)
+        rawCb?.let { cb -> rawCb = null; rawShot(f, cb) }
         lookTo?.let { to -> val p = ((SystemClock.uptimeMillis() - lookAt) / 1500f).coerceIn(0f, 1f); look.blend(lookFrom, to, p * p * (3 - 2 * p)); if (p >= 1f) { lookF = to; lookTo = null } }
         GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, fbo[cur])
         GLES20.glViewport(0, 0, W, H); GLES20.glClearColor(0f, 0f, 0f, 1f); GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)

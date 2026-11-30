@@ -233,7 +233,7 @@ object Photo {
         return ColorMatrix(a)
     }
 
-    fun jpg(b: Bitmap): ByteArray = ByteArrayOutputStream().also { b.compress(Bitmap.CompressFormat.JPEG, 94, it) }.toByteArray()
+    fun jpg(b: Bitmap, q: Int = 94): ByteArray = ByteArrayOutputStream().also { b.compress(Bitmap.CompressFormat.JPEG, q, it) }.toByteArray()
 
     /* RGBA rows read from the GPU (bottom row first) into an upright picture */
     fun fromGl(px: java.nio.ByteBuffer, w: Int, h: Int): Bitmap {
