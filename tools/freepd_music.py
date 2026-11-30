@@ -23,14 +23,25 @@ try:
 except Exception as e: print("list:", e)
 
 links = []
-for p in PAGES:
-    try: html = get(f"https://freepd.com/{p}.php")
+# find the genre pages from the home page
+try:
+    home = get("https://freepd.com/")
+    pages = []
+    for h in re.findall(r'href="([^"#?]+)"', home, re.I):
+        u = urllib.parse.urljoin("https://freepd.com/", h)
+        if u.startswith("https://freepd.com/") and not u.lower().endswith((".mp3", ".css", ".js", ".png", ".jpg", ".ico")) and u not in pages and u.rstrip("/") != "https://freepd.com": pages.append(u)
+    print("pages:", pages[:40])
+    links += [urllib.parse.urljoin("https://freepd.com/", h) for h in re.findall(r'href="([^"]+?\.mp3)"', home, re.I)][:4]
+except Exception as e: print("home", e); pages = []
+for pu in pages[:30]:
+    p = pu
+    try: html = get(pu)
     except Exception as e: print("page", p, e); continue
     found = []
     for h in re.findall(r'href="([^"]+?\.mp3)"', html, re.I):
-        u = urllib.parse.urljoin(f"https://freepd.com/{p}.php", h)
+        u = urllib.parse.urljoin(pu, h)
         if u not in links and u not in found: found.append(u)
-    print(p, len(found), "songs"); links += found[:4]
+    print(p, len(found), "songs"); links += found[:3]
 random.seed(1)
 added = 0
 for u in links:
