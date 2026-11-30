@@ -170,7 +170,7 @@ object Photo {
     }
 
     /* a JPEG turned upright, with the look's colours and (optional) the brand on top */
-    fun styled(jpeg: ByteArray, lookF: String, ov: Bitmap?, progW: Int, progH: Int): ByteArray {
+    fun styled(jpeg: ByteArray, lookF: String, ov: Bitmap?, progW: Int, progH: Int, zoom: Float = 1f, px: Float = 0f, py: Float = 0f): ByteArray {
         var b = BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size) ?: return jpeg
         val o = try { ExifInterface(ByteArrayInputStream(jpeg)).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL) } catch (e: Exception) { 1 }
         val deg = when (o) { ExifInterface.ORIENTATION_ROTATE_90 -> 90; ExifInterface.ORIENTATION_ROTATE_180 -> 180; ExifInterface.ORIENTATION_ROTATE_270 -> 270; else -> 0 }
@@ -183,8 +183,11 @@ object Photo {
         }
         val out = Bitmap.createBitmap(w, hh, Bitmap.Config.ARGB_8888); val c = Canvas(out)
         val p = Paint(Paint.FILTER_BITMAP_FLAG); p.colorFilter = ColorMatrixColorFilter(colour(lookF))
-        val sx = (b.width - w) / 2; val sy = (b.height - hh) / 2
-        c.drawBitmap(b, Rect(sx, sy, sx + w, sy + hh), Rect(0, 0, w, hh), p)
+        // the same zoom and framing as the screen showed, so the photo holds what was seen
+        val z = zoom.coerceIn(1f, 8f); val cw = (w / z).toInt(); val ch = (hh / z).toInt(); val lim = 0.5f - 0.5f / z
+        val cx = b.width / 2f + px.coerceIn(-lim, lim) * w; val cy = b.height / 2f + py.coerceIn(-lim, lim) * hh
+        val sx = (cx - cw / 2f).toInt().coerceIn(0, b.width - cw); val sy = (cy - ch / 2f).toInt().coerceIn(0, b.height - ch)
+        c.drawBitmap(b, Rect(sx, sy, sx + cw, sy + ch), Rect(0, 0, w, hh), p)
         ov?.let { c.drawBitmap(it, null, Rect(0, 0, w, hh), Paint(Paint.FILTER_BITMAP_FLAG)) }
         return jpg(out)
     }

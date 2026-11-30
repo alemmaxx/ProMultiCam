@@ -988,7 +988,8 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
     private fun gotHd(j: ByteArray?) {
         if (j == null) { snapScreen(); return }
         val ov = brandForPhoto(); val f = look.f; val w = W; val h = H
-        Thread { val ok = try { kept(Photo.styled(j, f, ov, w, h)) } catch (e: Throwable) { false }
+        val z = prog.zoomMain * prog.afZoom; val px = prog.panX; val py = prog.panY   // what the screen showed (zoom, auto framing)
+        Thread { val ok = try { kept(Photo.styled(j, f, ov, w, h, z, px, py)) } catch (e: Throwable) { false }
             main.post { if (!ok) toast(t("Could not take the photo", "Gambar tak dapat diambil")) } }.start()
     }
 
