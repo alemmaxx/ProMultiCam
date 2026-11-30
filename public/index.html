@@ -139,7 +139,7 @@ body.ur90 .sheet,body.ur270 .sheet{max-height:92vw}
 #recBtn{flex:1}
 /* phone-camera style: Photo | Video and one big round button */
 .m-foot{justify-content:center;align-items:center}
-#recBtn.shut,#master #recBtn.shut,body.land #master #recBtn.shut{flex:0 0 96px;width:96px;height:80px;min-height:80px;border:0;border-radius:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='12 18 76 64'%3E%3Crect x='16' y='22' width='46' height='34' rx='7' fill='none' stroke='%239fb1cc' stroke-width='4.5'/%3E%3Crect x='27' y='33' width='46' height='34' rx='7' fill='%23171718' stroke='%23c8c4bb' stroke-width='4.5'/%3E%3Crect x='38' y='44' width='46' height='34' rx='7' fill='%23e53935'/%3E%3Ccircle cx='61' cy='61' r='9' fill='%2317130b'/%3E%3Ccircle cx='61' cy='61' r='4' fill='%23fff'/%3E%3C/svg%3E") center/contain no-repeat;box-shadow:none;font-size:0;color:transparent;padding:0;margin:0 14px;transition:transform .08s}
+#recBtn.shut,#master #recBtn.shut,body.land #master #recBtn.shut{flex:0 0 88px;width:88px;height:88px;min-height:88px;border:0;border-radius:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='12 18 76 64'%3E%3Crect x='16' y='22' width='46' height='34' rx='7' fill='none' stroke='%239fb1cc' stroke-width='4.5'/%3E%3Crect x='27' y='33' width='46' height='34' rx='7' fill='%23171718' stroke='%23c8c4bb' stroke-width='4.5'/%3E%3Crect x='38' y='44' width='46' height='34' rx='7' fill='%23e53935'/%3E%3Ccircle cx='61' cy='61' r='9' fill='%2317130b'/%3E%3Ccircle cx='61' cy='61' r='4' fill='%23fff'/%3E%3C/svg%3E") center/contain no-repeat;box-shadow:none;font-size:0;color:transparent;padding:0;margin:0 14px;transition:transform .08s}
 #recBtn.shut.recording,#master #recBtn.shut.recording{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='12 18 76 64'%3E%3Crect x='16' y='22' width='46' height='34' rx='7' fill='none' stroke='%239fb1cc' stroke-width='4.5'/%3E%3Crect x='27' y='33' width='46' height='34' rx='7' fill='%23171718' stroke='%23c8c4bb' stroke-width='4.5'/%3E%3Crect x='38' y='44' width='46' height='34' rx='7' fill='%232fbf62'/%3E%3Ccircle cx='61' cy='61' r='9' fill='%2317130b'/%3E%3Crect x='57.4' y='57.4' width='7.2' height='7.2' rx='1' fill='%23fff'/%3E%3C/svg%3E") center/contain no-repeat;box-shadow:none}
 body.shootPh #recBtn.shut{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='12 18 76 64'%3E%3Crect x='16' y='22' width='46' height='34' rx='7' fill='none' stroke='%239fb1cc' stroke-width='4.5'/%3E%3Crect x='27' y='33' width='46' height='34' rx='7' fill='%23171718' stroke='%23c8c4bb' stroke-width='4.5'/%3E%3Crect x='38' y='44' width='46' height='34' rx='7' fill='%23e53935'/%3E%3Ccircle cx='61' cy='61' r='9' fill='%2317130b'/%3E%3Ccircle cx='61' cy='61' r='5' fill='none' stroke='%23fff' stroke-width='1.8'/%3E%3Ccircle cx='61' cy='61' r='2.6' fill='%23fff'/%3E%3C/svg%3E") center/contain no-repeat}
 #recBtn.shut:active{transform:scale(.92);box-shadow:none}
@@ -667,7 +667,7 @@ body.land .cam-bot .g3 .btn,body.land .cam-tools .btn{min-height:40px;padding:6p
     <div class="row-between"><h3 data-i18n="settings"></h3><button class="icon-btn" aria-label="Tutup" onclick="closeSheet('setSheet')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div id="setApk" style="display:flex;flex-direction:column;gap:8px"></div>
     <div id="setOld" style="display:none">
-    <label class="lbl"><span data-i18n="format"></span><select class="input" id="aspectSel"><option value="p" data-i18n="fmtP"></option><option value="l" data-i18n="fmtL"></option></select></label>
+    <label class="lbl" style="display:none"><span data-i18n="format"></span><select class="input" id="aspectSel"><option value="p" data-i18n="fmtP"></option><option value="l" data-i18n="fmtL"></option></select></label>
     <label class="lbl" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="followTurn" onchange="lsSet('pmc_follow',this.checked?'1':'0');onDirTurn(window._dirNeed||0)"><span data-i18n="followTurn"></span></label>
     <label class="lbl adv"><span data-i18n="quality"></span><select class="input" id="qualSel"><option value="720" data-i18n="q720"></option><option value="1080" data-i18n="q1080"></option></select></label>
     <label class="lbl adv" style="display:none"><span data-i18n="audio"></span><select class="input" id="audioSel"><option value="none">-</option></select></label>
@@ -1810,10 +1810,22 @@ function effLand(){const scrL=window.innerWidth>window.innerHeight;
 /* compact sideways controls only for the Director (its whole app turns); the Camera keeps its preview as the system draws it */
 function setLand(){document.body.classList.toggle('land',$('master').classList.contains('show')?effLand():window.innerWidth>window.innerHeight);try{window._ovm&&window._ovm();}catch(e){}}
 window.addEventListener('resize',()=>{clearTimeout(window._slT);window._slT=setTimeout(setLand,200);});
+/* like a phone camera: held sideways the video is 16:9 and upright, the screen picture and the icons turn, the layout stays */
+function pvRotate(deg){[$('stage'),$('stageOv')].forEach(el=>{if(!el)return;if(!deg){['transform','width','height','left','top','right','bottom'].forEach(k=>el.style[k]='');return;}
+  const f=$('stageFull'),cs=getComputedStyle(f),t=parseFloat(cs.getPropertyValue('--ovt'))||0,bo=parseFloat(cs.getPropertyValue('--ovb'))||0,W=f.clientWidth,H=f.clientHeight-t-bo;
+  Object.assign(el.style,{width:H+'px',height:W+'px',left:((W-H)/2)+'px',top:(t+(H-W)/2)+'px',right:'auto',bottom:'auto',transform:'rotate('+deg+'deg)'});});}
+function phoneCam(deg){window._pcDeg=deg;pvRotate(deg);
+  document.querySelectorAll('#master .ov-top button,#master .m-foot button,#master .cc-mini,#shootModes').forEach(e=>{e.style.transition='transform .25s';e.style.transform=deg?'rotate('+deg+'deg)':'';});
+  fmtByTurn();}
+function fmtByTurn(){if(lsGet('pmc_follow','0')==='1'||recActive())return;const d=window._dirNeed||0,want=(d===90||d===270)?'l':'p',a=$('aspectSel');
+  if(a&&a.value!==want){a.value=want;a.onchange&&a.onchange();}}
+setInterval(()=>{try{if($('master').classList.contains('show'))fmtByTurn();}catch(e){}},1500);
 function onDirTurn(need){
-  window._dirNeed=need;if(lsGet('pmc_follow','0')!=='1')need=0;   /* the screen stays put unless "turn with the phone" is on, like a phone camera */
+  window._dirNeed=need;const cam=lsGet('pmc_follow','0')!=='1';if(cam)need=0;   /* the screen stays put unless "turn with the phone" is on, like a phone camera */
   dirTurn=need;const b=document.body;b.classList.remove('ur90','ur180','ur270');if(need)b.classList.add('ur'+need);
-  const l=sources.find(x=>x.local);if(l&&!l.rotManual){setRot(l,dirRotFor(need));renderConnList();}
+  const phys=window._dirNeed||0,l=sources.find(x=>x.local);
+  if(l&&!l.rotManual){setRot(l,dirRotFor(cam?phys:need));renderConnList();}
+  phoneCam(cam?phys:0);
   setLand();setTimeout(()=>{document.querySelectorAll('.tile video').forEach(sizeTileVid);rotateHint();},350);
 }
 /* ---------- live switch transitions (only drawn for ~0.3–0.5 s after a switch) ---------- */
