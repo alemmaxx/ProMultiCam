@@ -141,6 +141,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         val need = arrayOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO)
         if (need.all { ContextCompat.checkSelfPermission(this, it) == PackageManager.PERMISSION_GRANTED }) startAll() else perms.launch(need)
         turn = Turn(this) { n -> onTurn(n) }
+        onBackPressedDispatcher.addCallback(this, fullBack)
     }
     /* ---------- turning the phone (like the web): the screen turns, and when not recording the video format follows so the logo and names sit right ---------- */
     private lateinit var turn: Turn
@@ -186,7 +187,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
     }
     private fun arrangeNow() = arrange(resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE)
     private fun arrange(sideUi: Boolean) {
-        if (!::rootV.isInitialized) return
+        if (!::rootV.isInitialized || full) return
         listOf(topV, stageV, tilesV, rowV).forEach { (it.parent as? android.view.ViewGroup)?.removeView(it) }
         rootV.removeAllViews(); rootV.orientation = LinearLayout.VERTICAL
         val d0 = Ui.px(this, 12); val st = stageV as FrameLayout; val top = topV as LinearLayout; val tc = top.getChildAt(1)
@@ -221,6 +222,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         rowCompact(sideUi)
         (chipsV?.layoutParams as? FrameLayout.LayoutParams)?.let { it.topMargin = d0; it.leftMargin = bandL + d0; chipsV?.layoutParams = it }
         (fpsTx.layoutParams as? FrameLayout.LayoutParams)?.let { it.topMargin = d0; it.rightMargin = bandR + d0; fpsTx.layoutParams = it }
+        (fullBtn?.layoutParams as? FrameLayout.LayoutParams)?.let { it.topMargin = d0 + Ui.px(this, 40); it.rightMargin = bandR + d0; fullBtn?.layoutParams = it }
         // the last photo: upright = left of the big button (under the camera tiles); sideways = right band, above the front/back button
         (phThumb.parent as? android.view.ViewGroup)?.removeView(phThumb)
         val tb = Ui.px(this, 54)
@@ -304,6 +306,10 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         stage.addView(timeTx, Ui.fl(-2, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { topMargin = Ui.px(c, 46) })
         fpsTx = Ui.label(c, "", 11f, Color.WHITE, true); fpsTx.setPadding(d / 2, d / 4, d / 2, d / 4); fpsTx.background = Ui.round(0x88000000.toInt(), Ui.dp(c, 8f))
         stage.addView(fpsTx, Ui.fl(-2, -2, Gravity.TOP or Gravity.END).apply { rightMargin = d; topMargin = d })
+        // full screen: only the picture and the big button
+        val fb = Ui.label(c, "⛶", 20f, Color.WHITE, true); fb.gravity = Gravity.CENTER; fb.background = Ui.round(0x88000000.toInt(), Ui.dp(c, 99f)); fullBtn = fb
+        fb.contentDescription = t("Full screen", "Skrin penuh"); fb.setOnClickListener { setFull(true) }
+        stage.addView(fb, Ui.fl(Ui.px(c, 42), Ui.px(c, 42), Gravity.TOP or Gravity.END).apply { rightMargin = d; topMargin = d + Ui.px(c, 40) })
         // front / back camera of the angle on screen
         val flipB = android.widget.ImageView(c); flipV = flipB; flipB.setImageResource(R.drawable.ic_flip); flipB.imageTintList = android.content.res.ColorStateList.valueOf(Color.WHITE)
         flipB.background = Ui.round(0x88000000.toInt(), Ui.dp(c, 99f)); flipB.setPadding(d, d, d, d)
@@ -431,6 +437,32 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         main.postDelayed({ colourLoop() }, 2000)
     }
     /* the picture keeps its own shape; the squares show around it */
+    /* full screen: the picture fills the screen, only the big button (and a small ✕) stay */
+    private var full = false; private var fullBtn: View? = null; private var fullX: View? = null
+    private val fullBack = object : androidx.activity.OnBackPressedCallback(false) { override fun handleOnBackPressed() { setFull(false) } }
+    private fun setFull(on: Boolean) {
+        if (on == full) return; full = on; fullBack.isEnabled = on
+        val st = stageV as FrameLayout
+        if (on) {
+            listOf(topV, stageV, tilesV, rowV).forEach { (it.parent as? android.view.ViewGroup)?.removeView(it) }
+            rootV.removeAllViews(); rootV.addView(st, LinearLayout.LayoutParams(-1, -1)); bandL = 0; bandR = 0; bandB = 0
+            listOfNotNull(chipsV, fpsTx, flipV, fullBtn, if (::phThumb.isInitialized) phThumb else null).forEach { it.visibility = View.GONE }
+            (shutter.parent as? android.view.ViewGroup)?.removeView(shutter)
+            st.addView(shutter, FrameLayout.LayoutParams(Ui.px(this, 88), Ui.px(this, 88), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = Ui.px(this@DirectorActivity, 28) })
+            val x = Ui.label(this, "✕", 18f, Color.WHITE, true); x.gravity = Gravity.CENTER; x.background = Ui.round(0x88000000.toInt(), Ui.dp(this, 99f)); x.setOnClickListener { setFull(false) }
+            st.addView(x, FrameLayout.LayoutParams(Ui.px(this, 42), Ui.px(this, 42), Gravity.TOP or Gravity.END).apply { topMargin = Ui.px(this@DirectorActivity, 14); rightMargin = Ui.px(this@DirectorActivity, 14) }); fullX = x
+            if (android.os.Build.VERSION.SDK_INT >= 30) window.insetsController?.let { it.hide(android.view.WindowInsets.Type.systemBars()); it.systemBarsBehavior = android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE }
+            else @Suppress("DEPRECATION") { window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY }
+            main.post { fitSv() }
+        } else {
+            fullX?.let { st.removeView(it) }; fullX = null
+            (shutter.parent as? android.view.ViewGroup)?.removeView(shutter)
+            barV?.addView(shutter, FrameLayout.LayoutParams(Ui.px(this, 88), Ui.px(this, 88), Gravity.CENTER))
+            listOfNotNull(chipsV, fpsTx, flipV, fullBtn, if (::phThumb.isInitialized) phThumb else null).forEach { it.visibility = View.VISIBLE }
+            if (android.os.Build.VERSION.SDK_INT >= 30) window.insetsController?.show(android.view.WindowInsets.Type.systemBars()) else @Suppress("DEPRECATION") { window.decorView.systemUiVisibility = 0 }
+            arrangeNow()
+        }
+    }
     private var bandL = 0; private var bandR = 0; private var bandB = 0   // sideways: room kept for the buttons
     private fun fitSv() { val sv = mainSv ?: return; val st = sv.parent as? View ?: return; val sw = st.width - bandL - bandR; val sh = st.height - bandB; if (sw <= 0 || sh <= 0) return
         val tn = prog.pvRot == 90 || prog.pvRot == 270; val aw = if (tn) H else W; val ah = if (tn) W else H
