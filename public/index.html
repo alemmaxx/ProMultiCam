@@ -2129,6 +2129,7 @@ function drawFrame(live){
   if(look.stamp){const d=new Date(),p=n=>String(n).padStart(2,'0');const fs=Math.round(Math.min(W,H)/20);ctx.font=`700 ${fs}px ui-monospace,Menlo,monospace`;ctx.textAlign='right';ctx.fillStyle='#ffb347';ctx.fillText(`${p(d.getDate())} ${p(d.getMonth()+1)} '${String(d.getFullYear()).slice(2)}  ${p(d.getHours())}:${p(d.getMinutes())}`,W-fs,H-fs*1.4);}
   drawOverlaysCached(W,H);
   drawCards(W,H);
+  if(window._joinImg){const p=(performance.now()-(window._joinAt||0))/1100;if(p>=1)window._joinImg=null;else{const q=Math.max(0,p),e=q*q*(3-2*q);ctx.save();ctx.filter='none';ctx.globalAlpha=1-e;ctx.drawImage(window._joinImg,0,0,W,H);ctx.restore();}}
 }
 /* brand layer for a clean recording: drawn on a see-through canvas over the preview, never into the file */
 function drawDecor(c,W,H){
@@ -2664,8 +2665,14 @@ let recToDraft=false,recFromDraft=false,recResume=null;
 function resumeRec(it){window._resumeLock=true;setTimeout(()=>{try{shootMode('vd');}catch(e){}},0);
   if(!/\.mp4$/i.test(it.name)){toast(t('resumeMp4'),5000);return;}
   if(!sources.some(s=>s.stream)){toast(t('needCam'));return;}
-  recResume=it;closeSheet('filesSheet');toast(t('resumeGo',{n:it.name}),4000);toggleRec(true);
+  recResume=it;closeSheet('filesSheet');toast(t('resumeGo',{n:it.name}),4000);
+  /* soft join: the last picture of the earlier part fades into the new part (about 1 second), like the app */
+  joinStill(it).then(()=>{window._joinAt=performance.now()+400;toggleRec(true);});
 }
+async function joinStill(it){window._joinImg=null;try{const b=await savedBlob(it.h,'video/mp4'),u=URL.createObjectURL(b),v=document.createElement('video');v.muted=true;v.playsInline=true;v.src=u;
+  await Promise.race([new Promise(r=>v.onloadedmetadata=r),new Promise(r=>setTimeout(r,2500))]);if(!v.duration||!isFinite(v.duration)){URL.revokeObjectURL(u);return;}
+  v.currentTime=Math.max(0,v.duration-0.08);await Promise.race([new Promise(r=>v.onseeked=r),new Promise(r=>setTimeout(r,2500))]);
+  const c=document.createElement('canvas');c.width=v.videoWidth||720;c.height=v.videoHeight||1280;c.getContext('2d').drawImage(v,0,0,c.width,c.height);URL.revokeObjectURL(u);window._joinImg=c;}catch(e){window._joinImg=null;}}
 async function finishResume(it,partName){
   const root=await recRoot();toast(t('resumeJoin'),6000);
   try{const a=await savedBlob(it.h,'video/mp4'),pd=await root.getDirectoryHandle(partName),b=await savedBlob(pd,'video/mp4');
