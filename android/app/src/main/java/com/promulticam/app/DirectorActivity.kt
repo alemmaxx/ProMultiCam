@@ -146,10 +146,25 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
     private lateinit var turn: Turn
     /* "Continue" from Videos comes back to this same Director (no second Director behind it) */
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); i.getStringExtra("resume")?.let { if (enc == null) { resumeFile = File(it); stillReady = false; main.postDelayed({ loadStill() }, 300); toast(t("Continue: the next recording joins this video", "Sambung: rakaman seterusnya masuk ke video ini")) } } }
-    override fun onResume() { super.onResume(); if (::turn.isInitialized && sp.getBoolean("followTurn", false)) turn.enable(); if (::phThumb.isInitialized) refreshThumb() }   // photos may have been deleted elsewhere
+    override fun onResume() { super.onResume(); if (::turn.isInitialized) { turn.screen = sp.getBoolean("followTurn", false); turn.enable() }; if (::phThumb.isInitialized) refreshThumb() }   // photos may have been deleted elsewhere
     override fun onPause() { super.onPause(); if (::turn.isInitialized) turn.disable() }
     /* like the web: the screen turns and the picture stays upright, but the video format you chose (9:16 or 16:9) never changes by itself */
+    /* like a phone camera: the screen stays upright, the icons turn, and held sideways the video is horizontal 16:9 and upright */
+    private fun phoneTurn() {
+        if (!::turn.isInitialized || turn.screen) { Rtc.extraRot = 0; return }
+        val n = turn.cur; val c = cam
+        if (enc == null) {
+            Rtc.extraRot = if (n == 0 || c == null) 0 else if (c.front) (360 - n) % 360 else n
+            val side = n == 90 || n == 270; val want = if (side) true else sp.getString("fmtUser", sp.getString("fmt", "p")) == "l"
+            if (want != land) { sp.edit().putString("fmt", if (want) "l" else "p").apply(); prog.resize(W, H); sendFmt() }
+        }
+        val deg = if (n == 90) -90f else if (n == 270) 90f else if (n == 180) 180f else 0f
+        val icons = ArrayList<View>(); (topV as? LinearLayout)?.let { tp -> for (k in 0 until tp.childCount) if (k != 1) icons.add(tp.getChildAt(k)) }
+        flipV?.let { icons.add(it) }; if (::phThumb.isInitialized) icons.add(phThumb); if (::shutter.isInitialized) icons.add(shutter)
+        icons.forEach { it.animate().rotation(deg).setDuration(250).start() }
+    }
     private fun onTurn(n: Int) {
+        if (!turn.screen) { phoneTurn(); return }
         val side = n == 90 || n == 270
         if (side != land) toast(if (land) t("Video stays horizontal 16:9", "Video kekal melintang 16:9") else t("Video stays vertical 9:16", "Video kekal menegak 9:16"))
     }
@@ -421,6 +436,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         val lm = bandL + (sw - w) / 2; val tm = (sh - h) / 2
         val lp = sv.layoutParams as FrameLayout.LayoutParams; if (lp.width != w || lp.height != h || lp.leftMargin != lm || lp.topMargin != tm) { lp.width = w; lp.height = h; lp.gravity = Gravity.TOP or Gravity.START; lp.leftMargin = lm; lp.topMargin = tm; sv.layoutParams = lp } }
     private fun fpsLoop() {
+        if (::turn.isInitialized && !turn.screen) phoneTurn()   // after front/back flips or a recording ends
         fitSv()
         fpsTx.text = "${prog.fps} fps"
         // the phone's own HDR (backlight fix) can slow some phones: after 5 s under 24 fps, turn it off for that camera
@@ -592,8 +608,8 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         val b = s.body
         b.addView(Ui.label(this, t("Video format", "Format video"), 13f, Ui.SUB, true))
         lateinit var fp: Button; lateinit var fl: Button
-        fp = Ui.pill(this, t("Vertical 9:16 · Short video & Story", "Menegak 9:16 · Video Pendek & Story"), !land) { if (enc != null) return@pill; sp.edit().putString("fmt", "p").apply(); main.post { arrangeNow() }; prog.resize(W, H); Ui.setPill(this, fp, true); Ui.setPill(this, fl, false); sendFmt() }
-        fl = Ui.pill(this, t("Horizontal 16:9 · Widescreen", "Melintang 16:9 · Skrin lebar"), land) { if (enc != null) return@pill; sp.edit().putString("fmt", "l").apply(); main.post { arrangeNow() }; prog.resize(W, H); Ui.setPill(this, fp, false); Ui.setPill(this, fl, true); sendFmt() }
+        fp = Ui.pill(this, t("Vertical 9:16 · Short video & Story", "Menegak 9:16 · Video Pendek & Story"), !land) { if (enc != null) return@pill; sp.edit().putString("fmt", "p").putString("fmtUser", "p").apply(); main.post { arrangeNow() }; prog.resize(W, H); Ui.setPill(this, fp, true); Ui.setPill(this, fl, false); sendFmt() }
+        fl = Ui.pill(this, t("Horizontal 16:9 · Widescreen", "Melintang 16:9 · Skrin lebar"), land) { if (enc != null) return@pill; sp.edit().putString("fmt", "l").putString("fmtUser", "l").apply(); main.post { arrangeNow() }; prog.resize(W, H); Ui.setPill(this, fp, false); Ui.setPill(this, fl, true); sendFmt() }
         b.addView(fp, Ui.lp(this, 6)); b.addView(fl, Ui.lp(this, 6))
         b.addView(Ui.label(this, t("Quality", "Kualiti"), 13f, Ui.SUB, true), Ui.lp(this, 12))
         val qr = LinearLayout(this); qr.orientation = LinearLayout.HORIZONTAL
@@ -631,7 +647,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         b.addView(sf, Ui.lp(this, 6)); b.addView(editB, Ui.lp(this, 8)); paintSlots()
         slotPaint = { paintSlots() }
         b.addView(Ui.hr(this))
-        b.addView(Ui.check(this, t("Turn the screen with the phone", "Skrin ikut putaran telefon"), sp.getBoolean("followTurn", false)) { v -> sp.edit().putBoolean("followTurn", v).apply(); if (v) turn.enable() else { turn.disable(); turn.cur = 0; turn.apply() } })
+        b.addView(Ui.check(this, t("Turn the screen with the phone", "Skrin ikut putaran telefon"), sp.getBoolean("followTurn", false)) { v -> sp.edit().putBoolean("followTurn", v).apply(); turn.screen = v; turn.apply(); if (v) { Rtc.extraRot = 0; listOfNotNull(flipV, shutter).forEach { it.rotation = 0f } }; phoneTurn() })
         b.addView(Ui.check(this, t("Use this phone's camera", "Guna kamera telefon ini"), sp.getBoolean("selfCam", true)) { v -> sp.edit().putBoolean("selfCam", v).apply(); toast(t("Applies next time you open the Director", "Berkuat kuasa bila buka Pengarah semula")) })
         b.addView(Ui.check(this, t("3s countdown", "Kiraan 3 saat"), sp.getBoolean("count", true)) { v -> sp.edit().putBoolean("count", v).apply() })
         b.addView(Ui.label(this, t("Auto-switch angles", "Tukar sudut automatik"), 13f, Ui.SUB, true), Ui.lp(this, 12))
@@ -971,7 +987,9 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         if (prog.layout == "full") { var went = false; val go = { if (!went) { went = true; shootHd(s) } }
             prog.snap { b -> phRef = b; main.post { go() } }; main.postDelayed({ go() }, 500) } else shootHd(s)
     }
+    @Volatile private var phRot = 0
     private fun shootHd(s: Src) {
+        phRot = if (s.local && ::turn.isInitialized && !turn.screen) turn.cur else 0   // phone held sideways: turn the photo upright too
         val pm = sp.getString("phMode", "hdr") ?: "hdr"
         if (s.local) { val c = cam ?: run { snapScreen(); return }; Photo.still(this, c, 1920, 1080, mode = pm) { j ->
             if (pm != "hdr" && j != null && Photo.lastMode != pm) toast(t("This phone has no such photo mode — normal photo taken", "Telefon ini tiada mod itu — gambar biasa diambil")); gotHd(j) }; return }
@@ -996,7 +1014,8 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         val ov = brandForPhoto(); val f = look.f; val w = W; val h = H
         val z = prog.zoomMain * prog.afZoom; val px = prog.panX; val py = prog.panY   // what the screen showed (zoom, auto framing)
         val ref = phRef; phRef = null
-        Thread { val ok = try { kept(Photo.styled(j, f, ov, w, h, z, px, py, ref)) } catch (e: Throwable) { false }
+        val rot = phRot; phRot = 0
+        Thread { val ok = try { kept(Photo.styled(j, f, ov, w, h, z, px, py, ref, rot)) } catch (e: Throwable) { false }
             main.post { if (!ok) toast(t("Could not take the photo", "Gambar tak dapat diambil")) } }.start()
     }
 

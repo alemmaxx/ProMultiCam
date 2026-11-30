@@ -170,11 +170,12 @@ object Photo {
     }
 
     /* a JPEG turned upright, with the look's colours and (optional) the brand on top */
-    fun styled(jpeg: ByteArray, lookF: String, ov: Bitmap?, progW: Int, progH: Int, zoom: Float = 1f, px: Float = 0f, py: Float = 0f, ref: Bitmap? = null): ByteArray {
+    fun styled(jpeg: ByteArray, lookF: String, ov: Bitmap?, progW: Int, progH: Int, zoom: Float = 1f, px: Float = 0f, py: Float = 0f, ref: Bitmap? = null, turn: Int = 0): ByteArray {
         var b = BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size) ?: return jpeg
         val o = try { ExifInterface(ByteArrayInputStream(jpeg)).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL) } catch (e: Exception) { 1 }
         val deg = when (o) { ExifInterface.ORIENTATION_ROTATE_90 -> 90; ExifInterface.ORIENTATION_ROTATE_180 -> 180; ExifInterface.ORIENTATION_ROTATE_270 -> 270; else -> 0 }
-        if (deg != 0) b = Bitmap.createBitmap(b, 0, 0, b.width, b.height, Matrix().apply { postRotate(deg.toFloat()) }, true)
+        val all = (deg + turn) % 360
+        if (all != 0) b = Bitmap.createBitmap(b, 0, 0, b.width, b.height, Matrix().apply { postRotate(all.toFloat()) }, true)
         // with the brand on, the photo is cut to the same shape as the video so the brand sits right
         var w = b.width; var hh = b.height
         if (ov != null && progW > 0 && progH > 0) {

@@ -82,6 +82,7 @@ object Rtc {
         }
         return out.joinToString(nl)
     }
+    @Volatile var extraRot = 0
     fun camera(ctx: Context, front: Boolean, w: Int, h: Int, id: String): Cam? {
         val en = Camera2Enumerator(ctx)
         val name = en.deviceNames.firstOrNull { en.isFrontFacing(it) == front } ?: en.deviceNames.firstOrNull() ?: return null
@@ -93,7 +94,9 @@ object Rtc {
         cap.initialize(helper, ctx.applicationContext, object : org.webrtc.CapturerObserver {
             override fun onCapturerStarted(ok: Boolean) = ob.onCapturerStarted(ok)
             override fun onCapturerStopped() = ob.onCapturerStopped()
-            override fun onFrameCaptured(f: org.webrtc.VideoFrame) { Iso.onFrame(f); ob.onFrameCaptured(f) } })
+            override fun onFrameCaptured(f: org.webrtc.VideoFrame) {
+                val r = extraRot   // phone held sideways while the screen stays upright: turn the picture so it is upright in the video
+                if (r == 0) { Iso.onFrame(f); ob.onFrameCaptured(f) } else { val g = org.webrtc.VideoFrame(f.buffer, (f.rotation + r) % 360, f.timestampNs); Iso.onFrame(g); ob.onFrameCaptured(g) } } })
         cap.startCapture(w, h, 30)
         return Cam(cap, src, factory.createVideoTrack("v-$id", src), helper, front).also { it.lock30() }
     }
