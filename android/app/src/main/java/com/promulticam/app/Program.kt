@@ -120,9 +120,9 @@ class Program(@Volatile var W: Int, @Volatile var H: Int) {
     fun holdLast() { h.post { if (fbW > 0) { cur = 1 - cur; hasFrozen = false } } }
     /* continuing a video: hold the last picture of the earlier part a moment (so the recording catches it), then play the switch effect */
     private var joinHold = -1L
-    fun fadeIn(holdMs: Long = 0, len: Float = 450f, soft: Boolean = false) { h.post { if (fbW > 0) { hasFrozen = true; transLen = len; if (soft) eff = "fade" else pickEff()
-        // a joined part: keep the earlier picture until the file really receives pictures, then fade (else the fade is lost)
-        if (soft) { joinHold = holdMs; transAt = SystemClock.uptimeMillis() + 3_600_000L } else transAt = SystemClock.uptimeMillis() + holdMs } } }
+    fun fadeIn(holdMs: Long = 0, len: Float = 450f, soft: Boolean = false, wait: Boolean = soft) { h.post { if (fbW > 0) { hasFrozen = true; transLen = len; if (soft) eff = "fade" else pickEff()
+        // a joined part: keep the earlier picture until the file really receives pictures, then play the effect (else it is lost)
+        if (wait) { joinHold = holdMs; transAt = SystemClock.uptimeMillis() + 3_600_000L } else transAt = SystemClock.uptimeMillis() + holdMs } } }
     fun fromStill(b: Bitmap) {
         h.post {
             val e = egl0 ?: return@post; e.makeCurrent(); if (fbW != W || fbH != H) makeFbos()

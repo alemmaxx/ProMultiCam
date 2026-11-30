@@ -2110,7 +2110,10 @@ function drawFrame(live){
     if(mainId!==fadeCur){fadePrev=fadeCur;fadeCur=mainId;fadeAt=performance.now();transNext();}
     const tk=heavy&&$('optFade').checked&&fadePrev?transKind():'cut',fp=tk==='cut'?1:Math.min(1,(performance.now()-fadeAt)/TRANS[tk].ms);
     const pv=fp<1?sources.find(x=>x.id===fadePrev):null;
-    if(pv&&pv.stream)drawTrans(tk,fp,(x,y,w,h)=>drawCover(pv.video,x,y,w,h,dz(pv)),(x,y,w,h)=>drawCover(m.video,x,y,w,h,dz(m)),X,Y,VW,VH);
+    const jI=window._joinImg,jp=jI?(performance.now()-(window._joinAt||0))/900:2;
+    if(jI&&jp<1){if(!window._joinTk){try{transNext();}catch(e){}const k=transKind();window._joinTk=TRANS[k]&&k!=='cut'?k:'fade';}   // continued part: the switch effect from the earlier part's last picture
+      drawTrans(window._joinTk,Math.max(0,jp),(x,y,w,h)=>ctx.drawImage(jI,x,y,w,h),(x,y,w,h)=>drawCover(m.video,x,y,w,h,dz(m)),X,Y,VW,VH);}
+    else if(pv&&pv.stream)drawTrans(tk,fp,(x,y,w,h)=>drawCover(pv.video,x,y,w,h,dz(pv)),(x,y,w,h)=>drawCover(m.video,x,y,w,h,dz(m)),X,Y,VW,VH);
     else if(liveBg!=='none'&&window._edSeg&&heavy)drawLiveBg(m,X,Y,VW,VH);
     else drawCover(m.video,X,Y,VW,VH,dz(m));
     if(faceFx!=='none'&&window._faceLm&&heavy&&!(pv&&pv.stream))drawFaceFx(m,X,Y,VW,VH);
@@ -2130,7 +2133,7 @@ function drawFrame(live){
   drawOverlaysCached(W,H);
   drawCards(W,H);
   if(window._joinImg&&window._joinAt>1e14&&typeof recorder!=='undefined'&&recorder&&recorder.state==='recording')window._joinAt=performance.now()+350;
-  if(window._joinImg){const p=(performance.now()-(window._joinAt||0))/1100;if(p>=1)window._joinImg=null;else{const q=Math.max(0,p),e=q*q*(3-2*q);ctx.save();ctx.filter='none';ctx.globalAlpha=1-e;ctx.drawImage(window._joinImg,0,0,W,H);ctx.restore();}}
+  if(window._joinImg&&(performance.now()-(window._joinAt||0))/900>=1){window._joinImg=null;window._joinTk=null;}
 }
 /* brand layer for a clean recording: drawn on a see-through canvas over the preview, never into the file */
 function drawDecor(c,W,H){
