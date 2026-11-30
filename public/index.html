@@ -668,7 +668,6 @@ body.land .cam-bot .g3 .btn,body.land .cam-tools .btn{min-height:40px;padding:6p
     <div id="setApk" style="display:flex;flex-direction:column;gap:8px"></div>
     <div id="setOld" style="display:none">
     <label class="lbl"><span data-i18n="format"></span><select class="input" id="aspectSel"><option value="p" data-i18n="fmtP"></option><option value="l" data-i18n="fmtL"></option></select></label>
-    <label class="lbl" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="fmtAuto"><span data-i18n="fmtAuto"></span></label>
     <label class="lbl adv"><span data-i18n="quality"></span><select class="input" id="qualSel"><option value="720" data-i18n="q720"></option><option value="1080" data-i18n="q1080"></option></select></label>
     <label class="lbl adv" style="display:none"><span data-i18n="audio"></span><select class="input" id="audioSel"><option value="none">-</option></select></label>
     <label class="lbl"><span data-i18n="title"></span><input class="input" id="titleTxt" maxlength="40" data-i18n-ph="titlePh"></label>
@@ -1807,10 +1806,7 @@ function effLand(){const scrL=window.innerWidth>window.innerHeight;
   if($('slavecam').classList.contains('show'))return scrL!==isSide(sTurn);
   return scrL;}
 /* compact sideways controls only for the Director (its whole app turns); the Camera keeps its preview as the system draws it */
-function fmtFollow(){try{const on=$('fmtAuto')&&$('fmtAuto').checked;if(!on||!$('master').classList.contains('show'))return;if(typeof recorder!=='undefined'&&recorder&&recorder.state!=='inactive')return;
-  const want=document.body.classList.contains('land')?'l':'p';if($('aspectSel').value!==want){$('aspectSel').value=want;$('aspectSel').onchange&&$('aspectSel').onchange();}}catch(e){}}
-setTimeout(()=>{const a=$('fmtAuto');if(!a)return;a.checked=lsGet('pmc_fmtAuto','1')==='1';a.onchange=()=>{lsSet('pmc_fmtAuto',a.checked?'1':'0');fmtFollow();};},0);
-function setLand(){document.body.classList.toggle('land',$('master').classList.contains('show')?effLand():window.innerWidth>window.innerHeight);try{window._ovm&&window._ovm();}catch(e){}fmtFollow();}
+function setLand(){document.body.classList.toggle('land',$('master').classList.contains('show')?effLand():window.innerWidth>window.innerHeight);try{window._ovm&&window._ovm();}catch(e){}}
 window.addEventListener('resize',()=>{clearTimeout(window._slT);window._slT=setTimeout(setLand,200);});
 function onDirTurn(need){
   dirTurn=need;const b=document.body;b.classList.remove('ur90','ur180','ur270');if(need)b.classList.add('ur'+need);
