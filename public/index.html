@@ -1832,9 +1832,9 @@ function effLand(){const scrL=window.innerWidth>window.innerHeight;
 function setLand(){document.body.classList.toggle('land',$('master').classList.contains('show')?effLand():window.innerWidth>window.innerHeight);try{window._ovm&&window._ovm();}catch(e){}}
 window.addEventListener('resize',()=>{clearTimeout(window._slT);window._slT=setTimeout(setLand,200);});
 /* like a phone camera: held sideways the video is 16:9 and upright, the screen picture and the icons turn, the layout stays */
-function pvRotate(deg){[$('stage'),$('stageOv')].forEach(el=>{if(!el)return;if(!deg){['transform','width','height','left','top','right','bottom'].forEach(k=>el.style[k]='');return;}
+function pvRotate(deg){[$('stage'),$('stageOv')].forEach(el=>{if(!el)return;if(!deg){['transform','width','height','left','top','right','bottom','maxWidth','maxHeight'].forEach(k=>el.style[k]='');return;}
   const f=$('stageFull'),cs=getComputedStyle(f),t=parseFloat(cs.getPropertyValue('--ovt'))||0,bo=parseFloat(cs.getPropertyValue('--ovb'))||0,W=f.clientWidth,H=f.clientHeight-t-bo;
-  Object.assign(el.style,{width:H+'px',height:W+'px',left:((W-H)/2)+'px',top:(t+(H-W)/2)+'px',right:'auto',bottom:'auto',transform:'rotate('+deg+'deg)'});});}
+  Object.assign(el.style,{maxWidth:'none',maxHeight:'none',width:H+'px',height:W+'px',left:((W-H)/2)+'px',top:(t+(H-W)/2)+'px',right:'auto',bottom:'auto',transform:'rotate('+deg+'deg)'});});}
 function phoneCam(deg){window._pcDeg=deg;pvRotate(deg);
   document.querySelectorAll('#master .ov-top button,#master .m-foot button,#master .cc-mini').forEach(e=>{e.style.transition='transform .25s';e.style.transform=deg?'rotate('+deg+'deg)':'';});
   fmtByTurn();}
