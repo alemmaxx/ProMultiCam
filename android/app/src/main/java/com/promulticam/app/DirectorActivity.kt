@@ -168,7 +168,8 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
     private fun onTurn(n: Int) {
         if (!turn.screen) { phoneTurn(); return }
         val side = n == 90 || n == 270
-        if (side != land) toast(if (land) t("Video stays horizontal 16:9", "Video kekal melintang 16:9") else t("Video stays vertical 9:16", "Video kekal menegak 9:16"))
+        // same rule in both screen modes: upright = 9:16, sideways = 16:9 (not while recording)
+        if (side != land && enc == null) { sp.edit().putString("fmt", if (side) "l" else "p").apply(); prog.resize(W, H); sendFmt(); main.post { arrangeNow(); fitSv() } }
     }
     override fun onConfigurationChanged(c: android.content.res.Configuration) { super.onConfigurationChanged(c); arrange(c.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) }
     private lateinit var rootV: LinearLayout; private lateinit var topV: View; private lateinit var stageV: View; private lateinit var tilesV: View; private lateinit var rowV: View
