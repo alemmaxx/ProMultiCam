@@ -135,7 +135,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         main.postDelayed(autoTick, 2500)
         blMode = sp.getString("bl", "auto") ?: "auto"; if (blMode == "on") main.postDelayed({ blSet(true) }, 1500)
         resumeFile = intent.getStringExtra("resume")?.let { File(it) }
-        main.postDelayed({ loadStill() }, 800)
+        main.postDelayed({ loadStill(); lockResumeFmt() }, 800)
         prog = Program(W, H); prog.zebra = sp.getBoolean("zebra", false); prog.peak = sp.getBoolean("peak", false); prog.setLook(look.f); prog.layout = layout; prog.trans = trans
         setContentView(buildUi())
         val need = arrayOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO)
@@ -146,7 +146,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
     /* ---------- turning the phone (like the web): the screen turns, and when not recording the video format follows so the logo and names sit right ---------- */
     private lateinit var turn: Turn
     /* "Continue" from Videos comes back to this same Director (no second Director behind it) */
-    override fun onNewIntent(i: Intent) { super.onNewIntent(i); i.getStringExtra("resume")?.let { if (enc == null) { resumeFile = File(it); paintModeFn?.invoke(); stillReady = false; main.postDelayed({ loadStill() }, 300); toast(t("Continue: the next recording joins this video", "Sambung: rakaman seterusnya masuk ke video ini")) } } }
+    override fun onNewIntent(i: Intent) { super.onNewIntent(i); i.getStringExtra("resume")?.let { if (enc == null) { resumeFile = File(it); paintModeFn?.invoke(); stillReady = false; main.postDelayed({ loadStill(); lockResumeFmt() }, 300); toast(t("Continue: the next recording joins this video", "Sambung: rakaman seterusnya masuk ke video ini")) } } }
     override fun onResume() { super.onResume(); if (::turn.isInitialized) { turn.screen = sp.getBoolean("followTurn", false); turn.enable() }; if (::phThumb.isInitialized) refreshThumb() }   // photos may have been deleted elsewhere
     override fun onPause() { super.onPause(); if (::turn.isInitialized) turn.disable() }
     /* like the web: the screen turns and the picture stays upright, but the video format you chose (9:16 or 16:9) never changes by itself */
@@ -156,7 +156,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         val n = turn.cur; val c = cam
         // the picture always stays upright, also while recording (the video size stays as it started)
         Rtc.extraRot = if (n == 0 || c == null) 0 else if (c.front) (360 - n) % 360 else n
-        if (enc == null) {
+        if (enc == null && resumeFmt == null) {
             val side = n == 90 || n == 270; val want = side
             if (want != land) { sp.edit().putString("fmt", if (want) "l" else "p").apply(); prog.resize(W, H); sendFmt() }
         }
@@ -170,7 +170,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         if (!turn.screen) { phoneTurn(); return }
         val side = n == 90 || n == 270
         // same rule in both screen modes: upright = 9:16, sideways = 16:9 (not while recording)
-        if (side != land && enc == null) { sp.edit().putString("fmt", if (side) "l" else "p").apply(); prog.resize(W, H); sendFmt(); main.post { arrangeNow(); fitSv() } }
+        if (side != land && enc == null && resumeFmt == null) { sp.edit().putString("fmt", if (side) "l" else "p").apply(); prog.resize(W, H); sendFmt(); main.post { arrangeNow(); fitSv() } }
     }
     override fun onConfigurationChanged(c: android.content.res.Configuration) { super.onConfigurationChanged(c); arrange(c.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) }
     private lateinit var rootV: LinearLayout; private lateinit var topV: View; private lateinit var stageV: View; private lateinit var tilesV: View; private lateinit var rowV: View
@@ -1565,6 +1565,21 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         if (auto) toast(t("Auto focus", "Fokus automatik")) else Focus.ring(stage, x, y)
     }
 
+    /* continuing a video: the new part keeps that video's shape (9:16 or 16:9) whatever way the phone is held, so the two can join */
+    private var resumeFmt: String? = null
+    private fun lockResumeFmt() {
+        val f = resumeFile ?: run { resumeFmt = null; return }
+        Thread {
+            val l = try { val r = android.media.MediaMetadataRetriever(); r.setDataSource(f.absolutePath)
+                val w = r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: 0
+                val h = r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: 0
+                val ro = r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0; r.release()
+                if (w <= 0 || h <= 0) null else if (ro == 90 || ro == 270) h > w else w > h } catch (e: Exception) { null }
+            if (l != null) main.post { if (enc != null || resumeFile != f) return@post
+                resumeFmt = if (l) "l" else "p"
+                if (l != land) { sp.edit().putString("fmt", resumeFmt).apply(); prog.resize(W, H); sendFmt(); arrangeNow(); fitSv(); stillReady = false; loadStill() } }
+        }.start()
+    }
     private val joinQ = java.util.concurrent.Executors.newSingleThreadExecutor()
     private var stillReady = false
     /* the last picture of the video being continued, so the new part starts with the switch effect */
