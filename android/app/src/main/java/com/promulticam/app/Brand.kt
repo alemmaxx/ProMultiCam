@@ -14,7 +14,8 @@ import java.io.File
 class Brand(private val ctx: Context) {
     private val sp = ctx.getSharedPreferences("pmc", Context.MODE_PRIVATE)
     var on: Boolean get() = sp.getBoolean("brand", true); set(v) { sp.edit().putBoolean("brand", v).apply() }
-    var hd: Boolean get() = sp.getBoolean("hd", Auth.isPro);   // 1080p by default for Pro (sharper logo and picture) set(v) { sp.edit().putBoolean("hd", v).apply() }
+    // 1080p by default for Pro (sharper logo and picture)
+    var hd: Boolean get() = sp.getBoolean("hd", Auth.isPro); set(v) { sp.edit().putBoolean("hd", v).apply() }
     var title: String get() = sp.getString("title", "") ?: ""; set(v) { sp.edit().putString("title", v).apply() }
     var price: String get() = sp.getString("price", "") ?: ""; set(v) { sp.edit().putString("price", v).apply() }
     var phone: String get() = sp.getString("phone", "") ?: ""; set(v) { sp.edit().putString("phone", v).apply() }
