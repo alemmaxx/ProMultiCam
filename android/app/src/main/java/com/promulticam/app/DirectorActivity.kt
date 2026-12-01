@@ -154,8 +154,9 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
     private fun phoneTurn() {
         if (!::turn.isInitialized || turn.screen) { Rtc.extraRot = 0; if (::prog.isInitialized && prog.pvRot != 0) { prog.pvRot = 0; main.post { fitSv() } }; return }
         val n = turn.cur; val c = cam
+        // the picture always stays upright, also while recording (the video size stays as it started)
+        Rtc.extraRot = if (n == 0 || c == null) 0 else if (c.front) (360 - n) % 360 else n
         if (enc == null) {
-            Rtc.extraRot = if (n == 0 || c == null) 0 else if (c.front) (360 - n) % 360 else n
             val side = n == 90 || n == 270; val want = side
             if (want != land) { sp.edit().putString("fmt", if (want) "l" else "p").apply(); prog.resize(W, H); sendFmt() }
         }
@@ -661,14 +662,6 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
             val pb = Ui.pill(this, nm, sp.getInt("fsize", 1) == k) { if (enc != null) return@pill; sp.edit().putInt("fsize", k).apply(); fb0.forEachIndexed { j, x -> Ui.setPill(this, x, j == k) }; fsText() }
             fb0.add(pb); fr0.addView(pb, LinearLayout.LayoutParams(0, -2, 1f).apply { if (k < 2) rightMargin = 6 }) }
         b.addView(fr0, Ui.lp(this, 6)); b.addView(fsHint); fsText()
-        // full quality from every camera phone (Pro)
-        b.addView(Ui.label(this, "🎞 " + t("Full quality (each camera)", "Kualiti penuh (setiap kamera)"), 13f, Ui.SUB, true), Ui.lp(this, 12))
-        val ir = LinearLayout(this); ir.orientation = LinearLayout.HORIZONTAL; val ib = ArrayList<Button>()
-        for (on in listOf(false, true)) { val pb = Ui.pill(this, if (on) t("On", "Buka") else t("Off", "Tutup"), sp.getBoolean("iso", false) == on) {
-                if (on && !Auth.isPro) { needPro(); return@pill }; if (enc != null) return@pill
-                sp.edit().putBoolean("iso", on).apply(); ib.forEachIndexed { j, x -> Ui.setPill(this, x, (j == 1) == on) } }
-            ib.add(pb); ir.addView(pb, LinearLayout.LayoutParams(0, -2, 1f).apply { if (!on) rightMargin = 6 }) }
-        b.addView(ir, Ui.lp(this, 6))
         b.addView(Ui.label(this, t("Title (optional)", "Tajuk (pilihan)"), 13f, Ui.SUB, true), Ui.lp(this, 12))
         val ti = Ui.input(this, t("e.g. Nasi Lemak Sambal Sotong", "cth: Nasi Lemak Sambal Sotong"), brand.title); multi(ti); b.addView(ti, Ui.lp(this, 6))
         b.addView(Ui.hr(this))
@@ -1422,7 +1415,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
     private var isoOut: java.io.OutputStream? = null; private var isoCur: String? = null; private var isoStep = -1; private var isoWatch: Runnable? = null
     private fun recMs(): Long = (if (pauseAt > 0) pauseAt else System.currentTimeMillis()) - recStart - pausedMs
     private fun isoStart() {
-        if (!sp.getBoolean("iso", false) || !Auth.isPro || resumeFile != null) return
+        if (true) return   // the separate full-quality copy is off (not needed; it also costs speed)
         isoActive = true; isoSid = System.currentTimeMillis(); isoRecStart = recStart; cuts.clear(); isoInfo.clear()
         mainSrc?.let { cuts.add(0L to it.id) }
         srcs.forEach { s -> isoInfo[s.id] = IsoInfo(s.name)

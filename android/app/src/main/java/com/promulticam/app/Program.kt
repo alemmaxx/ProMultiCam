@@ -23,7 +23,7 @@ class Program(@Volatile var W: Int, @Volatile var H: Int) {
     private val th = HandlerThread("pmc-program").apply { start() }
     private val h = Handler(th.looper)
     private var egl0: EglBase? = null
-    private var pv: EglBase? = null; private var pvW = 0; private var pvH = 0
+    private var pv: EglBase? = null; private var pvW = 0; private var pvH = 0; @Volatile private var pvSurf: Surface? = null
     private var encEgl: EglBase? = null; private var enc: Encoder? = null
     private val look = LookDrawer()
     private val fade = LookDrawer()
@@ -164,6 +164,9 @@ class Program(@Volatile var W: Int, @Volatile var H: Int) {
     }
 
     fun setPreview(s: Surface?, w: Int, hh: Int) {
+        // same screen surface, only a new size (e.g. the phone turned): keep it, no pause in the recording
+        if (s != null && s === pvSurf && pv != null) { h.post { pvW = w; pvH = hh }; return }
+        pvSurf = s
         val l = CountDownLatch(1)
         h.post {
             pv?.release(); pv = null
