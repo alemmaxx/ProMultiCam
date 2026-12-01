@@ -112,7 +112,17 @@ object Overlay {
         val l = i.logo ?: return 0f; if (!i.pro) return 0f
         val ar = l.width.toFloat() / l.height; var lw = box; var lh = box / ar; if (lh > box) { lh = box; lw = box * ar }
         val pa = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG); pa.alpha = (alpha * 255).toInt()
-        g.drawBitmap(l, null, RectF(x + (box - lw) / 2, y + (box - lh) / 2, x + (box - lw) / 2 + lw, y + (box - lh) / 2 + lh), pa); return box
+        // shrink the logo in small steps to its exact size, then place it on whole pixels: thin letters stay sharp
+        val tw = Math.round(lw).coerceAtLeast(1); val th = Math.round(lh).coerceAtLeast(1)
+        g.drawBitmap(sharp(l, tw, th), Math.round(x + (box - lw) / 2).toFloat(), Math.round(y + (box - lh) / 2).toFloat(), pa); return box
+    }
+    private var sk: Bitmap? = null; private var sw = 0; private var sh = 0; private var sb: Bitmap? = null
+    @Synchronized fun sharp(l: Bitmap, w: Int, h: Int): Bitmap {
+        if (sk === l && sw == w && sh == h) sb?.let { return it }
+        var b = l
+        while (b.width >= w * 2 && b.height >= h * 2) b = Bitmap.createScaledBitmap(b, b.width / 2, b.height / 2, true)
+        if (b.width != w || b.height != h) b = Bitmap.createScaledBitmap(b, w, h, true)
+        sk = l; sw = w; sh = h; sb = b; return b
     }
     fun phoneLine(ph: String): String { val s = ph.trim(); return if (Regex("^[+\\d][\\d\\s\\-()+.]{5,}$").matches(s) && s.count { it.isDigit() } >= 7) Ui.t("Order: $s", "Tempah: $s") else s }
     private fun menuItems(): List<Pair<String, String>> = i.menu.split("\n").map { it.trim() }.filter { it.isNotEmpty() }.take(4).map { l ->
@@ -279,7 +289,7 @@ object Overlay {
             val x = if (pos.getOrNull(1) == 'l') m else W - m - lw
             val y = if (pos.getOrNull(0) == 't') m + barH + (if (title.isNotEmpty() && !hasCard) Math.round(S * 0.13f).toFloat() else 0f)
                     else { val yy = H - barH - m - lh; if (hasCard) cardY = yy - Math.round(S * 0.025f) - cardH; yy }
-            g.drawBitmap(l, null, RectF(x, y, x + lw, y + lh), Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+            g.drawBitmap(sharp(l, lw.toInt().coerceAtLeast(1), lh.toInt().coerceAtLeast(1)), Math.round(x).toFloat(), Math.round(y).toFloat(), Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
         }
         if (hasCard) {
             // glass card: soft dark panel, thin colour edge and an accent line
