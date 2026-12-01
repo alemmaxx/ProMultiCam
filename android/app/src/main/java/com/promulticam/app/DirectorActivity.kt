@@ -1013,11 +1013,12 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
     private val phParts = HashMap<String, Array<ByteArray?>>()
     private var phWait: Runnable? = null; @Volatile private var phRef: android.graphics.Bitmap? = null
     private fun askHd() {
-        if (phMode() == "fast") { fastShot(); return }   // fast: the camera's picture right now, no camera pause
+        // fast: the camera's picture right now, no camera pause; with bright light behind, the phone's own HDR photo (sky and face both clear)
+        if (phMode() == "fast" && !(blOn && enc == null && mainSrc?.local == true && cam != null)) { fastShot(); return }
         if (enc != null) { snapScreen(); return }   // while recording, an HD photo would pause the camera and freeze the video
         val s = mainSrc ?: run { toast(t("No camera yet", "Belum ada kamera")); return }
         if (s.track == null && !s.local) { toast(t("No camera yet", "Belum ada kamera")); return }
-        toast(t("📸 HD photo…", "📸 Gambar HD…"))
+        toast(if (phMode() == "fast") t("🌗 HDR photo… hold still", "🌗 Gambar HDR… pegang sekejap") else t("📸 HD photo…", "📸 Gambar HD…"))
         phRef = null
         // first keep what the screen shows now (the photo is cut to match it), then take the photo — taking it pauses the camera
         if (prog.layout == "full") { var went = false; val go = { if (!went) { went = true; shootHd(s) } }
@@ -1039,7 +1040,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
     @Volatile private var phRot = 0
     private fun shootHd(s: Src) {
         phRot = if (s.local && ::turn.isInitialized && !turn.screen) turn.cur else 0   // phone held sideways: turn the photo upright too
-        val pm = phMode()
+        val pm = phMode().let { if (it == "fast") "hdr" else it }
         if (s.local) { val c = cam ?: run { snapScreen(); return }; Photo.still(this, c, 1920, 1080, mode = pm) { j ->
             if (pm != "hdr" && j != null && Photo.lastMode != pm) toast(t("This phone has no such photo mode — normal photo taken", "Telefon ini tiada mod itu — gambar biasa diambil")); gotHd(j) }; return }
         val d = s.data ?: run { snapScreen(); return }

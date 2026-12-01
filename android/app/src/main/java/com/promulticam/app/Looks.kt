@@ -43,14 +43,16 @@ object Looks {
 
     /* bright light behind the subject? (tiny RGBA copy, 32×32): 1 = yes, -1 = clearly not, 0 = unsure */
     fun backlit(px: ByteArray): Int {
-        var n = 0; var hi = 0; var dk = 0; var cl = 0f; var cn = 0; var el = 0f; var en = 0
+        var n = 0; var hi = 0; var dk = 0; var cl = 0f; var cn = 0; var el = 0f; var en = 0; var sl = 0f; var sn = 0
         for (y in 0 until 32) for (x in 0 until 32) { val i = (y * 32 + x) * 4; if (i + 2 >= px.size) continue
             val l = (0.299f * (px[i].toInt() and 255) + 0.587f * (px[i + 1].toInt() and 255) + 0.114f * (px[i + 2].toInt() and 255)) / 255f
-            n++; if (l > 0.92f) hi++; if (l < 0.15f) dk++; if (x in 8..23 && y in 8..23) { cl += l; cn++ } else { el += l; en++ } }
+            n++; if (l > 0.92f) hi++; if (l < 0.8f) { sl += l; sn++ }; if (l < 0.15f) dk++; if (x in 8..23 && y in 8..23) { cl += l; cn++ } else { el += l; en++ } }
         if (n == 0 || cn == 0 || en == 0) return 0
         val h = hi.toFloat() / n; val c = cl / cn; val e = el / en; val k = dk.toFloat() / n
         // bright light behind, or a bright window inside a dark room (too much light and too much dark at once)
-        return when { (h > 0.12f && c < 0.45f && e - c > 0.12f) || (h > 0.25f && c < 0.5f) || (h > 0.10f && k > 0.35f) -> 1; (h < 0.02f && k < 0.2f) || c > 0.6f -> -1; else -> 0 }
+        val sm = if (sn > 0) sl / sn else 1f   // how light the rest (the person) is, wherever it sits
+        return when { (h > 0.12f && c < 0.45f && e - c > 0.12f) || (h > 0.25f && c < 0.5f) || (h > 0.10f && k > 0.35f) || (h > 0.15f && sm < 0.5f) || h > 0.35f -> 1
+            (h < 0.02f && k < 0.2f) || (c > 0.6f && h < 0.08f) -> -1; else -> 0 }
     }
     /* what the camera sees, from a tiny copy of the picture (RGBA bytes): dark place, food, faces, white product, or general */
     fun scene(px: ByteArray): String {
