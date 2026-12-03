@@ -380,10 +380,18 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         bar.addView(shutter, android.widget.FrameLayout.LayoutParams(Ui.px(c, 88), Ui.px(c, 88), Gravity.CENTER))
         pauseBtn.textSize = 13f; pauseBtn.minWidth = 0; pauseBtn.minimumWidth = 0
         bar.addView(pauseBtn, android.widget.FrameLayout.LayoutParams(-2, Ui.px(c, 46), Gravity.CENTER_VERTICAL or Gravity.END))
+        // Photo mode: quick switch ⚡ Fast <-> HDR (where Pause sits in Video mode)
+        val qBtn = Ui.btn(c, "") { sp.edit().putString("phMode2", if (phMode() == "fast") "hdr" else "fast").apply(); paintModeFn?.invoke()
+            toast(if (phMode() == "fast") t("⚡ Fast: instant", "⚡ Laju: terus jadi") else t("HDR: sharper, hold ~2 s", "HDR: lebih tajam, pegang ~2 saat")) }
+        qBtn.textSize = 13f; qBtn.minWidth = 0; qBtn.minimumWidth = 0
+        bar.addView(qBtn, android.widget.FrameLayout.LayoutParams(-2, Ui.px(c, 46), Gravity.CENTER_VERTICAL or Gravity.END))
         fun paintMode() { if (resumeFile != null) shootPhoto = false   // continuing a video: video only
             val ph = shootPhoto; mPhoto.alpha = if (resumeFile != null) 0.35f else 1f
             mPhoto.setTextColor(if (ph) Ui.GOLD else Ui.SUB); mVideo.setTextColor(if (ph) Ui.SUB else Ui.GOLD)
-            pauseBtn.visibility = if (ph) View.INVISIBLE else View.VISIBLE; shotBtn?.visibility = View.GONE; paintShutter() }
+            pauseBtn.visibility = if (ph) View.INVISIBLE else View.VISIBLE; shotBtn?.visibility = View.GONE
+            qBtn.visibility = if (ph) View.VISIBLE else View.GONE
+            qBtn.text = when (phMode()) { "fast" -> "⚡ " + t("Fast", "Laju"); "night" -> "🌙 " + t("Night", "Malam"); "bokeh" -> "👤 " + t("Portrait", "Potret"); else -> "HDR" }
+            paintShutter() }
         fun setMode(ph: Boolean) { if (enc != null && ph != shootPhoto) { toast(t("Stop recording first", "Tamatkan rakaman dahulu")); return }
             if (ph && resumeFile != null) { toast(t("Photo is off while continuing a video", "Foto tak boleh semasa sambung video")); return }
             shootPhoto = ph; sp.edit().putBoolean("shootPhoto", ph).apply(); paintMode(); applyEis() }
@@ -511,7 +519,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         if (isDestroyed) return
         val m = mainSrc; val fresh = m != null && android.os.SystemClock.uptimeMillis() - m.mAt < 3000
         val tx = if (afOn && fresh) m!!.mx - 0.5f else 0f; val ty = if (afOn && fresh) m!!.my - 0.5f else 0f
-        afX += (tx - afX) * 0.06f; afY += (ty - afY) * 0.06f; afZ += ((if (afOn) 1.3f else 1f) - afZ) * 0.08f
+        afX += (tx - afX) * 0.06f; afY += (ty - afY) * 0.06f; afZ += ((if (afOn && !shootPhoto) 1.3f else 1f) - afZ) * 0.08f   // photo: the whole picture, no auto-framing zoom
         prog.panX = afX; prog.panY = afY; prog.afZoom = afZ
         main.postDelayed(this, 100) } }
     private lateinit var gridV: GridView; private lateinit var histV: HistView; private lateinit var cdTx: TextView
@@ -970,7 +978,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         // the phone's own photo modes (when the phone offers them to apps)
         sh.body.addView(Ui.label(this, t("Photo mode", "Mod gambar"), 13f, Ui.SUB, true), Ui.lp(this, 12))
         val mr = LinearLayout(this); mr.orientation = LinearLayout.HORIZONTAL; val mb = ArrayList<Button>(); val ms = listOf("fast", "hdr", "night", "bokeh")
-        ms.forEachIndexed { k, m -> val b = Ui.pill(this, listOf("⚡ " + t("Fast", "Laju"), "HDR", "🌙 " + t("Night", "Malam"), "👤 " + t("Portrait", "Potret"))[k], phMode() == m) { sp.edit().putString("phMode2", m).apply(); mb.forEachIndexed { q, x -> Ui.setPill(this, x, ms[q] == m) } }
+        ms.forEachIndexed { k, m -> val b = Ui.pill(this, listOf("⚡ " + t("Fast", "Laju"), "HDR", "🌙 " + t("Night", "Malam"), "👤 " + t("Portrait", "Potret"))[k], phMode() == m) { sp.edit().putString("phMode2", m).apply(); paintModeFn?.invoke(); mb.forEachIndexed { q, x -> Ui.setPill(this, x, ms[q] == m) } }
             mb.add(b); mr.addView(b, LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(4, 6, 4, 6) }) }
         sh.body.addView(mr)
         sh.body.addView(Ui.hint(this, t("⚡ Fast: instant, no need to hold still. HDR / Night / Portrait: sharper, hold still ~2 s.", "⚡ Laju: terus jadi, tak perlu tunggu. HDR / Malam / Potret: lebih tajam, pegang ~2 saat.")))
@@ -1026,7 +1034,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         val z = prog.zoomMain * prog.afZoom; val px = prog.panX; val py = prog.panY
         prog.snapRaw { b ->
             if (b == null) { main.post { snapScreen() }; return@snapRaw }
-            val ok = try { kept(Photo.styled(Photo.jpg(b, 97), "", ov, w, h, z, px, py)) } catch (e: Throwable) { false }
+            val ok = try { kept(Photo.styled(Photo.jpg(Photo.crisp(b), 97), "", ov, w, h, z, px, py)) } catch (e: Throwable) { false }
             if (!ok) main.post { snapScreen() }
         }
     }

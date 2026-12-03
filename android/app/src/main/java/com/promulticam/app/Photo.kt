@@ -233,6 +233,20 @@ object Photo {
         return ColorMatrix(a)
     }
 
+    /* a video frame made crisper for a photo: gentle unsharp mask (soft areas stay soft, edges a little sharper) */
+    fun crisp(src: Bitmap, amt: Float = 0.45f): Bitmap {
+        val w = src.width; val h = src.height; if (w < 3 || h < 3) return src
+        val a = IntArray(w * h); src.getPixels(a, 0, w, 0, 0, w, h); val o = a.copyOf()
+        val k = (amt * 256).toInt()
+        for (y in 1 until h - 1) { val r0 = (y - 1) * w; val r1 = y * w; val r2 = (y + 1) * w
+            for (x in 1 until w - 1) {
+                val c = a[r1 + x]; var sr = 0; var sg = 0; var sb = 0
+                for (q in intArrayOf(a[r0 + x], a[r2 + x], a[r1 + x - 1], a[r1 + x + 1])) { sr += (q shr 16) and 255; sg += (q shr 8) and 255; sb += q and 255 }
+                val cr = (c shr 16) and 255; val cg = (c shr 8) and 255; val cb = c and 255
+                fun f(v: Int, s4: Int): Int { val d = v * 4 - s4; val dd = if (d > 12 || d < -12) d else 0; return (v + ((dd * k) shr 10)).coerceIn(0, 255) }
+                o[r1 + x] = (c and -0x1000000) or (f(cr, sr) shl 16) or (f(cg, sg) shl 8) or f(cb, sb) } }
+        return Bitmap.createBitmap(o, w, h, Bitmap.Config.ARGB_8888)
+    }
     fun jpg(b: Bitmap, q: Int = 94): ByteArray = ByteArrayOutputStream().also { b.compress(Bitmap.CompressFormat.JPEG, q, it) }.toByteArray()
 
     /* RGBA rows read from the GPU (bottom row first) into an upright picture */
