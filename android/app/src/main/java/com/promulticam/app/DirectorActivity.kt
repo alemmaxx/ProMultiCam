@@ -381,16 +381,16 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         pauseBtn.textSize = 13f; pauseBtn.minWidth = 0; pauseBtn.minimumWidth = 0
         bar.addView(pauseBtn, android.widget.FrameLayout.LayoutParams(-2, Ui.px(c, 46), Gravity.CENTER_VERTICAL or Gravity.END))
         // Photo mode: quick switch ⚡ Fast <-> HDR (where Pause sits in Video mode)
-        val qBtn = Ui.btn(c, "") { sp.edit().putString("phMode2", if (phMode() == "fast") "hdr" else "fast").apply(); paintModeFn?.invoke()
+        val phBtn = Ui.btn(c, "") { sp.edit().putString("phMode2", if (phMode() == "fast") "hdr" else "fast").apply(); paintModeFn?.invoke()
             toast(if (phMode() == "fast") t("⚡ Fast: instant", "⚡ Laju: terus jadi") else t("HDR: sharper, hold ~2 s", "HDR: lebih tajam, pegang ~2 saat")) }
-        qBtn.textSize = 13f; qBtn.minWidth = 0; qBtn.minimumWidth = 0
-        bar.addView(qBtn, android.widget.FrameLayout.LayoutParams(-2, Ui.px(c, 46), Gravity.CENTER_VERTICAL or Gravity.END))
+        phBtn.textSize = 13f; phBtn.minWidth = 0; phBtn.minimumWidth = 0
+        bar.addView(phBtn, android.widget.FrameLayout.LayoutParams(-2, Ui.px(c, 46), Gravity.CENTER_VERTICAL or Gravity.END))
         fun paintMode() { if (resumeFile != null) shootPhoto = false   // continuing a video: video only
             val ph = shootPhoto; mPhoto.alpha = if (resumeFile != null) 0.35f else 1f
             mPhoto.setTextColor(if (ph) Ui.GOLD else Ui.SUB); mVideo.setTextColor(if (ph) Ui.SUB else Ui.GOLD)
             pauseBtn.visibility = if (ph) View.INVISIBLE else View.VISIBLE; shotBtn?.visibility = View.GONE
-            qBtn.visibility = if (ph) View.VISIBLE else View.GONE
-            qBtn.text = when (phMode()) { "fast" -> "⚡ " + t("Fast", "Laju"); "night" -> "🌙 " + t("Night", "Malam"); "bokeh" -> "👤 " + t("Portrait", "Potret"); else -> "HDR" }
+            phBtn.visibility = if (ph) View.VISIBLE else View.GONE
+            phBtn.text = when (phMode()) { "fast" -> "⚡ " + t("Fast", "Laju"); "night" -> "🌙 " + t("Night", "Malam"); "bokeh" -> "👤 " + t("Portrait", "Potret"); else -> "HDR" }
             paintShutter() }
         fun setMode(ph: Boolean) { if (enc != null && ph != shootPhoto) { toast(t("Stop recording first", "Tamatkan rakaman dahulu")); return }
             if (ph && resumeFile != null) { toast(t("Photo is off while continuing a video", "Foto tak boleh semasa sambung video")); return }
