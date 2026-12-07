@@ -178,7 +178,7 @@ class VideosActivity : AppCompatActivity() {
             if (!ok) out.delete()
             main.post { if (ok) { toast(t("Joined — new video saved", "Siap digabung — video baru disimpan")); load() }
                 else AlertDialog.Builder(this).setMessage(t("These videos have different sizes. Join them in the Editor? (Export makes one new video.)", "Saiz video berbeza. Gabung dalam Editor? (Simpan = satu video baru.)"))
-                    .setPositiveButton(t("Open Editor", "Buka Editor")) { _, _ -> startActivity(android.content.Intent(this, Editor::class.java).putExtra("fs", parts.map { it.name }.toTypedArray())) }
+                    .setPositiveButton(t("Open Editor", "Buka Editor")) { _, _ -> startActivity(android.content.Intent(this, EditorActivity::class.java).putExtra("fs", parts.map { it.name }.toTypedArray())) }
                     .setNegativeButton(t("Cancel", "Batal"), null).show() }
         }.start()
     }
