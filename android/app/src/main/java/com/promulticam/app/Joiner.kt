@@ -46,7 +46,8 @@ object Joiner {
                 fun span(tr: Int): Pair<Long, Long> { if (tr < 0) return -1L to -1L; ex.selectTrack(tr); ex.seekTo(0, MediaExtractor.SEEK_TO_CLOSEST_SYNC)
                     var f = -1L; var l = -1L; while (ex.sampleTime >= 0) { val t = ex.sampleTime; if (f < 0) f = t; if (t > l) l = t; ex.advance() }; ex.unselectTrack(tr); return f to l }
                 val (vf, vl) = span(vIn); val (af, _) = span(aIn)
-                val base = listOf(vf, af).filter { it >= 0 }.minOrNull() ?: 0L
+                // each part starts with its first picture (sound before it is left out, so no still picture at the join)
+                val base = if (vf >= 0) vf else (if (af >= 0) af else 0L)
                 val cut = if (vl >= 0) vl + 34_000 else Long.MAX_VALUE
                 var end = offset
                 for ((inT, outT) in listOf(vIn to vOut, aIn to aOut)) {
@@ -54,7 +55,7 @@ object Joiner {
                     ex.selectTrack(inT); ex.seekTo(0, MediaExtractor.SEEK_TO_CLOSEST_SYNC)
                     while (true) {
                         val n = ex.readSampleData(buf, 0); if (n < 0) break
-                        val t = ex.sampleTime; if (t > cut) { ex.advance(); continue }
+                        val t = ex.sampleTime; if (t > cut || t < base) { ex.advance(); continue }
                         info.offset = 0; info.size = n; info.presentationTimeUs = offset + (t - base)
                         info.flags = if (ex.sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC != 0) MediaCodec.BUFFER_FLAG_KEY_FRAME else 0
                         mux.writeSampleData(outT, buf, info)

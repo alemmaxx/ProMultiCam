@@ -25,6 +25,7 @@ class Encoder(private val W: Int, private val H: Int, fd: FileDescriptor, privat
     @Volatile var paused = false; private set
     @Volatile var written = false; private set   // true once the file really gets pictures (the first ones wait for the sound)
     private var t0 = 0L
+    @Volatile private var vFirst = Long.MAX_VALUE   // sound starts with the first picture (no still picture at the start)
     @Volatile private var pausedNs = 0L
     private var pauseAt = 0L
     private var audioThread: Thread? = null
@@ -52,7 +53,9 @@ class Encoder(private val W: Int, private val H: Int, fd: FileDescriptor, privat
     fun resume() { if (paused) { pausedNs += System.nanoTime() - pauseAt; paused = false } }
 
     private fun startMuxerIfReady() {
-        if (!started && vTrack >= 0 && (aTrack >= 0 || aTrack == -2)) { muxer.start(); started = true }
+        if (!started && vTrack >= 0 && (aTrack >= 0 || aTrack == -2)) { muxer.start(); started = true
+            // the pictures made while waiting were thrown away: ask for a fresh full picture so the file starts clean
+            try { venc.setParameters(android.os.Bundle().apply { putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0) }) } catch (e: Exception) {} }
     }
 
     private fun drainVideo() {
@@ -62,7 +65,8 @@ class Encoder(private val W: Int, private val H: Int, fd: FileDescriptor, privat
             if (i == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) synchronized(lock) { vTrack = muxer.addTrack(venc.outputFormat); startMuxerIfReady() }
             else if (i >= 0) {
                 val buf = venc.getOutputBuffer(i)
-                if (buf != null && info.size > 0 && info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG == 0) synchronized(lock) { if (started) { muxer.writeSampleData(vTrack, buf, info); written = true } }
+                if (buf != null && info.size > 0 && info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG == 0) synchronized(lock) { if (started && (written || info.flags and MediaCodec.BUFFER_FLAG_KEY_FRAME != 0)) {   // start on a full picture (no frozen/grey start)
+                    if (!written) vFirst = info.presentationTimeUs; muxer.writeSampleData(vTrack, buf, info); written = true } }
                 venc.releaseOutputBuffer(i, false)
                 if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) break
             } else if (eosSent && ++idle > 150) break
@@ -117,7 +121,7 @@ class Encoder(private val W: Int, private val H: Int, fd: FileDescriptor, privat
             if (o == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) synchronized(lock) { aTrack = muxer.addTrack(aenc.outputFormat); startMuxerIfReady() }
             else if (o >= 0) {
                 val b = aenc.getOutputBuffer(o)
-                if (b != null && info.size > 0 && info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG == 0) synchronized(lock) { if (started) muxer.writeSampleData(aTrack, b, info) }
+                if (b != null && info.size > 0 && info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG == 0) synchronized(lock) { if (started && (aTrack == -2 || (written && info.presentationTimeUs >= vFirst))) muxer.writeSampleData(aTrack, b, info) }
                 aenc.releaseOutputBuffer(o, false)
                 if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) break
             } else if (eos && ++idle > 200) break
@@ -133,7 +137,7 @@ class Encoder(private val W: Int, private val H: Int, fd: FileDescriptor, privat
             if (o == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) synchronized(lock) { aTrack = muxer.addTrack(aenc.outputFormat); startMuxerIfReady() }
             else if (o >= 0) {
                 val b = aenc.getOutputBuffer(o)
-                if (b != null && info.size > 0 && info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG == 0) synchronized(lock) { if (started) muxer.writeSampleData(aTrack, b, info) }
+                if (b != null && info.size > 0 && info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG == 0) synchronized(lock) { if (started && (aTrack == -2 || (written && info.presentationTimeUs >= vFirst))) muxer.writeSampleData(aTrack, b, info) }
                 aenc.releaseOutputBuffer(o, false)
             } else break
         }
