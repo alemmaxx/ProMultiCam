@@ -5,7 +5,7 @@ import kotlin.math.sin
 
 /* The same visual styles as the web app, turned into one colour matrix each (done on the GPU) */
 object Looks {
-    class Look(val id: String, val en: String, val ms: String, val f: String, val vig: Float = 0f, val bars: Boolean = false, val ev: Int = 0)   // ev: camera brightness step
+    class Look(val id: String, val en: String, val ms: String, val f: String, val vig: Float = 0f, val bars: Boolean = false, val ev: Int = 0, val stamp: Boolean = false)   // ev: camera brightness step
     val ALL = listOf(
         Look("std", "Standard", "Standard", ""),
         // bright, sharp, clear: lifts dark rooms, sharpens detail, richer colour, camera a little brighter, more data when saved
@@ -35,7 +35,9 @@ object Looks {
         Look("warm", "Warm Kitchen", "Hangat Dapur", "sepia(0.25) saturate(1.3) brightness(1.05)"),
         Look("pop", "Food Pop", "Food Pop", "saturate(1.6) contrast(1.12)"),
         Look("bw", "Black & White", "Hitam Putih", "grayscale(1) contrast(1.25)", 0.6f),
-        Look("vhs", "Retro 90s", "Retro 90an", "saturate(1.25) contrast(0.88) brightness(1.08) hue-rotate(-10)"),
+        Look("vhs", "Retro 90s", "Retro 90an", "saturate(1.25) contrast(0.88) brightness(1.08) hue-rotate(-10)", stamp = true),
+        // the small 2010-era pocket camera look: punchy colour, a little soft, cool white, orange date in the corner
+        Look("digicam", "Digicam", "Digicam", "brightness(1.07) contrast(1.15) saturate(1.22) blue(1.05) red(0.98) soft(0.3)", 0.1f, stamp = true),
         Look("drama", "Dramatic", "Dramatik", "contrast(1.45) brightness(0.82) saturate(1.1)", 0.6f),
         Look("soft", "Soft", "Lembut", "brightness(1.1) contrast(0.85) saturate(0.9)"))
     fun byId(id: String?) = ALL.firstOrNull { it.id == id } ?: ALL[1]

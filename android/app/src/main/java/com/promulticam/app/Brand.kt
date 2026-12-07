@@ -71,7 +71,8 @@ class Brand(private val ctx: Context) {
     /* the brand as a picture (transparent around it) */
     fun render(W: Int, H: Int, look: Looks.Look? = null): Bitmap? {
         val vig = look?.vig ?: 0f; val bars = look?.bars == true
-        if (!on && vig <= 0f && !bars && Auth.isPro) return null
+        val stamp = look?.stamp == true
+        if (!on && vig <= 0f && !bars && !stamp && Auth.isPro) return null
         val b = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888); val c = Canvas(b)
         if (vig > 0f) {
             val p = Paint(); p.shader = android.graphics.RadialGradient(W / 2f, H / 2f, maxOf(W, H) * 0.7f,
@@ -81,6 +82,13 @@ class Brand(private val ctx: Context) {
         this.bars = bars
         if (bars) { val p = Paint(); p.color = android.graphics.Color.BLACK; val bh = H * 0.08f; c.drawRect(0f, 0f, W.toFloat(), bh, p); c.drawRect(0f, H - bh, W.toFloat(), H.toFloat(), p) }
         if (on || !Auth.isPro) draw(c, W, H)
+        if (stamp) {   // orange date, like an old pocket camera
+            val d = java.util.Calendar.getInstance(); fun p2(n: Int) = String.format(java.util.Locale.US, "%02d", n)
+            val fs = Math.round(minOf(W, H) / 20f).toFloat()
+            val p = Paint(Paint.ANTI_ALIAS_FLAG); p.typeface = android.graphics.Typeface.create(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD)
+            p.textSize = fs; p.textAlign = Paint.Align.RIGHT; p.color = 0xFFFFB347.toInt(); p.setShadowLayer(fs * 0.12f, 0f, 0f, 0x88000000.toInt())
+            c.drawText("${p2(d.get(java.util.Calendar.DAY_OF_MONTH))} ${p2(d.get(java.util.Calendar.MONTH) + 1)} '${p2(d.get(java.util.Calendar.YEAR) % 100)}", W - fs, H - fs * 1.4f - (if (bars) H * 0.08f else 0f), p)
+        }
         return b
     }
 
