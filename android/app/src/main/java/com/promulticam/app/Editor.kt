@@ -397,7 +397,12 @@ class EditorActivity : AppCompatActivity() {
         val fn = intent.getStringExtra("f") ?: ""
         val f = if (fn.isNotEmpty()) File(Store.dir(this), File(fn).name) else null
         val dId = intent.getStringExtra("draft") ?: ""
-        if (dId.isNotEmpty()) { if (!openDraft(dId)) { toast(t("This draft cannot be opened", "Draf ini tidak boleh dibuka")); finish() } }
+        val many = intent.getStringArrayExtra("fs")?.map { File(Store.dir(this), File(it).name) }?.filter { it.exists() } ?: emptyList()
+        if (many.size >= 2) {   // join videos of different sizes: one after another, saved as a new video
+            draftId = "n_" + System.currentTimeMillis()
+            many.forEachIndexed { k, mf -> val (w, h, du) = probe(mf); if (k == 0) setFormat(w, h); clips.add(Clip(mf, 0, du, false).also { it.fileDur = du }) }
+            rebuild(0) }
+        else if (dId.isNotEmpty()) { if (!openDraft(dId)) { toast(t("This draft cannot be opened", "Draf ini tidak boleh dibuka")); finish() } }
         else if (f != null && f.exists()) { orig = f; draftId = "f_" + f.nameWithoutExtension; val (w, h, du) = probe(f); setFormat(w, h); clips.add(Clip(f, 0, du, false).also { it.fileDur = du }); rebuild(0)
             if (Drafts.exists(this, draftId)) AlertDialog.Builder(this).setMessage(t("You have an unfinished edit of this video. Continue it?", "Ada suntingan belum siap untuk video ini. Sambung?"))
                 .setPositiveButton(t("Continue", "Sambung")) { _, _ -> openDraft(draftId) }.setNegativeButton(t("Start again", "Mula semula")) { _, _ -> Drafts.delete(this, draftId) }.show() }

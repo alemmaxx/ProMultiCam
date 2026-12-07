@@ -12,7 +12,21 @@ import java.nio.ByteBuffer
 /* Joins MP4 videos into one file by copying (no re-encoding): fast, same quality.
    Works when the videos were made with the same size and settings (e.g. all from this app). */
 object Joiner {
+    /* can they be copied together? same picture size and same sound settings */
+    fun same(ctx: Context, parts: List<Uri>): Boolean {
+        var key: String? = null
+        for (u in parts) {
+            val k = try { val ex = MediaExtractor(); ex.setDataSource(ctx, u, null); var v = ""; var a = "-"
+                for (i in 0 until ex.trackCount) { val f = ex.getTrackFormat(i); val m = f.getString(MediaFormat.KEY_MIME) ?: ""
+                    if (m.startsWith("video/") && v.isEmpty()) v = m + f.getInteger(MediaFormat.KEY_WIDTH) + "x" + f.getInteger(MediaFormat.KEY_HEIGHT) + "r" + (if (f.containsKey("rotation-degrees")) f.getInteger("rotation-degrees") else 0)
+                    else if (m.startsWith("audio/") && a == "-") a = m + f.getInteger(MediaFormat.KEY_SAMPLE_RATE) + "c" + f.getInteger(MediaFormat.KEY_CHANNEL_COUNT) }
+                ex.release(); "$v|$a" } catch (e: Exception) { return false }
+            if (key == null) key = k else if (k != key) return false
+        }
+        return true
+    }
     fun join(ctx: Context, parts: List<Uri>, out: FileDescriptor): Boolean {
+        if (!same(ctx, parts)) return false
         val mux = MediaMuxer(out, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
         var vOut = -1; var aOut = -1; var started = false
         var offset = 0L

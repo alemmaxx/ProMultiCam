@@ -81,7 +81,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
     private lateinit var timeTx: TextView
     private lateinit var fpsTx: TextView
     private lateinit var recBtn: Button
-    private lateinit var pauseBtn: Button
+    private lateinit var pauseBtn: Button; private var phBtnV: Button? = null
     private lateinit var qBtn: Button
     private lateinit var lookBtn: Button
     private lateinit var layBtn: Button
@@ -119,8 +119,9 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
     }
 
     private val land get() = sp.getString("fmt", "p") == "l"
-    private val W get() = if (land) (if (brand.hd) 1920 else 1280) else (if (brand.hd) 1080 else 720)
-    private val H get() = if (land) (if (brand.hd) 1080 else 720) else (if (brand.hd) 1920 else 1280)
+    private val hdNow get() = resumeHd ?: brand.hd   // continuing a video: its own size
+    private val W get() = if (land) (if (hdNow) 1920 else 1280) else (if (hdNow) 1080 else 720)
+    private val H get() = if (land) (if (hdNow) 1080 else 720) else (if (hdNow) 1920 else 1280)
     private var layout: String get() = sp.getString("layout", "full") ?: "full"; set(v) { sp.edit().putString("layout", v).apply() }
     private var trans: String get() = sp.getString("trans", "auto") ?: "auto";   // new users start on Auto; what they pick is kept
     set(v) { sp.edit().putString("trans", v).apply() }
@@ -185,6 +186,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         (shutter.layoutParams as? FrameLayout.LayoutParams)?.let { it.width = Ui.px(this, 88); it.height = Ui.px(this, if (on) 72 else 88); it.gravity = if (on) Gravity.TOP or Gravity.CENTER_HORIZONTAL else Gravity.CENTER; shutter.layoutParams = it }
         (pauseBtn.layoutParams as? FrameLayout.LayoutParams)?.let { it.width = if (on) Ui.px(this, 92) else -2; it.height = Ui.px(this, if (on) 44 else 46); it.gravity = if (on) Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL else Gravity.CENTER_VERTICAL or Gravity.END; pauseBtn.layoutParams = it }
         pauseBtn.textSize = if (on) 12f else 13f
+        phBtnV?.let { pb -> (pb.layoutParams as? FrameLayout.LayoutParams)?.let { it.width = if (on) Ui.px(this, 92) else -2; it.height = Ui.px(this, if (on) 44 else 46); it.gravity = if (on) Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL else Gravity.CENTER_VERTICAL or Gravity.END; pb.layoutParams = it }; pb.textSize = if (on) 12f else 13f }
         row.setPadding(Ui.px(this, 8), Ui.px(this, if (on) 28 else 6), Ui.px(this, 8), Ui.px(this, 12))
     }
     private fun arrangeNow() = arrange(resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE)
@@ -383,7 +385,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         // Photo mode: quick switch ⚡ Fast <-> HDR (where Pause sits in Video mode)
         val phBtn = Ui.btn(c, "") { sp.edit().putString("phMode2", if (phMode() == "fast") "hdr" else "fast").apply(); paintModeFn?.invoke()
             toast(if (phMode() == "fast") t("⚡ Fast: instant", "⚡ Laju: terus jadi") else t("HDR: sharper, hold ~2 s", "HDR: lebih tajam, pegang ~2 saat")) }
-        phBtn.textSize = 13f; phBtn.minWidth = 0; phBtn.minimumWidth = 0
+        phBtn.textSize = 13f; phBtn.minWidth = 0; phBtn.minimumWidth = 0; phBtnV = phBtn
         bar.addView(phBtn, android.widget.FrameLayout.LayoutParams(-2, Ui.px(c, 46), Gravity.CENTER_VERTICAL or Gravity.END))
         fun paintMode() { if (resumeFile != null) shootPhoto = false   // continuing a video: video only
             val ph = shootPhoto; mPhoto.alpha = if (resumeFile != null) 0.35f else 1f
@@ -1574,18 +1576,19 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
     }
 
     /* continuing a video: the new part keeps that video's shape (9:16 or 16:9) whatever way the phone is held, so the two can join */
-    private var resumeFmt: String? = null
+    private var resumeFmt: String? = null; private var resumeHd: Boolean? = null
     private fun lockResumeFmt() {
         val f = resumeFile ?: run { resumeFmt = null; return }
         Thread {
+            var big = false
             val l = try { val r = android.media.MediaMetadataRetriever(); r.setDataSource(f.absolutePath)
                 val w = r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: 0
                 val h = r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: 0
                 val ro = r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0; r.release()
-                if (w <= 0 || h <= 0) null else if (ro == 90 || ro == 270) h > w else w > h } catch (e: Exception) { null }
+                if (w <= 0 || h <= 0) null else { big = maxOf(w, h) >= 1900; if (ro == 90 || ro == 270) h > w else w > h } } catch (e: Exception) { null }
             if (l != null) main.post { if (enc != null || resumeFile != f) return@post
-                resumeFmt = if (l) "l" else "p"
-                if (l != land) { sp.edit().putString("fmt", resumeFmt).apply(); prog.resize(W, H); sendFmt(); arrangeNow(); fitSv(); stillReady = false; loadStill() } }
+                resumeFmt = if (l) "l" else "p"; val hdWas = hdNow; resumeHd = big
+                if (l != land || hdWas != big) { if (l != land) sp.edit().putString("fmt", resumeFmt).apply(); prog.resize(W, H); sendFmt(); arrangeNow(); fitSv(); stillReady = false; loadStill() } }
         }.start()
     }
     private val joinQ = java.util.concurrent.Executors.newSingleThreadExecutor()
