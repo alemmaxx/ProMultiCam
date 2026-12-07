@@ -38,7 +38,7 @@ object Focus {
     private val HZ60 = setOf("US", "CA", "MX", "BR", "CO", "VE", "PE", "EC", "KR", "TW", "PH", "SA", "PR", "GT", "HN", "NI", "CR", "PA", "DO", "BS", "JM", "BZ", "LR", "BM", "GU", "AS")
     private fun antiBand(): Int = if (java.util.Locale.getDefault().country.uppercase() in HZ60) CameraMetadata.CONTROL_AE_ANTIBANDING_MODE_60HZ else CameraMetadata.CONTROL_AE_ANTIBANDING_MODE_50HZ
     fun light(cap: CameraVideoCapturer, front: Boolean, torchOn: Boolean, evStep: Int): Boolean { torch = torchOn; ev = evStep; return tap(cap, 0.5f, 0.5f, front, true) }
-    private fun session(cap: Any): Any? {
+    fun session(cap: Any): Any? {
         var c: Class<*>? = cap.javaClass
         while (c != null && c != Any::class.java) {
             for (f in c.declaredFields) { try { f.isAccessible = true; val v = f.get(cap); if (v != null && v.javaClass.simpleName == "Camera2Session") return v } catch (e: Exception) {} }
@@ -46,7 +46,7 @@ object Focus {
         }
         return null
     }
-    private fun <T> field(o: Any, type: Class<T>): T? {
+    fun <T> field(o: Any, type: Class<T>): T? {
         for (f in o.javaClass.declaredFields) { try { f.isAccessible = true; val v = f.get(o); if (v != null && type.isInstance(v)) return type.cast(v) } catch (e: Exception) {} }
         return null
     }

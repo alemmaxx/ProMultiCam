@@ -508,7 +508,9 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
     }
     /* Photo mode: no video steadying, so the screen shows exactly what the photo will hold (steadying crops the edges) */
     private fun applyEis() { val v = !shootPhoto; Focus.eis = v
-        cam?.let { c -> Focus.light(c.capturer, c.front, Focus.torch, Focus.ev) }
+        cam?.let { c -> Focus.light(c.capturer, c.front, Focus.torch, Focus.ev)
+            // Photo mode: keep a full-size photo output ready (instant sharp photos); Video mode: video only, as before
+            if (shootPhoto && enc == null && sp.getBoolean("zsl", true)) Zsl.on(c.capturer, c.front) else Zsl.off(c.capturer, c.front) }
         srcs.filter { !it.local }.forEach { it.data?.send(mapOf("t" to "cc", "op" to "eis", "v" to v)) } }
     private fun sendFmt() { srcs.forEach { it.data?.send(mapOf("t" to "fmt", "v" to if (land) "l" else "p")) }; refreshOverlay() }
     private fun paintChips() { srcChip.text = mainSrc?.name ?: t("Director phone", "Telefon Pengarah"); lookChip.text = (if (blOn) "🌗 " else "") + (if (autoLook) "Auto · " else "") + lookName(look) }
@@ -1032,6 +1034,19 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
     private fun fastShot() {
         if (mainSrc?.track == null && mainSrc?.local != true) { toast(t("No camera yet", "Belum ada kamera")); return }
         if (prog.layout != "full" || prog.vRect != null) { snapScreen(); return }
+        // full-size photo straight from the camera (sharp like the phone's camera), framed like the screen
+        val c = cam
+        if (c != null && mainSrc?.local == true && enc == null && Zsl.ready(c.capturer)) {
+            phRot = if (::turn.isInitialized && !turn.screen) turn.cur else 0
+            var went = false
+            val go = { if (!went) { went = true
+                if (!Zsl.shoot(this, c.capturer, c.front) { j -> main.post { if (j != null) gotHd(j) else { phRef = null; fastRaw() } } }) { phRef = null; fastRaw() } } }
+            phRef = null; prog.snap { b -> phRef = b; main.post { go() } }; main.postDelayed({ go() }, 300); return
+        }
+        if (c != null && mainSrc?.local == true && enc == null && shootPhoto && sp.getBoolean("zsl", true)) Zsl.on(c.capturer, c.front)   // ready for the next one
+        fastRaw()
+    }
+    private fun fastRaw() {
         val ov = brandForPhoto(); val w = W; val h = H
         val z = prog.zoomMain * prog.afZoom; val px = prog.panX; val py = prog.panY
         prog.snapRaw { b ->
@@ -1359,6 +1374,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
     /* ---------- recording ---------- */
     private fun startRec() {
         if (mainSrc?.track == null) { toast(t("No camera yet", "Belum ada kamera")); return }
+        cam?.let { Zsl.off(it.capturer, it.front) }   // recording: video only (full speed)
         var nm = brand.title.ifEmpty { "Video" }
         if (sp.getBoolean("story", false)) { val sc = sp.getInt("scene", 1); val tk = sp.getInt("take", 0) + 1; sp.edit().putInt("take", tk).apply(); nm += "_S${sc}T$tk" }
         val f = Store.newFile(this, nm); recFile = f
