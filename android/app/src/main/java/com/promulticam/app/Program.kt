@@ -133,16 +133,17 @@ class Program(@Volatile var W: Int, @Volatile var H: Int) {
     /* a switch happened: keep the last picture to fade from */
     /* the effect for this switch: "auto" picks a different one each time */
     private var eff = "fade"; private val AUTO = listOf("fade", "black", "white", "flash", "slide", "slideup", "zoom", "whip", "wipe", "circle", "doors", "leak", "bands", "reveal", "tilt")
-    private fun pickEff() { eff = if (trans == "auto") AUTO.filter { it != eff }.random() else trans }
-    fun switched() { h.post { if (fbW > 0) { cur = 1 - cur; hasFrozen = true; blackOld = false; transLen = 450f; transAt = SystemClock.uptimeMillis(); pickEff() } } }
+    private fun pickEff() { eff = if (trans == "auto" || trans == "custom") AUTO.filter { it != eff }.random() else trans }
+    fun switched() { h.post { if (fbW > 0) { cur = 1 - cur; hasFrozen = true; oldCol = 0; transLen = 450f; transAt = SystemClock.uptimeMillis(); pickEff() } } }
 
     /* continue / resume: keep the last recorded picture, then play the switch effect from it into the new part */
     fun holdLast() { h.post { if (fbW > 0) { cur = 1 - cur; hasFrozen = false } } }
     /* continuing a video: hold the last picture of the earlier part a moment (so the recording catches it), then play the switch effect */
     private var joinHold = -1L
     /* the earlier part ended faded to black: the effect starts from black (no still picture in between) */
-    private var blackOld = false
-    fun fadeIn(holdMs: Long = 0, len: Float = 450f, soft: Boolean = false, wait: Boolean = soft, black: Boolean = false) { h.post { if (fbW > 0) { hasFrozen = true; blackOld = black; transLen = len; if (soft) eff = "fade" else pickEff()
+    private var oldCol = 0   // 0 the earlier picture, 1 black, 2 white
+    /* fx: this effect (Custom list); white: the earlier part ended faded to white */
+    fun fadeIn(holdMs: Long = 0, len: Float = 450f, soft: Boolean = false, wait: Boolean = soft, black: Boolean = false, fx: String? = null, white: Boolean = false) { h.post { if (fbW > 0) { hasFrozen = true; oldCol = if (white) 2 else if (black) 1 else 0; transLen = len; if (fx != null) eff = fx else if (soft) eff = "fade" else pickEff()
         // a joined part: keep the earlier picture until the file really receives pictures, then play the effect (else it is lost)
         if (wait) { joinHold = holdMs; transAt = SystemClock.uptimeMillis() + 3_600_000L } else transAt = SystemClock.uptimeMillis() + holdMs } } }
     fun fromStill(b: Bitmap) {
@@ -294,7 +295,7 @@ class Program(@Volatile var W: Int, @Volatile var H: Int) {
             transDraw(p.coerceAtLeast(0f))
             GLES20.glDisable(GLES20.GL_BLEND); GLES20.glDisable(GLES20.GL_SCISSOR_TEST)
             GLES20.glViewport(0, 0, W, H)
-        } else if (p >= 1f) { hasFrozen = false; blackOld = false }
+        } else if (p >= 1f) { hasFrozen = false; oldCol = 0 }
         snapCb?.let { cb -> snapCb = null
             val bb = java.nio.ByteBuffer.allocateDirect(W * H * 4).order(java.nio.ByteOrder.nativeOrder())
             GLES20.glReadPixels(0, 0, W, H, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, bb)
@@ -329,7 +330,7 @@ class Program(@Volatile var W: Int, @Volatile var H: Int) {
 
     /* the same switch effects as the editor, drawn from the last picture of the previous angle (old) over the new one */
     private fun old(x: Int, y: Int, w: Int, hh: Int, a: Float = 1f) {
-        if (blackOld) { fade.cm = ZERO; fade.co = floatArrayOf(0f, 0f, 0f, 0f); fade.alpha = a; fade.drawRgb(tex[cur], LookDrawer.ID, W, H, x, y, w, hh); fade.cm = LookDrawer.ID.copyOf(); return }
+        if (oldCol > 0) { val wv = if (oldCol == 2) 1f else 0f; fade.cm = ZERO; fade.co = floatArrayOf(wv, wv, wv, 0f); fade.alpha = a; fade.drawRgb(tex[cur], LookDrawer.ID, W, H, x, y, w, hh); fade.cm = LookDrawer.ID.copyOf(); fade.co = floatArrayOf(0f, 0f, 0f, 0f); return }
         fade.alpha = a; fade.drawRgb(tex[1 - cur], LookDrawer.ID, W, H, x, y, w, hh) }
     private fun solid(white: Boolean, a: Float) { if (a <= 0.003f) return; fade.cm = ZERO; fade.co = if (white) floatArrayOf(1f, 1f, 1f, 0f) else floatArrayOf(0f, 0f, 0f, 0f)
         fade.alpha = a.coerceAtMost(1f); fade.drawRgb(tex[cur], LookDrawer.ID, W, H, 0, 0, W, H); fade.cm = LookDrawer.ID.copyOf(); fade.co = floatArrayOf(0f, 0f, 0f, 0f) }
@@ -376,11 +377,11 @@ class Program(@Volatile var W: Int, @Volatile var H: Int) {
         val dm = dim
         if (dm > 0.002f) {   // fade of the whole picture to black (start / end of a recording)
             GLES20.glEnable(GLES20.GL_BLEND); GLES20.glBlendFunc(GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA)
-            fade.cm = ZERO; fade.alpha = dm.coerceAtMost(1f); fade.drawRgb(tex[cur], LookDrawer.ID, W, H, x, y, w, hh); fade.cm = LookDrawer.ID.copyOf()
+            val wv = if (dimWhite) 1f else 0f; fade.cm = ZERO; fade.co = floatArrayOf(wv, wv, wv, 0f); fade.alpha = dm.coerceAtMost(1f); fade.drawRgb(tex[cur], LookDrawer.ID, W, H, x, y, w, hh); fade.cm = LookDrawer.ID.copyOf(); fade.co = floatArrayOf(0f, 0f, 0f, 0f)
             GLES20.glDisable(GLES20.GL_BLEND)
         }
     }
-    @Volatile var dim = 0f
+    @Volatile var dim = 0f; @Volatile var dimWhite = false   // fade to white instead of black
 
     private fun uploadOverlay(b: Bitmap) {
         if (ovTex == 0) { val a = IntArray(1); GLES20.glGenTextures(1, a, 0); ovTex = a[0] }

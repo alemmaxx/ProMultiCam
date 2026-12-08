@@ -702,13 +702,35 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         b.addView(ar, Ui.lp(this, 6))
         b.addView(Ui.label(this, t("Switch effect", "Kesan tukar"), 13f, Ui.SUB, true), Ui.lp(this, 12))
         // same switch effects as the editor
-        val tr = Flow(this, Ui.px(this, 6)); val tb = ArrayList<Button>(); val tIds = listOf("auto") + Fx.TRANS
+        val tr = Flow(this, Ui.px(this, 6)); val tb = ArrayList<Button>(); val tIds = listOf("auto", "custom") + Fx.TRANS
         fun cur() = if (trans == "cut") "none" else trans
-        val dTr = demo("trans"); dTr.trans = cur()
+        val dTr = demo("trans"); dTr.trans = if (cur() == "custom") "auto" else cur()
+        // Custom: each video part (1–10) gets its own start effect and end
+        val cBox = LinearLayout(this); cBox.orientation = LinearLayout.VERTICAL
+        fun paintCustom() {
+            cBox.removeAllViews(); cBox.visibility = if (cur() == "custom") View.VISIBLE else View.GONE
+            if (cur() != "custom") return
+            val l = tcList(); val ends = listOf("none" to t("None", "Tiada"), "black" to t("Black", "Hitam"), "white" to t("White", "Putih"))
+            val starts = listOf("none") + Fx.TRANS
+            for (n in 0 until 10) {
+                val row = LinearLayout(this); row.orientation = LinearLayout.HORIZONTAL; row.gravity = Gravity.CENTER_VERTICAL
+                row.addView(Ui.label(this, "Vid ${n + 1}", 13f, Ui.TEXT, true), LinearLayout.LayoutParams(Ui.px(this, 52), -2))
+                val sb = Ui.pill(this, "▶ " + (if (l[n * 2] == "none") t("None", "Tiada") else Fx.transName(l[n * 2])), false) {
+                    AlertDialog.Builder(this).setTitle("Vid ${n + 1} · " + t("Start", "Mula"))
+                        .setItems(starts.map { if (it == "none") t("None", "Tiada") else Fx.transName(it) }.toTypedArray()) { _, k -> l[n * 2] = starts[k]; sp.edit().putString("tc", l.joinToString(",")).apply(); paintCustom() }.show() }
+                val eb = Ui.pill(this, "⏹ " + (ends.firstOrNull { it.first == l[n * 2 + 1] }?.second ?: t("Black", "Hitam")), false) {
+                    AlertDialog.Builder(this).setTitle("Vid ${n + 1} · " + t("End", "Tamat"))
+                        .setItems(ends.map { it.second }.toTypedArray()) { _, k -> l[n * 2 + 1] = ends[k].first; sp.edit().putString("tc", l.joinToString(",")).apply(); paintCustom() }.show() }
+                sb.textSize = 12f; eb.textSize = 12f; sb.maxLines = 1; eb.maxLines = 1
+                row.addView(sb, LinearLayout.LayoutParams(0, -2, 1.4f).apply { rightMargin = 6 }); row.addView(eb, LinearLayout.LayoutParams(0, -2, 1f))
+                cBox.addView(row, Ui.lp(this, 4))
+            }
+        }
         for (id in tIds) {
-            val pb = Ui.pill(this, if (id == "auto") "🎲 Auto" else Fx.transName(id), cur() == id) { trans = id; prog.trans = id; dTr.trans = id; tb.forEachIndexed { j, q -> Ui.setPill(this, q, tIds[j] == cur()) } }
+            val pb = Ui.pill(this, when (id) { "auto" -> "🎲 Auto"; "custom" -> "✏️ " + t("Custom", "Pilih sendiri"); else -> Fx.transName(id) }, cur() == id) { trans = id; prog.trans = id; dTr.trans = if (id == "custom") "auto" else id; tb.forEachIndexed { j, q -> Ui.setPill(this, q, tIds[j] == cur()) }; paintCustom() }
             pb.textSize = 12f; tb.add(pb); tr.addView(pb) }
         b.addView(tr, Ui.lp(this, 6))
+        b.addView(cBox, Ui.lp(this, 6)); paintCustom()
         // fade at the start and end of each recording (also each Continue / Resume)
         b.addView(Ui.label(this, t("Recording fade", "Pudar rakaman"), 13f, Ui.SUB, true), Ui.lp(this, 12))
         val dFade = demo("fade"); dFade.fi = recFi(); dFade.fo = recFo()
@@ -1385,7 +1407,9 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         try { e.start() } catch (x: Exception) { toast(t("Recording failed", "Rakaman gagal")); pfd.close(); return }
         enc = e; prog.attachEncoder(e); phThumb.visibility = View.GONE   // the small photo hides while recording
         val joinFx = resumeFile != null && useStill() && stillReady
-        if (joinFx) { prog.dim = 0f; e.vol = 1f; prog.fadeIn(if (recFo() > 0f) 0 else 200, 900f, wait = true, black = recFo() > 0f) } else { fadeIn(e); if (resumeFile != null) stillReady = false }
+        partN = resumeFile?.let { sp.getInt("pc_" + it.name, 1) + 1 } ?: 1
+        if (isCustom()) { customStart(e, partN); if (resumeFile != null) stillReady = false }
+        else if (joinFx) { prog.dim = 0f; e.vol = 1f; prog.fadeIn(if (recFo() > 0f) 0 else 200, 900f, wait = true, black = recFo() > 0f) } else { fadeIn(e); if (resumeFile != null) stillReady = false }
         if (sp.getBoolean("intro", false)) { prog.setOverlay(brand.card(W, H, false, sp.getString("introSub", "") ?: "")); main.postDelayed({ if (enc === e && !ending) refreshOverlay() }, 3000) }
         recStart = System.currentTimeMillis(); pausedMs = 0; pauseAt = 0; ending = false
         isoStart()
@@ -1516,14 +1540,29 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
     private fun togglePause() {
         val e = enc ?: return
         if (fading) return
-        if (!e.paused && recFo() > 0 && !fadeOutDone) { fadeOut { togglePause(); prog.dim = 0f }; return }
+        if (!e.paused && needFo() && !fadeOutDone) { fadeOut { togglePause(); prog.dim = 0f }; return }
         if (isoActive) { val p = !e.paused; Iso.rec?.let { if (p) it.pause() else it.resume() }; srcs.forEach { it.data?.send(mapOf("t" to "iso", "pause" to p)) } }
-        if (e.paused) { if (useStill()) { prog.dim = 0f; e.vol = 1f; prog.fadeIn(if (recFo() > 0f) 0 else 200, 900f, wait = true, black = recFo() > 0f) } else fadeIn(e); e.resume(); pausedMs += System.currentTimeMillis() - pauseAt; pauseAt = 0; pauseBtn.text = "‖ " + t("Pause", "Jeda") }
+        if (e.paused) { partN++; if (isCustom()) customStart(e, partN) else if (useStill()) { prog.dim = 0f; e.vol = 1f; prog.fadeIn(if (recFo() > 0f) 0 else 200, 900f, wait = true, black = recFo() > 0f) } else fadeIn(e); e.resume(); pausedMs += System.currentTimeMillis() - pauseAt; pauseAt = 0; pauseBtn.text = "‖ " + t("Pause", "Jeda") }
         else { if (useStill()) prog.holdLast(); e.pause(); pauseAt = System.currentTimeMillis(); pauseBtn.text = "▶ " + t("Resume", "Sambung") }
     }
     /* fade in / out of a recording (picture to black and sound), set in Settings */
     /* with a fade in/out set, a continued part simply fades up from black: no picture of the last moment */
-    private fun useStill() = trans != "cut" && trans != "none"   // a part ends with its fade; the next part starts with the switch effect
+    private fun useStill() = trans != "cut" && trans != "none"
+    /* Custom: for video part 1..10 its own start effect and end (none / black / white); part 11+ uses part 10 */
+    private var partN = 1
+    private fun isCustom() = trans == "custom"
+    private fun tcList(): MutableList<String> { val l = (sp.getString("tc", "") ?: "").split(",").toMutableList()
+        while (l.size < 20) l.add(if (l.size % 2 == 0) "fade" else "black"); return l }
+    private fun cStart(n: Int) = tcList()[(n - 1).coerceIn(0, 9) * 2]
+    private fun cEnd(n: Int) = tcList()[(n - 1).coerceIn(0, 9) * 2 + 1]
+    private fun needFo() = if (isCustom()) cEnd(partN) != "none" else recFo() > 0
+    /* start of part n with the Custom effect; the earlier part ended with its own end (black/white/none) */
+    private fun customStart(e: Encoder, n: Int) {
+        prog.dimWhite = false; prog.dim = 0f; e.vol = 1f
+        val st = cStart(n); val pe = if (n > 1) cEnd(n - 1) else "black"
+        if (st == "none") return
+        prog.fadeIn(if (pe != "none") 0 else 200, 900f, wait = true, black = pe == "black", white = pe == "white", fx = st)
+    }   // a part ends with its fade; the next part starts with the switch effect
     private fun recFi() = sp.getFloat("recFi", 0f); private fun recFo() = sp.getFloat("recFo", 0f)
     private var fading = false; private var fadeOutDone = false
     private fun ramp(up: Boolean, sec: Float, done: () -> Unit) {
@@ -1534,7 +1573,9 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
     }
     private fun fadeIn(e: Encoder) { val fi = recFi(); if (fi <= 0f) { prog.dim = 0f; e.vol = 1f; return }; prog.dim = 1f; e.vol = 0f; ramp(true, fi) { } }
     private fun fadeOut(then: () -> Unit) {
-        val fo = recFo(); val e = enc
+        val e = enc
+        val fo = if (isCustom()) (if (cEnd(partN) == "none") 0f else recFo().takeIf { it > 0f } ?: 0.8f) else recFo()
+        prog.dimWhite = isCustom() && cEnd(partN) == "white"
         if (fo <= 0f || e == null || e.paused || fadeOutDone) { fadeOutDone = false; then(); return }
         fading = true; ramp(false, fo) { fading = false; fadeOutDone = true; then(); fadeOutDone = false }
     }
@@ -1561,6 +1602,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         if (!ok) part?.delete()
         if (isoActive) isoStop(if (ok) part else null)
         val base = resumeFile
+        if (ok) (base ?: part)?.let { sp.edit().putInt("pc_" + it.name, partN).apply() }   // how many parts the video has (Custom effects)
         if (ok && base != null && part != null) joinInto(base, part)
         if (resumeFile != null && useStill()) { prog.holdLast(); stillReady = true }
         recBtn.isEnabled = true; recBtn.text = "● " + t("Start Recording", "Mula Rakam"); pauseBtn.isEnabled = false; pauseBtn.alpha = 0.5f; pauseBtn.text = "‖ " + t("Pause", "Jeda"); qBtn.isEnabled = true
