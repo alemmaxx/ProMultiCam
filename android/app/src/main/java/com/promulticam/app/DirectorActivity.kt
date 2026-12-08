@@ -466,11 +466,15 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
             st.addView(shutter, FrameLayout.LayoutParams(Ui.px(this, 88), Ui.px(this, 88), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = Ui.px(this@DirectorActivity, 28) })
             val x = Ui.label(this, "✕", 18f, Color.WHITE, true); x.gravity = Gravity.CENTER; x.background = Ui.round(0x88000000.toInt(), Ui.dp(this, 99f)); x.setOnClickListener { setFull(false) }
             st.addView(x, FrameLayout.LayoutParams(Ui.px(this, 42), Ui.px(this, 42), Gravity.TOP or Gravity.END).apply { topMargin = Ui.px(this@DirectorActivity, 14); rightMargin = Ui.px(this@DirectorActivity, 14) }); fullX = x
+            // Visual style stays at hand in full screen
+            val vs = android.widget.ImageView(this); vs.setImageResource(R.drawable.ic_palette); vs.setColorFilter(Color.WHITE); val pd = Ui.px(this, 11); vs.setPadding(pd, pd, pd, pd)
+            vs.background = Ui.round(0x88000000.toInt(), Ui.dp(this, 99f)); vs.setOnClickListener { styleSheet() }
+            st.addView(vs, FrameLayout.LayoutParams(Ui.px(this, 52), Ui.px(this, 52), Gravity.BOTTOM or Gravity.START).apply { leftMargin = Ui.px(this@DirectorActivity, 28); bottomMargin = Ui.px(this@DirectorActivity, 46) }); fullVs = vs
             if (android.os.Build.VERSION.SDK_INT >= 30) window.insetsController?.let { it.hide(android.view.WindowInsets.Type.systemBars()); it.systemBarsBehavior = android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE }
             else @Suppress("DEPRECATION") { window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY }
             main.post { fitSv() }
         } else {
-            fullX?.let { st.removeView(it) }; fullX = null
+            fullX?.let { st.removeView(it) }; fullX = null; fullVs?.let { st.removeView(it) }; fullVs = null
             (shutter.parent as? android.view.ViewGroup)?.removeView(shutter)
             barV?.addView(shutter, FrameLayout.LayoutParams(Ui.px(this, 88), Ui.px(this, 88), Gravity.CENTER))
             listOfNotNull(chipsV, fpsTx, flipV, fullBtn, if (::phThumb.isInitialized) phThumb else null).forEach { it.visibility = View.VISIBLE }
@@ -478,6 +482,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
             arrangeNow()
         }
     }
+    private var fullVs: View? = null
     private var bandL = 0; private var bandR = 0; private var bandB = 0   // sideways: room kept for the buttons
     private fun fitSv() { val sv = mainSv ?: return; val st = sv.parent as? View ?: return; val sw = st.width - bandL - bandR; val sh = st.height - bandB; if (sw <= 0 || sh <= 0) return
         val tn = prog.pvRot == 90 || prog.pvRot == 270; val aw = if (tn) H else W; val ah = if (tn) W else H
