@@ -47,9 +47,10 @@ object Tabs {
             val b = LinearLayout(c); b.orientation = LinearLayout.VERTICAL; b.gravity = Gravity.CENTER
             if (on) b.background = Ui.round(0x1FE6C27A, Ui.dp(c, 26f))
             val iv = ImageView(c); iv.setImageResource(ic); iv.setColorFilter(if (on) Ui.GOLD2 else 0xFF8A8A8A.toInt())
-            b.addView(iv, LinearLayout.LayoutParams(Ui.px(c, 22), Ui.px(c, 22)))
+            b.addView(iv, LinearLayout.LayoutParams(Ui.px(c, 22), Ui.px(c, 22)).apply { gravity = Gravity.CENTER_HORIZONTAL })
             val tx = TextView(c); tx.text = label; tx.textSize = 11f; tx.setTextColor(if (on) Ui.GOLD2 else 0xFF8A8A8A.toInt()); tx.typeface = android.graphics.Typeface.DEFAULT_BOLD
-            b.addView(tx)
+            tx.gravity = Gravity.CENTER; tx.maxLines = 1
+            b.addView(tx, LinearLayout.LayoutParams(-1, -2))
             b.contentDescription = label
             b.setOnClickListener { if (!on) go(a, id) }
             bar.addView(b, LinearLayout.LayoutParams(0, Ui.px(c, 52), 1f))

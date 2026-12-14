@@ -54,7 +54,7 @@ class VideosActivity : AppCompatActivity() {
         // Videos | Photos tabs
         tabs = LinearLayout(this); tabs.orientation = LinearLayout.HORIZONTAL
         root.addView(tabs, LinearLayout.LayoutParams(-1, -2).apply { topMargin = d })
-        hint = Ui.hint(this, t("Tick 2 or more, then Join Video.", "Tanda 2 atau lebih, kemudian Gabung."))
+        hint = Ui.hint(this, t("Tick 2 or more, then Join.", "Tanda 2 atau lebih, kemudian Gabung."))
         root.addView(hint)
         val sv = ScrollView(this); list = LinearLayout(this); list.orientation = LinearLayout.VERTICAL; sv.addView(list)
         root.addView(sv, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = d })
