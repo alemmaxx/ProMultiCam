@@ -144,6 +144,9 @@ body.ur90 .sheet,body.ur270 .sheet{max-height:92vw}
 body.dfull .dfull-x{display:flex}
 body.dfull .dfull-btn,body.dfull #master .ov-top,body.dfull #master .ov-tags,body.dfull #master .zoomv,body.dfull #tileHint,body.dfull #tiles,body.dfull #draftBar,body.dfull #shootModes,body.dfull #pauseBtn,body.dfull #draftBtn{display:none!important}
 body.dfull #master .ov-bot{background:none!important;justify-content:center;padding-bottom:22px}
+/* full screen sideways: every button in one column on the right */
+@media (orientation:landscape){body.dfull #master .ov-bot{left:auto;right:0;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:0 14px 0 0!important}
+ body.dfull .dfull-vs{left:auto;right:28px;bottom:16px}}
 #recBtn{flex:1}
 /* phone-camera style: Photo | Video and one big round button */
 .m-foot{justify-content:center;align-items:center}
