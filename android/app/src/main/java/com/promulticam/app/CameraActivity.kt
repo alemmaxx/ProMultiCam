@@ -41,7 +41,7 @@ class CameraActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
     private lateinit var codeIn: EditText
     private lateinit var labelIn: EditText
     private lateinit var status: TextView
-    private lateinit var onAir: TextView
+    private lateinit var onAir: TextView; private lateinit var liveRing: View; private lateinit var labelChip: TextView; private lateinit var usingTx: TextView
     private lateinit var scanBox: FrameLayout
     @Volatile private var scanning = false
     private var lastScan = 0L
@@ -103,15 +103,39 @@ class CameraActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         })
         view.setOnTouchListener { _, e -> tapper.onTouchEvent(e) }
         live = FrameLayout(this)
-        val d = Ui.dp(this, 14f).toInt()
-        onAir = Ui.label(this, "● LIVE", 14f, Color.WHITE, true); onAir.setPadding(d, d / 2, d, d / 2); onAir.background = Ui.round(0xFFD23C3C.toInt(), Ui.dp(this, 99f)); onAir.visibility = View.GONE
-        live.addView(onAir, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { topMargin = d * 3 })
-        status = Ui.label(this, "", 14f, Color.WHITE, true); status.setPadding(d, d / 2, d, d / 2); status.background = Ui.round(0xAA000000.toInt(), Ui.dp(this, 10f))
-        live.addView(status, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.START).apply { leftMargin = d; bottomMargin = d * 2 })
-        val bar = LinearLayout(this); bar.orientation = LinearLayout.HORIZONTAL
-        bar.addView(Ui.btn(this, "🔄") { cam?.let { it.flip(); view.setMirror(it.front) } })
-        bar.addView(Ui.btn(this, t("Leave", "Keluar")) { finish() }, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = d / 2 })
-        live.addView(bar, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.END).apply { rightMargin = d; bottomMargin = d * 2 })
+        val d = Ui.dp(this, 14f).toInt(); val px = { n: Int -> Ui.px(this, n) }
+        fun glass(r: Float) = Ui.round(0x730C0C0C, Ui.dp(this, r), 0x29FFFFFF, px(1))
+        // red frame round the picture while the Director uses this camera
+        liveRing = View(this); liveRing.background = Ui.round(0, 0f, 0xFFE5383B.toInt(), px(5)); liveRing.visibility = View.GONE
+        live.addView(liveRing, FrameLayout.LayoutParams(-1, -1))
+        // top: connected · studio, and LIVE
+        val sp0 = LinearLayout(this); sp0.gravity = Gravity.CENTER_VERTICAL; sp0.background = glass(20f); sp0.setPadding(px(14), 0, px(14), 0)
+        sp0.addView(View(this).apply { background = Ui.round(0xFF6FD4A8.toInt(), Ui.dp(this@CameraActivity, 4f)) }, LinearLayout.LayoutParams(px(8), px(8)))
+        status = Ui.label(this, "", 13f, Color.WHITE, true); status.setPadding(px(8), 0, 0, 0); status.maxLines = 1; sp0.addView(status)
+        live.addView(sp0, FrameLayout.LayoutParams(-2, px(40), Gravity.TOP or Gravity.START).apply { leftMargin = px(16); topMargin = px(18); rightMargin = px(96) })
+        onAir = Ui.label(this, "● LIVE", 13f, Color.WHITE, true); onAir.gravity = Gravity.CENTER; onAir.letterSpacing = 0.08f; onAir.setPadding(px(14), 0, px(14), 0)
+        onAir.background = Ui.round(0xFFE5383B.toInt(), Ui.dp(this, 20f)); onAir.visibility = View.GONE
+        live.addView(onAir, FrameLayout.LayoutParams(-2, px(40), Gravity.TOP or Gravity.END).apply { rightMargin = px(16); topMargin = px(18) })
+        // the angle label
+        labelChip = Ui.label(this, "", 13f, 0xFFE6C27A.toInt(), true); labelChip.gravity = Gravity.CENTER; labelChip.background = glass(17f); labelChip.setPadding(px(12), 0, px(12), 0)
+        live.addView(labelChip, FrameLayout.LayoutParams(-2, px(34), Gravity.TOP or Gravity.START).apply { leftMargin = px(16); topMargin = px(70) })
+        usingTx = Ui.label(this, t("The Director is using this camera", "Pengarah sedang guna kamera ini"), 13f, 0xBFFFFFFF.toInt()); usingTx.setShadowLayer(6f, 0f, 1f, Color.BLACK); usingTx.visibility = View.GONE
+        live.addView(usingTx, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER_HORIZONTAL or Gravity.TOP).apply { topMargin = (resources.displayMetrics.heightPixels * 0.39f).toInt() })
+        // bottom: leave · auto focus · front/back
+        val bar = LinearLayout(this); bar.gravity = Gravity.CENTER_VERTICAL
+        val out = Ui.label(this, t("Leave", "Keluar"), 14f, 0xFFFF8A80.toInt(), true); out.gravity = Gravity.CENTER; out.background = glass(26f); out.setPadding(px(18), 0, px(18), 0)
+        out.setOnClickListener { finish() }
+        bar.addView(out, LinearLayout.LayoutParams(-2, px(52)))
+        bar.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
+        val af = Ui.label(this, "AF", 14f, Color.WHITE, true); af.gravity = Gravity.CENTER; af.background = glass(26f); af.contentDescription = t("Auto focus", "Fokus automatik")
+        af.setOnClickListener { val c = cam ?: return@setOnClickListener; Focus.tap(c.capturer, 0.5f, 0.5f, c.front, true); toast(t("Auto focus", "Fokus automatik")) }
+        bar.addView(af, LinearLayout.LayoutParams(px(52), px(52)))
+        val fl = android.widget.ImageView(this); fl.setImageResource(R.drawable.ic_flip); fl.setColorFilter(Color.WHITE); fl.background = glass(26f); val pp = px(13); fl.setPadding(pp, pp, pp, pp)
+        fl.contentDescription = t("Front / back camera", "Tukar kamera"); fl.setOnClickListener { cam?.let { it.flip(); view.setMirror(it.front) } }
+        bar.addView(fl, LinearLayout.LayoutParams(px(52), px(52)).apply { leftMargin = px(12) })
+        live.addView(bar, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply { leftMargin = px(24); rightMargin = px(24); bottomMargin = px(64) })
+        live.addView(Ui.label(this, t("Recording is made on the Director's phone", "Rakaman dibuat di phone Pengarah"), 12f, 0xB3FFFFFF.toInt()).apply { setShadowLayer(6f, 0f, 1f, Color.BLACK) },
+            FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = px(30) })
         // teleprompter: the script scrolls here only, never in the video
         tpBox = FrameLayout(this); tpBox.setBackgroundColor(0xB0000000.toInt()); tpBox.visibility = View.GONE; tpBox.clipChildren = true
         tpTx = Ui.label(this, "", 30f, Color.WHITE, true); tpTx.setPadding(d * 2, 0, d * 2, 0)
@@ -121,27 +145,40 @@ class CameraActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         live.visibility = View.GONE
         root.addView(live, FrameLayout.LayoutParams(-1, -1))
 
-        setup = LinearLayout(this); setup.orientation = LinearLayout.VERTICAL; setup.setPadding(d, d * 2, d, d * 2); setup.setBackgroundColor(Ui.BG)
-        val top = LinearLayout(this); top.orientation = LinearLayout.HORIZONTAL; top.gravity = Gravity.CENTER_VERTICAL
-        top.addView(Ui.iconBtn(this, R.drawable.ic_back) { finish() }, LinearLayout.LayoutParams(Ui.px(this, 46), Ui.px(this, 46)))
-        val tt = LinearLayout(this); tt.orientation = LinearLayout.VERTICAL; tt.setPadding(d, 0, 0, 0)
-        tt.addView(Ui.label(this, t("CAMERA", "KAMERA"), 13f, Ui.INFO, true)); tt.addView(Ui.label(this, t("Connect to a Director", "Sambung ke Pengarah"), 20f, Ui.TEXT, true))
-        top.addView(tt); setup.addView(top)
-        val card = Ui.card(this)
-        card.addView(Ui.label(this, t("Enter Studio ID", "Masukkan ID Studio"), 19f, Ui.TEXT, true))
-        card.addView(Ui.hint(this, t("Type the Director's 6-digit ID or scan its QR.", "Taip ID 6 digit Pengarah atau imbas QR.")))
-        val jr = LinearLayout(this); jr.orientation = LinearLayout.HORIZONTAL; jr.gravity = Gravity.CENTER_VERTICAL
-        codeIn = Ui.input(this, t("Studio ID", "ID Studio"), sp.getString("lastCode", "") ?: "", InputType.TYPE_CLASS_NUMBER); codeIn.textSize = 20f
-        jr.addView(codeIn, LinearLayout.LayoutParams(0, -2, 1f))
-        jr.addView(Ui.btn(this, t("Join", "Sertai"), true) { join() }, LinearLayout.LayoutParams(-2, Ui.px(this, 58)).apply { leftMargin = d / 2 })
-        card.addView(jr, Ui.lp(this, 12))
-        card.addView(Ui.center(Ui.label(this, t("— or —", "— atau —"), 14f, Ui.SUB)).apply { layoutParams = Ui.lp(this@CameraActivity, 10) })
-        card.addView(Ui.btn(this, t("Scan the Director's QR", "Imbas QR Pengarah")) { startScan() }, Ui.lp(this, 10))
-        setup.addView(card, Ui.lp(this, 18))
-        setup.addView(View(this), LinearLayout.LayoutParams(-1, 0, 1f))
-        setup.addView(Ui.label(this, t("Angle label for this camera", "Label sudut untuk kamera ini"), 14f, Ui.SUB, true))
+        setup = LinearLayout(this); setup.orientation = LinearLayout.VERTICAL; setup.setPadding(Ui.px(this, 18), Ui.px(this, 20), Ui.px(this, 18), Ui.px(this, 20)); setup.background = Tabs.PageBg(this)
+        val px2 = { n: Int -> Ui.px(this, n) }
+        setup.addView(Ui.label(this, "‹  " + t("Back", "Kembali"), 14f, 0xFF8A8A8A.toInt(), true).apply { setOnClickListener { finish() } })
+        setup.addView(Ui.label(this, t("EXTRA CAMERA", "KAMERA TAMBAHAN"), 12f, 0xFFE6C27A.toInt(), true).apply { letterSpacing = 0.15f }, Ui.lp(this, 10))
+        setup.addView(Ui.label(this, t("Connect to the Director", "Sambung ke Pengarah"), 28f, Ui.TEXT, true), Ui.lp(this, 4))
+        setup.addView(Ui.label(this, t("Type the Director's 6-digit ID or scan the QR.", "Taip ID 6 digit Pengarah atau imbas QR."), 13f, 0xFF9A9A9A.toInt()))
+        setup.addView(Ui.label(this, t("Studio ID", "ID Studio"), 12f, 0xFFA89E8E.toInt(), true), Ui.lp(this, 18))
+        // six boxes over one hidden number field
+        val boxes = FrameLayout(this); val br = LinearLayout(this); val bx = ArrayList<TextView>()
+        for (i in 0 until 6) { val b0 = Ui.label(this, "", 24f, Ui.TEXT, true); b0.gravity = Gravity.CENTER; bx.add(b0)
+            br.addView(b0, LinearLayout.LayoutParams(0, px2(56), 1f).apply { if (i > 0) leftMargin = px2(6) }) }
+        codeIn = Ui.input(this, "", sp.getString("lastCode", "") ?: "", InputType.TYPE_CLASS_NUMBER)
+        codeIn.filters = arrayOf(android.text.InputFilter.LengthFilter(6)); codeIn.alpha = 0f; codeIn.isCursorVisible = false
+        fun paintBoxes() { val v = codeIn.text.toString(); bx.forEachIndexed { i, b0 -> b0.text = v.getOrNull(i)?.toString() ?: ""
+            b0.background = Ui.round(0xFF0F0E0C.toInt(), Ui.dp(this, 14f), if (i < v.length || i == v.length) 0xFFE6C27A.toInt() else 0xFF34302B.toInt(), px2(1)) } }
+        codeIn.addTextChangedListener(object : android.text.TextWatcher { override fun beforeTextChanged(a: CharSequence?, b: Int, c: Int, e: Int) {}
+            override fun onTextChanged(a: CharSequence?, b: Int, c: Int, e: Int) {}; override fun afterTextChanged(e: android.text.Editable?) { paintBoxes() } })
+        boxes.addView(codeIn, FrameLayout.LayoutParams(-1, px2(56))); boxes.addView(br, FrameLayout.LayoutParams(-1, px2(56)))
+        br.setOnClickListener { codeIn.requestFocus(); codeIn.setSelection(codeIn.text.length)
+            (getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager).showSoftInput(codeIn, 0) }
+        paintBoxes(); setup.addView(boxes, Ui.lp(this, 8))
+        val jn = Ui.label(this, t("Join", "Sertai"), 16f, 0xFF111111.toInt(), true); jn.gravity = Gravity.CENTER; jn.background = Ui.round(0xFFE6C27A.toInt(), Ui.dp(this, 16f)); jn.setOnClickListener { join() }
+        setup.addView(jn, LinearLayout.LayoutParams(-1, px2(54)).apply { topMargin = px2(14) })
+        val orr = LinearLayout(this); orr.gravity = Gravity.CENTER_VERTICAL
+        orr.addView(View(this).apply { setBackgroundColor(0xFF2A2722.toInt()) }, LinearLayout.LayoutParams(0, px2(1), 1f))
+        orr.addView(Ui.label(this, t("or", "atau"), 12f, 0xFF7A746C.toInt()).apply { setPadding(px2(10), 0, px2(10), 0) })
+        orr.addView(View(this).apply { setBackgroundColor(0xFF2A2722.toInt()) }, LinearLayout.LayoutParams(0, px2(1), 1f))
+        setup.addView(orr, LinearLayout.LayoutParams(-1, -2).apply { topMargin = px2(16); bottomMargin = px2(16) })
+        val qr = Ui.label(this, "▦  " + t("Scan the Director's QR", "Imbas QR Pengarah"), 15f, 0xFFE6C27A.toInt(), true); qr.gravity = Gravity.CENTER
+        qr.background = Ui.round(0, Ui.dp(this, 16f), 0xFFE6C27A.toInt(), px2(1)); qr.setOnClickListener { startScan() }
+        setup.addView(qr, LinearLayout.LayoutParams(-1, px2(54)))
+        setup.addView(Ui.label(this, t("Angle label for this camera", "Label sudut untuk kamera ini"), 12f, 0xFFA89E8E.toInt(), true), Ui.lp(this, 20))
         labelIn = Ui.input(this, t("e.g. Wok, Wide, Side", "cth: Kuali, Jauh, Sisi"), sp.getString("camLabel", "") ?: ""); setup.addView(labelIn, Ui.lp(this, 6))
-        setup.addView(Ui.hint(this, t("Shown on the Director's screen.", "Dipapar di skrin Pengarah.")))
+        setup.addView(Ui.label(this, t("Shown on the Director's screen. e.g. Wok, Wide, Side", "Dipapar di skrin Pengarah. cth: Kuali, Jauh, Sisi"), 12f, 0xFF7A746C.toInt()), Ui.lp(this, 6))
         // QR scanning: the camera picture with a gold frame
         scanBox = FrameLayout(this); scanBox.visibility = View.GONE
         val frame = View(this); frame.background = Ui.round(0, Ui.dp(this, 18f), Ui.GOLD, Ui.px(this, 3))
@@ -168,10 +205,11 @@ class CameraActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         if (code.length != 6) { toast(t("Type the 6-digit Studio ID", "Taip ID Studio 6 digit")); return }
         sp.edit().putString("lastCode", code).putString("camLabel", labelIn.text.toString().trim()).apply()
         target = "pmc2-code-$code"
-        setup.visibility = View.GONE; live.visibility = View.VISIBLE
+        setup.visibility = View.GONE; live.visibility = View.VISIBLE; labelChip.text = label()
         (getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager).hideSoftInputFromWindow(codeIn.windowToken, 0)
         connect()
     }
+    private fun setLive(on: Boolean) { onAir.visibility = if (on) View.VISIBLE else View.GONE; liveRing.visibility = onAir.visibility; usingTx.visibility = onAir.visibility }
     private fun label() = labelIn.text.toString().trim().ifEmpty { Build_name() }
     @Suppress("FunctionName") private fun Build_name() = android.os.Build.MODEL ?: t("Camera", "Kamera")
     private fun via(): String {
@@ -224,8 +262,8 @@ class CameraActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
             "iso" -> isoMsg(link, msg)
             "isoGet" -> isoSend(link, (msg["sid"] as? Number)?.toLong() ?: 0L)
             "isoGot" -> { val f = File(Iso.dir(this), "cam_" + ((msg["sid"] as? Number)?.toLong() ?: 0L) + ".mp4"); f.delete() }
-            "welcome" -> status.text = t("Connected to ", "Bersambung ke ") + (msg["name"] ?: t("Director", "Pengarah"))
-            "live" -> onAir.visibility = if (msg["on"] == true) View.VISIBLE else View.GONE
+            "welcome" -> status.text = t("Connected", "Bersambung") + " · Studio " + target.removePrefix("pmc2-code-")
+            "live" -> setLive(msg["on"] == true)
             "tp" -> tp(msg)
             "photo" -> cam?.let { c -> toast(t("📸 HD photo…", "📸 Gambar HD…"))
                 Photo.still(this, c, 1920, 1080, mode = (msg["mode"] as? String) ?: "hdr") { j -> if (j == null) link.send(mapOf("t" to "ph", "fail" to true)) else sendPhoto(link, j) } }
@@ -256,7 +294,7 @@ class CameraActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
 
     private fun lost() {
         if (stopped || kicked) return
-        onAir.visibility = View.GONE; status.text = t("Connection lost — retrying…", "Sambungan putus — cuba semula…")
+        setLive(false); status.text = t("Connection lost — retrying…", "Sambungan putus — cuba semula…")
         main.removeCallbacks(reconnect); main.postDelayed(reconnect, 3000)
     }
     private val reconnect = Runnable { connect() }
