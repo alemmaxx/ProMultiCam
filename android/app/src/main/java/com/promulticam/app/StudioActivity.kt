@@ -71,7 +71,7 @@ class StudioActivity : AppCompatActivity() {
     @Deprecated("back") override fun onBackPressed() { Tabs.go(this, Tabs.CAM) }
 
     private fun goVideo() {
-        if (!Auth.signedIn) { Ui.toast(this, t("Please log in first", "Sila log masuk dahulu")); Tabs.go(this, Tabs.ACCOUNT); return }
+        if (!Auth.signedIn) { android.widget.Toast.makeText(this, t("Please log in first", "Sila log masuk dahulu"), android.widget.Toast.LENGTH_SHORT).show(); Tabs.go(this, Tabs.ACCOUNT); return }
         startActivity(Intent(this, DirectorActivity::class.java).putExtra("mode", "vid").addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
     }
 
