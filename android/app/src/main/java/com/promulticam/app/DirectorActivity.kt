@@ -142,12 +142,37 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         val need = arrayOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO)
         if (need.all { ContextCompat.checkSelfPermission(this, it) == PackageManager.PERMISSION_GRANTED }) startAll() else perms.launch(need)
         turn = Turn(this) { n -> onTurn(n) }
+        navMode = if (resumeFile != null) "vid" else intent.getStringExtra("mode") ?: "vid"
+        onBackPressedDispatcher.addCallback(this, navBack)
         onBackPressedDispatcher.addCallback(this, fullBack)
+        applyNav()
+    }
+    /* ---------- the new layout: "cam" = Camera tab (photos only, tabs at the bottom); "vid" = video recorder opened from Studio ---------- */
+    private var navMode = "vid"; private var tabV: View? = null; private var setModeFn: ((Boolean) -> Unit)? = null
+    private val navBack = object : androidx.activity.OnBackPressedCallback(true) { override fun handleOnBackPressed() {
+        if (navMode == "cam") finishAffinity() else { if (enc != null) { toast(t("Stop recording first", "Tamatkan rakaman dahulu")); return }; Tabs.go(this@DirectorActivity, Tabs.STUDIO) } } }
+    private fun applyNav() {
+        if (!::rootV.isInitialized) return
+        val cam = navMode == "cam"
+        if (cam && enc == null) { shootPhoto = true; sp.edit().putBoolean("shootPhoto", true).apply(); paintModeFn?.invoke(); applyEis() }
+        if (!cam && shootPhoto) { shootPhoto = false; sp.edit().putBoolean("shootPhoto", false).apply(); paintModeFn?.invoke(); applyEis() }
+        val top = topV as LinearLayout
+        top.getChildAt(0)?.visibility = if (cam) View.GONE else View.VISIBLE   // ✕ back to Studio
+        (top.getChildAt(0) as? android.widget.ImageButton)?.setImageResource(R.drawable.ic_back)
+        top.getChildAt(2)?.visibility = if (cam) View.GONE else View.VISIBLE   // saved videos
+        top.getChildAt(3)?.visibility = if (cam) View.GONE else View.VISIBLE   // recording studio
+        modesV?.visibility = if (cam) View.GONE else View.VISIBLE
+        tilesV.visibility = if (cam) View.GONE else View.VISIBLE
+        if (tabV == null) tabV = Tabs.bar(this, Tabs.CAM)
+        arrangeNow()
     }
     /* ---------- turning the phone (like the web): the screen turns, and when not recording the video format follows so the logo and names sit right ---------- */
     private lateinit var turn: Turn
     /* "Continue" from Videos comes back to this same Director (no second Director behind it) */
-    override fun onNewIntent(i: Intent) { super.onNewIntent(i); i.getStringExtra("resume")?.let { if (enc == null) { resumeFile = File(it); paintModeFn?.invoke(); stillReady = false; main.postDelayed({ loadStill(); lockResumeFmt() }, 300); toast(t("Continue: the next recording joins this video", "Sambung: rakaman seterusnya masuk ke video ini")) } } }
+    override fun onNewIntent(i: Intent) { super.onNewIntent(i)
+        val nm = if (i.getStringExtra("resume") != null) "vid" else i.getStringExtra("mode")
+        if (nm != null && nm != navMode) { if (enc != null) toast(t("Stop recording first", "Tamatkan rakaman dahulu")) else { navMode = nm; applyNav() } }
+        i.getStringExtra("resume")?.let { if (enc == null) { resumeFile = File(it); paintModeFn?.invoke(); stillReady = false; main.postDelayed({ loadStill(); lockResumeFmt() }, 300); toast(t("Continue: the next recording joins this video", "Sambung: rakaman seterusnya masuk ke video ini")) } } }
     override fun onResume() { super.onResume(); if (::turn.isInitialized) { turn.screen = sp.getBoolean("followTurn", false); turn.enable() }; if (::phThumb.isInitialized) refreshThumb() }   // photos may have been deleted elsewhere
     override fun onPause() { super.onPause(); if (::turn.isInitialized) turn.disable() }
     /* like the web: the screen turns and the picture stays upright, but the video format you chose (9:16 or 16:9) never changes by itself */
@@ -192,7 +217,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
     private fun arrangeNow() = arrange(resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE)
     private fun arrange(sideUi: Boolean) {
         if (!::rootV.isInitialized || full) return
-        listOf(topV, stageV, tilesV, rowV).forEach { (it.parent as? android.view.ViewGroup)?.removeView(it) }
+        listOfNotNull(topV, stageV, tilesV, rowV, tabV).forEach { (it.parent as? android.view.ViewGroup)?.removeView(it) }
         rootV.removeAllViews(); rootV.orientation = LinearLayout.VERTICAL
         val d0 = Ui.px(this, 12); val st = stageV as FrameLayout; val top = topV as LinearLayout; val tc = top.getChildAt(1)
         if (!sideUi) {
@@ -206,6 +231,8 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
                 rootV.addView(tilesV, LinearLayout.LayoutParams(-1, Ui.px(this, 108))); rootV.addView(View(this), LinearLayout.LayoutParams(-1, 0, 1f))
             } else { rootV.addView(st, LinearLayout.LayoutParams(-1, 0, 1f)); rootV.addView(tilesV, LinearLayout.LayoutParams(-1, Ui.px(this, 108))) }
             rootV.addView(rowV, LinearLayout.LayoutParams(-1, -2))
+            tabV?.let { tb -> (tb.parent as? android.view.ViewGroup)?.removeView(tb)
+                if (navMode == "cam") rootV.addView(tb, LinearLayout.LayoutParams(-1, Ui.px(this, 66)).apply { val m = Ui.px(this@DirectorActivity, 12); leftMargin = m; rightMargin = m; bottomMargin = Ui.px(this@DirectorActivity, 10) }) }
         } else {
             // sideways: the picture fills the screen; buttons sit in the dark bands at the left and right, the camera tiles along the bottom
             rootV.addView(st, LinearLayout.LayoutParams(-1, -1))
@@ -259,7 +286,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         // top bar: back · name + cameras live · videos · studio · style · settings
         val top = LinearLayout(c); top.orientation = LinearLayout.HORIZONTAL; top.gravity = Gravity.CENTER_VERTICAL; top.setPadding(d, d * 2, d, d)
         val ib = { ic: Int, f: () -> Unit -> Ui.iconBtn(c, ic) { f() } }
-        top.addView(ib(R.drawable.ic_back) { finish() }, LinearLayout.LayoutParams(Ui.px(c, 46), Ui.px(c, 46)))
+        top.addView(ib(R.drawable.ic_back) { navBack.handleOnBackPressed() }, LinearLayout.LayoutParams(Ui.px(c, 46), Ui.px(c, 46)))
         val tc = LinearLayout(c); tc.orientation = LinearLayout.VERTICAL; tc.setPadding(d, 0, d / 2, 0)
         val nm = sp.getString("devName", "")?.takeIf { it.isNotEmpty() } ?: "ProMultiCam"
         tc.addView(Ui.label(c, nm, 18f, Ui.TEXT, true).apply { maxLines = 1 })
@@ -459,7 +486,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         if (on == full) return; full = on; fullBack.isEnabled = on
         val st = stageV as FrameLayout
         if (on) {
-            listOf(topV, stageV, tilesV, rowV).forEach { (it.parent as? android.view.ViewGroup)?.removeView(it) }
+            listOfNotNull(topV, stageV, tilesV, rowV, tabV).forEach { (it.parent as? android.view.ViewGroup)?.removeView(it) }
             rootV.removeAllViews(); rootV.addView(st, LinearLayout.LayoutParams(-1, -1)); bandL = 0; bandR = 0; bandB = 0
             listOfNotNull(chipsV, fpsTx, flipV, fullBtn, if (::phThumb.isInitialized) phThumb else null).forEach { it.visibility = View.GONE }
             (shutter.parent as? android.view.ViewGroup)?.removeView(shutter)

@@ -29,13 +29,15 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         Ui.init(this); Auth.init(this)
         builtAdmin = Auth.isAdmin
+        // opened from the launcher and already logged in: straight to the camera (short opening screen)
+        if (savedInstanceState == null && !intent.getBooleanExtra("tab", false) && Auth.signedIn) { splash(); return }
         build()
         Notifier.schedule(this)
         if (android.os.Build.VERSION.SDK_INT >= 33 && androidx.core.content.ContextCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED)
             requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 7)
     }
-    private var builtAdmin = false
-    override fun onResume() { super.onResume(); paintLogin(); Auth.refreshProfile { paintLogin(); if (Auth.isAdmin != builtAdmin) recreate() }; alive = true; window.decorView.removeCallbacks(loopR); checkLoop(); if (System.currentTimeMillis() - lastCloud > 30 * 60_000L) { lastCloud = System.currentTimeMillis(); cloud() } }
+    private var builtAdmin = false; private var splashing = false
+    override fun onResume() { super.onResume(); if (splashing) return; paintLogin(); Auth.refreshProfile { paintLogin(); if (Auth.isAdmin != builtAdmin) recreate() }; alive = true; window.decorView.removeCallbacks(loopR); checkLoop(); if (System.currentTimeMillis() - lastCloud > 30 * 60_000L) { lastCloud = System.currentTimeMillis(); cloud() } }
     private var lastCloud = 0L   // settings sync: at most every 30 minutes (saves database reads)
     private val loopR = Runnable { checkLoop() }
     /* settings, logos and own templates follow the account to any phone */
@@ -52,7 +54,21 @@ class MainActivity : AppCompatActivity() {
         androidx.appcompat.app.AlertDialog.Builder(this).setMessage(t("Close ProMultiCam?", "Tutup ProMultiCam?"))
             .setPositiveButton(t("Close", "Tutup")) { _, _ -> finishAffinity() }.setNegativeButton(t("Cancel", "Batal"), null).show()
     }
-    @Deprecated("back") override fun onBackPressed() { askExit() }
+    @Deprecated("back") override fun onBackPressed() { if (Auth.signedIn) Tabs.go(this, Tabs.CAM) else askExit() }
+    /* opening screen: logo + name for a moment, then the camera */
+    private fun splash() { splashing = true
+        val c = this; val root = FrameLayout(c); root.background = Tabs.PageBg(c)
+        val col = LinearLayout(c); col.orientation = LinearLayout.VERTICAL; col.gravity = Gravity.CENTER
+        val iv = ImageView(c); iv.setImageResource(R.drawable.ic_logo); col.addView(iv, LinearLayout.LayoutParams(Ui.px(c, 150), Ui.px(c, 120)))
+        val nm = TextView(c); nm.textSize = 34f; nm.typeface = android.graphics.Typeface.DEFAULT_BOLD; nm.setTextColor(Ui.TEXT)
+        nm.text = android.text.SpannableString("ProMultiCam").apply { setSpan(android.text.style.ForegroundColorSpan(Ui.GOLD2), 3, 11, 0) }
+        col.addView(nm, Ui.lp(c, 28))
+        col.addView(Ui.label(c, t("MULTI-CAM STUDIO", "STUDIO MULTI-KAMERA"), 12f, 0xFFA89E8E.toInt(), true).apply { letterSpacing = 0.25f }, Ui.lp(c, 6))
+        root.addView(col, Ui.fl(-1, -1))
+        setContentView(root)
+        Notifier.schedule(this)
+        root.postDelayed({ if (!isFinishing) { Tabs.go(this, Tabs.CAM); finish() } }, 900)
+    }
     /* new support messages: notification + count on the Super Admin button, every 60 s while the home screen is open */
     private fun checkLoop() {
         if (!alive) return
@@ -62,94 +78,78 @@ class MainActivity : AppCompatActivity() {
 
     private fun build() {
         val c = this
-        val root = FrameLayout(c); root.setBackgroundColor(Ui.BG)
-        val bg = ImageView(c); bg.setImageResource(R.drawable.home_bg); bg.scaleType = ImageView.ScaleType.CENTER_CROP
-        root.addView(bg, Ui.fl(-1, -1))
-        val shade = View(c); shade.background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0x9E080705.toInt(), 0x73080705, 0xC7080705.toInt()))
-        root.addView(shade, Ui.fl(-1, -1))
-        // one screen, no scrolling: the role cards take whatever room is left
-        val col = LinearLayout(c); col.orientation = LinearLayout.VERTICAL
-        col.setPadding(Ui.px(c, 18), Ui.px(c, 14), Ui.px(c, 18), Ui.px(c, 14)); root.addView(col, Ui.fl(-1, -1))
+        val root = FrameLayout(c); root.background = Tabs.PageBg(c)
+        val sv = ScrollView(c); val col = LinearLayout(c); col.orientation = LinearLayout.VERTICAL
+        col.setPadding(Ui.px(c, 16), Ui.px(c, 22), Ui.px(c, 16), Ui.px(c, 110)); sv.addView(col)
+        root.addView(sv, Ui.fl(-1, -1))
         window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN)
+        col.addView(Tabs.wordmark(c))
+        col.addView(Ui.label(c, t("Account", "Akaun"), 30f, Ui.TEXT, true), Ui.lp(c, 8))
 
-        // top row: logo on the left; on the right, language + log in side by side, and Super Admin under them (same width, same height)
-        val top = LinearLayout(c); top.orientation = LinearLayout.HORIZONTAL; top.gravity = Gravity.TOP
-        val bh = Ui.px(c, 48)
-        val logo = ImageView(c); logo.setImageResource(R.drawable.ic_logo); logo.background = Ui.raised(c, 0xFF1C1B19.toInt(), 0xFF0E0D0B.toInt(), Ui.dp(c, 12f), Ui.LINE); logo.setPadding(Ui.px(c, 4), Ui.px(c, 2), Ui.px(c, 4), Ui.px(c, 6))
-        top.addView(logo, LinearLayout.LayoutParams(bh, bh))
-        top.addView(View(c), LinearLayout.LayoutParams(0, 1, 1f))
-        val right = LinearLayout(c); right.orientation = LinearLayout.VERTICAL
-        val row = LinearLayout(c); row.orientation = LinearLayout.HORIZONTAL
-        val langB = Ui.btn(c, if (Ui.ms) "Bahasa Melayu ▾" else "English ▾") { Ui.setLang(c, if (Ui.ms) "en" else "ms"); recreate() }; langB.textSize = 13f
-        // community chat
-        val chatB = Ui.btn(c, "💬") { Nav.open(this, "lounge") }; chatB.textSize = 16f; chatB.minWidth = 0; chatB.minimumWidth = 0
-        row.addView(chatB, LinearLayout.LayoutParams(bh, bh).apply { rightMargin = Ui.px(c, 8) })
-        row.addView(langB, LinearLayout.LayoutParams(-2, bh))
+        // account card: who + plan, log in / my account, Super Admin
+        val card = LinearLayout(c); card.orientation = LinearLayout.HORIZONTAL; card.gravity = Gravity.CENTER_VERTICAL
+        card.background = Ui.round(0xFF15130F.toInt(), Ui.dp(c, 18f), 0xFF2A2722.toInt(), Ui.px(c, 1)); card.setPadding(Ui.px(c, 14), Ui.px(c, 12), Ui.px(c, 12), Ui.px(c, 12))
+        val av = ImageView(c); av.setImageResource(R.drawable.ic_user); av.setColorFilter(Ui.GOLD2); av.background = Ui.round(0xFF2A2722.toInt(), Ui.dp(c, 22f)); val ap = Ui.px(c, 10); av.setPadding(ap, ap, ap, ap)
+        card.addView(av, LinearLayout.LayoutParams(Ui.px(c, 44), Ui.px(c, 44)))
+        val who = LinearLayout(c); who.orientation = LinearLayout.VERTICAL; who.setPadding(Ui.px(c, 12), 0, Ui.px(c, 8), 0)
+        whoTx = Ui.label(c, "", 15f, Ui.TEXT, true).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }; who.addView(whoTx)
+        planTx = Ui.label(c, "", 12f, Ui.GOLD2, true); who.addView(planTx)
+        card.addView(who, LinearLayout.LayoutParams(0, -2, 1f))
         loginBtn = Ui.btn(c, "") { openAccount() }; loginBtn.textSize = 13f
-        row.addView(loginBtn, LinearLayout.LayoutParams(0, bh, 1f).apply { leftMargin = Ui.px(c, 8) })
-        right.addView(row)
+        card.addView(loginBtn, LinearLayout.LayoutParams(-2, Ui.px(c, 42)))
+        col.addView(card, Ui.lp(c, 14))
         if (Auth.isAdmin) {
             val fr = FrameLayout(c); fr.clipChildren = false
             val sb = Ui.btn(c, "👑 Super Admin") { startActivity(Intent(c, AdminActivity::class.java)) }; sb.textSize = 13f; sb.setTextColor(Ui.GOLD)
-            fr.addView(sb, Ui.fl(-1, bh))
+            fr.addView(sb, Ui.fl(-1, Ui.px(c, 46)))
             val bd = Ui.center(Ui.label(c, "", 11f, Color.WHITE, true)); bd.background = Ui.round(0xFFE5483B.toInt(), Ui.dp(c, 99f), Color.WHITE, Ui.px(c, 2))
             bd.setPadding(Ui.px(c, 5), 0, Ui.px(c, 5), 0); bd.minWidth = Ui.px(c, 22); bd.visibility = View.GONE
             fr.addView(bd, Ui.fl(-2, Ui.px(c, 22), Gravity.TOP or Gravity.END).apply { topMargin = -Ui.px(c, 6); rightMargin = -Ui.px(c, 4) }); adminBadge = bd
-            right.addView(fr, LinearLayout.LayoutParams(-1, bh).apply { topMargin = Ui.px(c, 10) })
+            col.addView(fr, Ui.lp(c, 10))
         }
-        top.addView(right, LinearLayout.LayoutParams(-2, -2))
-        top.clipChildren = false; right.clipChildren = false
-        col.addView(top)
-
-        col.addView(Ui.label(c, t("MULTI-CAM STUDIO", "STUDIO MULTI-KAMERA"), 12f, Ui.GOLD, true), Ui.lp(c, 10))
-        val title = LinearLayout(c); title.orientation = LinearLayout.HORIZONTAL; title.gravity = Gravity.BOTTOM
-        title.addView(Ui.label(c, "ProMultiCam", 34f, Ui.GOLD2, true))
-        title.addView(Ui.label(c, "  V1.0", 13f, Ui.SUB, true).apply { setPadding(0, 0, 0, Ui.px(c, 8)) })
-        col.addView(title)
-        col.addView(Ui.label(c, t("Studio videos with many phones. Switch angles live.", "Video studio dengan banyak telefon. Tukar sudut secara langsung."), 14f, Ui.TEXT))
-        col.addView(Ui.label(c, t("Device name", "Nama peranti"), 13f, Ui.SUB, true), Ui.lp(c, 12))
+        // device name (shown to the other phones)
+        val dn = LinearLayout(c); dn.orientation = LinearLayout.VERTICAL
+        dn.background = Ui.round(0xFF15130F.toInt(), Ui.dp(c, 18f), 0xFF2A2722.toInt(), Ui.px(c, 1)); dn.setPadding(Ui.px(c, 14), Ui.px(c, 12), Ui.px(c, 14), Ui.px(c, 14))
+        dn.addView(Ui.label(c, t("Device name", "Nama peranti"), 12f, Ui.SUB, true))
         val name: EditText = Ui.input(c, t("e.g. My Kitchen Studio", "cth: Studio Dapur Saya"), sp.getString("devName", "") ?: "")
-        name.background = Ui.round(0xB0100F0C.toInt(), Ui.dp(c, 12f), Ui.LINE, Ui.px(c, 1))
         name.setOnFocusChangeListener { _, f -> if (!f) sp.edit().putString("devName", name.text.toString().trim()).apply() }
-        col.addView(name, Ui.lp(c, 6))
-        col.addView(Ui.label(c, t("Choose role", "Pilih peranan"), 13f, Ui.SUB, true), Ui.lp(c, 14))
+        name.addTextChangedListener(object : android.text.TextWatcher { override fun beforeTextChanged(a: CharSequence?, b: Int, cc: Int, e: Int) {}
+            override fun onTextChanged(a: CharSequence?, b: Int, cc: Int, e: Int) {}; override fun afterTextChanged(e: android.text.Editable?) { sp.edit().putString("devName", e.toString().trim()).apply() } })
+        dn.addView(name, Ui.lp(c, 6))
+        col.addView(dn, Ui.lp(c, 12))
 
-        // the two role cards
-        val roles = LinearLayout(c); roles.orientation = LinearLayout.HORIZONTAL; roles.minimumHeight = Ui.px(c, 150)
-        roles.addView(role(true) { sp.edit().putString("devName", name.text.toString().trim()).apply(); goDirector() }, LinearLayout.LayoutParams(0, -1, 1f).apply { rightMargin = Ui.px(c, 6) })
-        roles.addView(role(false) { sp.edit().putString("devName", name.text.toString().trim()).apply(); startActivity(Intent(c, CameraActivity::class.java)) }, LinearLayout.LayoutParams(0, -1, 1f).apply { leftMargin = Ui.px(c, 6) })
-        col.addView(roles, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = Ui.px(c, 6) })
-
-        // tools
+        // tools (the same as before, plus community, support and language)
         val g = GridLayout(c); g.columnCount = 3
         val tools = listOf(
             Triple(R.drawable.ic_crown, t("Plans", "Pelan")) { Nav.open(this, "pro") },
-            Triple(R.drawable.ic_video, t("Video & Photo", "Video & Gambar")) { startActivity(Intent(c, VideosActivity::class.java)) },
+            Triple(R.drawable.ic_user, t("Account", "Akaun")) { openAccount() },
+            Triple(R.drawable.ic_chat, t("Community", "Komuniti")) { Nav.open(this, "lounge") },
             Triple(R.drawable.ic_pulse, t("Device check", "Semak peranti")) { Nav.open(this, "test") },
-            Triple(R.drawable.ic_studio, "Template") { startActivity(Intent(c, EditorActivity::class.java).putExtra("tpl", true)) },
             Triple(R.drawable.ic_apk, "App Update") { Nav.open(this, "apk") },
-            Triple(R.drawable.ic_info, t("About", "Tentang")) { Nav.open(this, "about") }) +
-            emptyList<Triple<Int, String, () -> Unit>>()
+            Triple(R.drawable.ic_book, t("Support", "Sokongan")) { Nav.open(this, "support") },
+            Triple(R.drawable.ic_link, if (Ui.ms) "Bahasa: BM" else "Language: EN") { Ui.setLang(c, if (Ui.ms) "en" else "ms"); recreate() },
+            Triple(R.drawable.ic_info, t("About", "Tentang")) { Nav.open(this, "about") })
         tools.forEachIndexed { i, (ic, l, f) ->
             val tl = LinearLayout(c); tl.orientation = LinearLayout.VERTICAL; tl.gravity = Gravity.CENTER
-            tl.background = if (i == 0) Ui.raised(c, 0xFF262117.toInt(), 0xFF0E0D0B.toInt(), Ui.dp(c, 12f), Ui.GOLD) else Ui.raised(c, 0xB812100D.toInt(), 0xFF0E0D0B.toInt(), Ui.dp(c, 12f), Ui.LINE)
-            tl.setPadding(Ui.px(c, 4), Ui.px(c, 8), Ui.px(c, 4), Ui.px(c, 12))
-            val iv = ImageView(c); iv.setImageResource(ic); iv.imageTintList = ColorStateList.valueOf(if (i == 0) Ui.GOLD else Ui.SUB)
-            tl.addView(iv, LinearLayout.LayoutParams(Ui.px(c, 22), Ui.px(c, 22)))
-            val tx = Ui.center(Ui.label(c, l, 11f, if (i == 0) Ui.GOLD else Ui.TEXT, true)); tl.addView(tx, Ui.lp(c, 4))
+            tl.background = Ui.round(if (i == 0) 0xFF262117.toInt() else 0xFF15130F.toInt(), Ui.dp(c, 16f), if (i == 0) Ui.GOLD else 0xFF2A2722.toInt(), Ui.px(c, 1))
+            tl.setPadding(Ui.px(c, 4), Ui.px(c, 8), Ui.px(c, 4), Ui.px(c, 10))
+            val iv = ImageView(c); iv.setImageResource(ic); iv.imageTintList = ColorStateList.valueOf(if (i == 0) Ui.GOLD else 0xFFA89E8E.toInt())
+            tl.addView(iv, LinearLayout.LayoutParams(Ui.px(c, 24), Ui.px(c, 24)))
+            tl.addView(Ui.center(Ui.label(c, l, 12f, if (i == 0) Ui.GOLD else Ui.TEXT, true)), Ui.lp(c, 6))
             tl.setOnClickListener { f() }
-            // red badge in the corner (new support messages)
             val cell = FrameLayout(c); cell.addView(tl, Ui.fl(-1, -1))
-            if (ic == R.drawable.ic_info || ic == R.drawable.ic_apk || l == "Super Admin") { val bd = Ui.center(Ui.label(c, "", 11f, Color.WHITE, true)); bd.background = Ui.round(0xFFE5483B.toInt(), Ui.dp(c, 99f), Color.WHITE, Ui.px(c, 2))
+            if (ic == R.drawable.ic_apk || ic == R.drawable.ic_book) { val bd = Ui.center(Ui.label(c, "", 11f, Color.WHITE, true)); bd.background = Ui.round(0xFFE5483B.toInt(), Ui.dp(c, 99f), Color.WHITE, Ui.px(c, 2))
                 bd.setPadding(Ui.px(c, 5), 0, Ui.px(c, 5), 0); bd.minWidth = Ui.px(c, 22); bd.visibility = View.GONE
                 cell.addView(bd, Ui.fl(-2, Ui.px(c, 22), Gravity.TOP or Gravity.END).apply { topMargin = Ui.px(c, 4); rightMargin = Ui.px(c, 6) })
-                if (l == "Super Admin") adminBadge = bd else if (ic == R.drawable.ic_apk) apkBadge = bd else supBadge = bd }
-            val p = GridLayout.LayoutParams(GridLayout.spec(i / 3), GridLayout.spec(i % 3, 1f)); p.width = 0; p.height = Ui.px(c, 66); p.setMargins(Ui.px(c, 4), Ui.px(c, 4), Ui.px(c, 4), Ui.px(c, 4))
+                if (ic == R.drawable.ic_apk) apkBadge = bd else supBadge = bd }
+            val p = GridLayout.LayoutParams(GridLayout.spec(i / 3), GridLayout.spec(i % 3, 1f)); p.width = 0; p.height = Ui.px(c, 86); p.setMargins(Ui.px(c, 4), Ui.px(c, 4), Ui.px(c, 4), Ui.px(c, 4))
             g.addView(cell, p)
         }
-        col.addView(g, Ui.lp(c, 12))
+        col.addView(g, Ui.lp(c, 10))
+        root.addView(Tabs.bar(this, Tabs.ACCOUNT), Ui.fl(-1, Ui.px(c, 66), Gravity.BOTTOM).apply { val m = Ui.px(c, 12); leftMargin = m; rightMargin = m; bottomMargin = Ui.px(c, 14) })
         setContentView(root)
     }
+    private var whoTx: TextView? = null; private var planTx: TextView? = null
 
     private fun role(dir: Boolean, go: () -> Unit): View {
         val c = this
@@ -171,7 +171,8 @@ class MainActivity : AppCompatActivity() {
         startActivity(Intent(this, DirectorActivity::class.java))
     }
 
-    private fun paintLogin() { loginBtn.text = if (Auth.signedIn) (if (Auth.isAdmin) "Admin" else if (Auth.isPro) "Pro · ${Auth.daysLeft}" + t("d", "h") else t("Free", "Asas")) else t("Log in", "Log Masuk") }
+    private fun paintLogin() { whoTx?.text = if (Auth.signedIn) (Auth.email ?: "") else t("Not logged in", "Belum log masuk"); planTx?.text = if (!Auth.signedIn) t("Log in to use the Director", "Log masuk untuk guna Pengarah") else if (Auth.isAdmin) "Admin" else if (Auth.isPro) "Pro · ${Auth.daysLeft} " + t("day(s) left", "hari lagi") else t("Basic (free)", "Asas (percuma)")
+        loginBtn.text = if (Auth.signedIn) t("My account", "Akaun saya") else t("Log in", "Log Masuk") }
 
     private fun openAccount() {
         if (Auth.signedIn) {

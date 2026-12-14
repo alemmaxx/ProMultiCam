@@ -37,26 +37,28 @@ class VideosActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         Ui.init(this)
         val d = Ui.px(this, 12)
-        val root = LinearLayout(this); root.orientation = LinearLayout.VERTICAL; root.setBackgroundColor(Ui.BG); root.setPadding(d, d * 2, d, d)
+        val root = LinearLayout(this); root.orientation = LinearLayout.VERTICAL; root.background = Tabs.PageBg(this); root.setPadding(d, d * 2, d, d)
         val top = LinearLayout(this); top.orientation = LinearLayout.HORIZONTAL; top.gravity = Gravity.CENTER_VERTICAL
         top.addView(Ui.iconBtn(this, R.drawable.ic_back) { finish() }, LinearLayout.LayoutParams(Ui.px(this, 46), Ui.px(this, 46)))
-        top.addView(Ui.label(this, t("Saved Recordings & Photos", "Rakaman & Gambar Tersimpan"), 18f, Ui.TEXT, true).apply { setPadding(d, 0, 0, 0) }, LinearLayout.LayoutParams(0, -2, 1f))
+        top.addView(Ui.label(this, t("Gallery", "Galeri"), 22f, Ui.TEXT, true).apply { setPadding(d, 0, 0, 0) }, LinearLayout.LayoutParams(0, -2, 1f))
         root.addView(top)
         val r1 = LinearLayout(this); r1.orientation = LinearLayout.HORIZONTAL
         r1.addView(btn(t("Import Video & Photo", "Import Video & Gambar"), true) { importer.launch(PickMedia.Req(true, "all", saved = false)) }, LinearLayout.LayoutParams(0, Ui.px(this, 42), 1f).apply { rightMargin = d / 2 })
-        r1.addView(btn(t("Join Video", "Join Video")) { joinPicked() }.apply { setTextColor(Ui.GOLD) }, LinearLayout.LayoutParams(0, Ui.px(this, 42), 1f))
+        r1.addView(btn(t("Join", "Gabung")) { joinPicked() }.apply { setTextColor(Ui.GOLD) }, LinearLayout.LayoutParams(0, Ui.px(this, 42), 1f))
         root.addView(r1, LinearLayout.LayoutParams(-1, -2).apply { topMargin = d })
         val r2 = LinearLayout(this); r2.orientation = LinearLayout.HORIZONTAL
         draftBtn = btn(t("Drafts", "Draf")) { drafts() }; draftBtn.setTextColor(Ui.GOLD)
-        r2.addView(draftBtn, LinearLayout.LayoutParams(0, Ui.px(this, 42), 1f))
+        r2.addView(draftBtn, LinearLayout.LayoutParams(0, Ui.px(this, 42), 1f).apply { rightMargin = d / 2 })
+        r2.addView(btn("Template") { startActivity(android.content.Intent(this, TemplatePickActivity::class.java)) }.apply { setTextColor(Ui.GOLD) }, LinearLayout.LayoutParams(0, Ui.px(this, 42), 1f))
         root.addView(r2, LinearLayout.LayoutParams(-1, -2).apply { topMargin = d / 2 })
         // Videos | Photos tabs
         tabs = LinearLayout(this); tabs.orientation = LinearLayout.HORIZONTAL
         root.addView(tabs, LinearLayout.LayoutParams(-1, -2).apply { topMargin = d })
-        hint = Ui.hint(this, t("Tick 2 or more, then Join Video.", "Tanda 2 atau lebih, kemudian Join Video."))
+        hint = Ui.hint(this, t("Tick 2 or more, then Join Video.", "Tanda 2 atau lebih, kemudian Gabung."))
         root.addView(hint)
         val sv = ScrollView(this); list = LinearLayout(this); list.orientation = LinearLayout.VERTICAL; sv.addView(list)
         root.addView(sv, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = d })
+        root.addView(Tabs.bar(this, Tabs.GALLERY), LinearLayout.LayoutParams(-1, Ui.px(this, 66)).apply { topMargin = d / 2 })
         setContentView(root)
     }
     override fun onResume() { super.onResume(); load(); val n = Drafts.list(this).size; draftBtn.text = t("Drafts", "Draf") + if (n > 0) " ($n)" else "" }
