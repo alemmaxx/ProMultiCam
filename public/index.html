@@ -937,10 +937,12 @@ body.land .cam-bot .g3 .btn,body.land .cam-tools .btn{min-height:40px;padding:6p
   <div class="sheet">
     <div class="row-between"><h3 data-i18n="subT"></h3><button class="icon-btn" aria-label="Close" onclick="closeSheet('proSheet')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <span class="hint" id="subNow" style="font-size:14px"></span>
+    <div class="subsec" id="planPromo"><span class="sec">🎟️ <span data-i18n="promo"></span></span>
+      <div style="display:flex;gap:8px"><input class="input" id="pCode" style="flex:1;min-width:0;text-transform:uppercase" data-i18n-ph="promoPh"><button class="btn" onclick="redeemInPlans()" data-i18n="redeem"></button></div>
+      <span class="hint" id="pNote" style="display:none;color:#5FB38C;font-weight:700"></span></div>
     <div id="planCards" class="plan-list"></div>
     <div id="payBox" style="display:none;flex-direction:column;gap:10px;border-top:1px solid var(--line);padding-top:12px"><b id="payFor"></b>
-    <label class="lbl"><span data-i18n="promo"></span><input class="input" id="pPromo" style="text-transform:uppercase" data-i18n-ph="promoPh"></label>
-    <label class="lbl"><span data-i18n="payPhone"></span><input class="input" id="pPhone" type="tel" inputmode="tel" maxlength="15" data-i18n-ph="payPhonePh"></label>
+    <input type="hidden" id="pPromo"><input type="hidden" id="pPhone">
     <span class="hint" style="line-height:1.5" data-i18n="reqApk"></span><span id="req4" style="display:none"></span>
     <label class="check"><input type="checkbox" id="reqOk"><span data-i18n="reqAgree2"></span></label>
     <button class="btn btn-gold" id="payBtn" onclick="startPay()" data-i18n="payNow"></button>
@@ -3428,6 +3430,14 @@ async function acctSubmit(){
 }
 async function acctGoogle(){try{await PMC.google();closeSheet('acctSheet');toast(t('welcome'));track('login',{method:'google'});}catch(e){toast(authErr(e),4000);}}
 async function acctReset(){const em=$('aEmail').value.trim();if(!em){toast(t('eEmail'));return;}try{await PMC.reset(em);toast(t('resetSent'),4000);}catch(e){toast(authErr(e),4000);}}
+/* promo code on the Plans page: free Pro days now, or a discount kept for the payment */
+async function redeemInPlans(){
+  const c=$('pCode').value.trim().toUpperCase();if(!c)return;
+  try{const r=await PMC.redeem(c);
+    if(r.type==='days'){toast(t('promoDays',{n:r.value}),4000);$('pCode').value='';try{openPro();}catch(e){}}
+    else{$('pPromo').value=c;const n=$('pNote');n.style.display='block';n.textContent='✓ '+t('promoPct',{n:r.value});toast(t('promoPct',{n:r.value}),4000);}
+  }catch(e){toast((e&&e.message)||t('eGeneric'),4000);}
+}
 async function redeemPromo(){
   const c=$('aPromo').value.trim().toUpperCase();if(!c)return;
   try{const r=await PMC.redeem(c);
@@ -3474,7 +3484,7 @@ function openPro(){
   });
   $('payBtn').disabled=!(pl.monthly||pl.yearly);
   const td=Number.isFinite(Number(pl.trialDays))?Number(pl.trialDays):7;$('req4').textContent=td>0?t('req4',{n:td}):t('req4b');
-  try{$('pPhone').value=lsGet('pmc_payphone','');}catch(e){}
+  try{$('pPhone').value=lsGet('pmc_payphone','');const n=$('pNote');if(n&&!$('pPromo').value)n.style.display='none';if($('planPromo'))$('planPromo').style.display=(PMC.isSuper&&PMC.isSuper())?'none':'';}catch(e){}
   openSheet('proSheet');track('view_pricing');
 }
 async function startPay(){

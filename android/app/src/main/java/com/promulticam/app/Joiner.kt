@@ -1,3 +1,4 @@
+@file:Suppress("UnsafeOptInUsageError")
 package com.promulticam.app
 
 import android.content.Context
@@ -12,6 +13,26 @@ import java.nio.ByteBuffer
 /* Joins MP4 videos into one file by copying (no re-encoding): fast, same quality.
    Works when the videos were made with the same size and settings (e.g. all from this app). */
 object Joiner {
+    /* when they cannot be copied (e.g. one was edited): make one new video from all of them, sized like the first (call on the main thread) */
+    fun reencode(ctx: Context, parts: List<java.io.File>, out: java.io.File, cb: (Boolean) -> Unit) {
+        try {
+            var w = 0; var h = 0
+            try { val r = android.media.MediaMetadataRetriever(); r.setDataSource(parts[0].absolutePath)
+                w = r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: 0
+                h = r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: 0
+                val ro = r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0; r.release()
+                if (ro == 90 || ro == 270) { val t = w; w = h; h = t } } catch (e: Exception) {}
+            if (w <= 0 || h <= 0) { cb(false); return }
+            val items = parts.map { f -> androidx.media3.transformer.EditedMediaItem.Builder(androidx.media3.common.MediaItem.fromUri(Uri.fromFile(f)))
+                .setEffects(androidx.media3.transformer.Effects(listOf(), listOf(androidx.media3.effect.Presentation.createForWidthAndHeight(w, h, androidx.media3.effect.Presentation.LAYOUT_SCALE_TO_FIT)))).build() }
+            val comp = androidx.media3.transformer.Composition.Builder(listOf(androidx.media3.transformer.EditedMediaItemSequence(items))).experimentalSetForceAudioTrack(true).build()
+            androidx.media3.transformer.Transformer.Builder(ctx).setVideoMimeType(androidx.media3.common.MimeTypes.VIDEO_H264).setAudioMimeType(androidx.media3.common.MimeTypes.AUDIO_AAC)
+                .addListener(object : androidx.media3.transformer.Transformer.Listener {
+                    override fun onCompleted(c: androidx.media3.transformer.Composition, r: androidx.media3.transformer.ExportResult) { cb(true) }
+                    override fun onError(c: androidx.media3.transformer.Composition, r: androidx.media3.transformer.ExportResult, e: androidx.media3.transformer.ExportException) { cb(false) }
+                }).build().start(comp, out.absolutePath)
+        } catch (e: Throwable) { cb(false) }
+    }
     /* can they be copied together? same picture size and same sound settings */
     fun same(ctx: Context, parts: List<Uri>): Boolean {
         var key: String? = null

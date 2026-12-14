@@ -1629,7 +1629,13 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
             val tmp = File(base.parentFile, "tmp_" + base.name)
             val ok = try { ParcelFileDescriptor.open(tmp, ParcelFileDescriptor.MODE_CREATE or ParcelFileDescriptor.MODE_READ_WRITE or ParcelFileDescriptor.MODE_TRUNCATE).use { Joiner.join(this, listOf(Uri.fromFile(base), Uri.fromFile(part)), it.fileDescriptor) } } catch (e: Exception) { false }
             if (ok) { base.delete(); part.delete(); tmp.renameTo(base) } else tmp.delete()
-            main.post { toast(if (ok) t("Added — one longer video", "Ditambah — satu video lebih panjang") else t("Could not join; the new part is kept as its own video", "Gagal gabung; bahagian baru disimpan berasingan")) }
+            if (ok) main.post { toast(t("Added — one longer video", "Ditambah — satu video lebih panjang")) }
+            // different settings (e.g. the video was edited): make it again as one video (takes about as long as the video)
+            else main.post { toast(t("Joining… (about the video length)", "Menggabung… (lebih kurang panjang video)"))
+                val tmp2 = File(base.parentFile, "tmp2_" + base.name)
+                Joiner.reencode(this, listOf(base, part), tmp2) { ok2 -> joinQ.execute {
+                    if (ok2 && tmp2.length() > 0) { base.delete(); part.delete(); tmp2.renameTo(base) } else tmp2.delete()
+                    main.post { toast(if (ok2) t("Added — one longer video", "Ditambah — satu video lebih panjang") else t("Could not join; the new part is kept as its own video", "Gagal gabung; bahagian baru disimpan berasingan")) } } } }
         }
     }
 

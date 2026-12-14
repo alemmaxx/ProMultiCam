@@ -70,7 +70,7 @@ object Photo {
                 val sensor = ch.get(CameraCharacteristics.SENSOR_ORIENTATION) ?: 90
                 @Suppress("DEPRECATION") val rot = when ((ctx.getSystemService(Context.WINDOW_SERVICE) as WindowManager).defaultDisplay.rotation) {
                     Surface.ROTATION_90 -> 90; Surface.ROTATION_180 -> 180; Surface.ROTATION_270 -> 270; else -> 0 }
-                val jpegRot = if (cam.front) (sensor - rot + 360) % 360 else (sensor + rot) % 360   // rot = how the screen is turned (opposite of how the phone is turned)
+                val jpegRot = if (cam.front) (sensor + rot) % 360 else (sensor - rot + 360) % 360   // screen turned with the phone (back: sensor − screen turn)   // rot = how the screen is turned (opposite of how the phone is turned)
                 val reader = ImageReader.newInstance(size.width, size.height, ImageFormat.JPEG, 1)
                 reader.setOnImageAvailableListener({ r ->
                     val img = r.acquireLatestImage()

@@ -77,7 +77,7 @@ object Zsl {
         val sensor = ch.get(CameraCharacteristics.SENSOR_ORIENTATION) ?: 90
         @Suppress("DEPRECATION") val rot = when ((ctx.getSystemService(Context.WINDOW_SERVICE) as WindowManager).defaultDisplay.rotation) {
             Surface.ROTATION_90 -> 90; Surface.ROTATION_180 -> 180; Surface.ROTATION_270 -> 270; else -> 0 }
-        val jr = if (front) (sensor - rot + 360) % 360 else (sensor + rot) % 360
+        val jr = if (front) (sensor + rot) % 360 else (sensor - rot + 360) % 360   // screen turned with the phone (back: sensor − screen turn)
         var fired = false
         val fin: (ByteArray?) -> Unit = { b -> if (!fired) { fired = true; done(b?.let { try { Photo.upright(it, jr, front) } catch (e: Throwable) { it } }) } }
         cb = fin

@@ -86,6 +86,7 @@ abstract class PageActivity : AppCompatActivity() {
 class PlansActivity : PageActivity() {
     override val title0 get() = t("Plans & subscription", "Pelan & langganan")
     private var plans = JSONObject()
+    private var promoCode = ""; private var promoPct = 0
     override fun onResume() { super.onResume(); Auth.refreshProfile { if (!isFinishing) paint() } }
     override fun build() { paint(); bg { plans = Auth.plans(); main.post { if (!isFinishing) paint() } } }
     private fun money(v: Double) = "RM" + (if (v % 1.0 == 0.0) v.toInt().toString() else String.format(Locale.US, "%.2f", v))
@@ -100,6 +101,33 @@ class PlansActivity : PageActivity() {
             "trial" -> t("Free Pro: $dl day(s) left.", "Pro percuma: tinggal $dl hari.")
             else -> t("You are on Pro ${pn(cur)}: $dl day(s) left.", "Anda guna Pro ${pn(cur)}: tinggal $dl hari.") }
         body.addView(Ui.card(this).apply { addView(Ui.label(this@PlansActivity, now, 15f, Ui.GOLD, true)) })
+        // promo code: free Pro days now, or a discount kept for the payment below
+        if (!adm) {
+            val pcard = Ui.card(this); pcard.addView(Ui.label(this, "🎟️ " + t("Promo code", "Kod promo"), 15f, Ui.TEXT, true))
+            val row = LinearLayout(this); row.orientation = LinearLayout.HORIZONTAL; row.gravity = Gravity.CENTER_VERTICAL
+            val pin = Ui.input(this, t("Enter code", "Masukkan kod")); pin.setText(promoCode)
+            pin.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
+            val go = Ui.btn(this, t("Use", "Guna"), true) {}
+            go.setOnClickListener {
+                val code = pin.text.toString().trim().uppercase(); if (code.isEmpty()) return@setOnClickListener
+                go.isEnabled = false
+                Thread {
+                    val r = try { Auth.callFn("pmc_redeemPromo", JSONObject().put("code", code)) } catch (e: Exception) { JSONObject().put("err", e.message ?: "") }
+                    main.post {
+                        go.isEnabled = true
+                        when (r.optString("type")) {
+                            "days" -> { promoCode = ""; toast(t("Done — ${r.optInt("value")} days of Pro added", "Berjaya — ${r.optInt("value")} hari Pro ditambah")); Auth.refreshProfile { if (!isFinishing) paint() } }
+                            "percent" -> { promoCode = code; promoPct = r.optInt("value"); toast(t("${promoPct}% off — choose a plan below", "Diskaun ${promoPct}% — pilih pelan di bawah")); paint() }
+                            else -> toast(r.optString("err").ifEmpty { t("Code not valid", "Kod tidak sah") })
+                        }
+                    }
+                }.start()
+            }
+            row.addView(pin, LinearLayout.LayoutParams(0, -2, 1f)); row.addView(go, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = d / 2 })
+            pcard.addView(row, Ui.lp(this, 8))
+            if (promoCode.isNotEmpty() && promoPct > 0) pcard.addView(Ui.label(this, "✓ " + t("$promoPct% off applied: $promoCode", "Diskaun $promoPct% dipakai: $promoCode"), 13f, 0xFF5FB38C.toInt(), true), Ui.lp(this, 6))
+            body.addView(pcard, Ui.lp(this, 10))
+        }
         val mo = plans.optString("monthly").toDoubleOrNull() ?: 0.0; val yr = plans.optString("yearly").toDoubleOrNull() ?: 0.0
         val save = if (mo > 0 && yr > 0) Math.round((1 - yr / (mo * 12)) * 100).toInt() else 0
         data class P(val id: String, val name: String, val price: Double, val per: String, val feats: List<String>, val save: Int = 0)
@@ -138,9 +166,7 @@ class PlansActivity : PageActivity() {
         }
         // pay box
         pay.addView(payFor)
-        val promo = Ui.input(this, t("Promo code", "Kod promo")); pay.addView(promo, Ui.lp(this, 8))
-        val sp = getSharedPreferences("pmc", Context.MODE_PRIVATE)
-        val phone = Ui.input(this, t("Phone number", "No. telefon"), sp.getString("payphone", "") ?: "", android.text.InputType.TYPE_CLASS_PHONE); pay.addView(phone, Ui.lp(this, 6))
+        if (promoCode.isNotEmpty() && promoPct > 0) pay.addView(Ui.label(this, "🎟️ " + t("$promoPct% off ($promoCode)", "Diskaun $promoPct% ($promoCode)"), 13f, 0xFF5FB38C.toInt(), true), Ui.lp(this, 6))
         pay.addView(Ui.hint(this, t("Check first: Director phone Android 10 or newer, 4 GB RAM and 5 GB free storage. Use Device check and the free Pro days before paying.",
             "Semak dahulu: telefon Pengarah Android 10 ke atas, RAM 4 GB dan storan kosong 5 GB. Guna Semak peranti dan Pro percuma sebelum bayar.")))
         var ok = false
@@ -149,10 +175,9 @@ class PlansActivity : PageActivity() {
         pb.setOnClickListener {
             if (!ok) { toast(t("Please confirm you have checked the device requirements first.", "Sila sahkan anda telah semak keperluan peranti dahulu.")); return@setOnClickListener }
             val pl = pick ?: return@setOnClickListener
-            sp.edit().putString("payphone", phone.text.toString().trim()).apply()
             pb.isEnabled = false
             Thread {
-                val r = try { Auth.callFn("pmc_createBill", JSONObject().put("plan", pl).put("promo", promo.text.toString().trim().uppercase()).put("phone", phone.text.toString().trim())) } catch (e: Exception) { JSONObject().put("err", e.message ?: "") }
+                val r = try { Auth.callFn("pmc_createBill", JSONObject().put("plan", pl).put("promo", promoCode)) } catch (e: Exception) { JSONObject().put("err", e.message ?: "") }
                 main.post {
                     pb.isEnabled = true
                     val url = r.optString("url")
