@@ -447,12 +447,16 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         shutter.contentDescription = if (shootPhoto) t("Take photo", "Ambil foto") else recBtn.text }
     /* the big button has the app logo's shape: red = ready (photo or record), green = recording */
     private class Shutter(c: android.content.Context) : View(c) {
-        var photo = false; var rec = false; private val pa = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
-        init { isClickable = true; isFocusable = true }
+        var photo = false; var rec = false; private val pa = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG); private val glow = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        init { isClickable = true; isFocusable = true; setLayerType(LAYER_TYPE_SOFTWARE, null) }
         private fun rr(g: android.graphics.Canvas, x: Float, y: Float, k: Float, ox: Float, oy: Float) = g.drawRoundRect(ox + x * k, oy + y * k, ox + (x + 46) * k, oy + (y + 34) * k, 7 * k, 7 * k, pa)
         override fun onDraw(g: android.graphics.Canvas) {
             val k = minOf(width / 74f, height / 62f) * (if (isPressed) 0.92f else 1f); val ox = width / 2f - 50 * k; val oy = height / 2f - 50 * k
             val col = if (rec) 0xFF2FBF62.toInt() else 0xFFE53935.toInt()
+            // soft gold glow under the logo (drawn once per frame of the button only, not the video)
+            glow.shader = android.graphics.RadialGradient(width / 2f, height / 2f + 4 * k, 40 * k, intArrayOf(0x40E6C27A, 0x00E6C27A), null, android.graphics.Shader.TileMode.CLAMP)
+            g.drawCircle(width / 2f, height / 2f + 4 * k, 40 * k, glow)
+            pa.setShadowLayer(6 * k, 0f, 3 * k, 0x99000000.toInt())
             pa.style = android.graphics.Paint.Style.STROKE; pa.strokeWidth = 4.5f * k; pa.color = 0xFF9FB1CC.toInt(); rr(g, 16f, 22f, k, ox, oy)
             pa.style = android.graphics.Paint.Style.FILL; pa.color = 0xFF171718.toInt(); rr(g, 27f, 33f, k, ox, oy)
             pa.style = android.graphics.Paint.Style.STROKE; pa.color = 0xFFC8C4BB.toInt(); rr(g, 27f, 33f, k, ox, oy)
@@ -460,7 +464,8 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
             val cx = ox + 61 * k; val cy = oy + 61 * k; pa.color = 0xFF17130B.toInt(); g.drawCircle(cx, cy, 9 * k, pa); pa.color = Color.WHITE
             when { rec -> g.drawRoundRect(cx - 3.6f * k, cy - 3.6f * k, cx + 3.6f * k, cy + 3.6f * k, k, k, pa)
                 photo -> { pa.style = android.graphics.Paint.Style.STROKE; pa.strokeWidth = 1.8f * k; g.drawCircle(cx, cy, 5 * k, pa); pa.style = android.graphics.Paint.Style.FILL; g.drawCircle(cx, cy, 2.6f * k, pa) }
-                else -> g.drawCircle(cx, cy, 4 * k, pa) } }
+                else -> g.drawCircle(cx, cy, 4 * k, pa) }
+            pa.clearShadowLayer() }
         override fun drawableStateChanged() { super.drawableStateChanged(); invalidate() }
     }
     private var lastSwitch = 0L
@@ -712,8 +717,18 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
     }
 
     private fun settingsSheet() {
-        val s = Ui.sheet(this, t("Recording settings", "Tetapan Rakaman"), t("Save settings", "Simpan Tetapan") to { refreshOverlay(); paintChips() })
+        val camTab = navMode == "cam"
+        val s = Ui.sheet(this, if (camTab) t("Settings", "Tetapan") else t("Recording settings", "Tetapan Rakaman"), t("Save settings", "Simpan Tetapan") to { refreshOverlay(); paintChips() })
         val b = s.body
+        val hide = ArrayList<IntRange>()   // video-only parts, hidden on the Camera tab
+        if (!camTab) {   // use this phone as an extra camera for another Director
+            val cb = LinearLayout(this); cb.orientation = LinearLayout.VERTICAL; cb.setPadding(Ui.px(this, 14), Ui.px(this, 12), Ui.px(this, 14), Ui.px(this, 12))
+            cb.background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = Ui.dp(this@DirectorActivity, 14f); setColor(0x14C8A45C); setStroke(Ui.px(this@DirectorActivity, 1), Ui.GOLD, Ui.dp(this@DirectorActivity, 6f), Ui.dp(this@DirectorActivity, 4f)) }
+            cb.addView(Ui.label(this, "📱 " + t("Be an extra camera", "Jadi kamera tambahan"), 15f, Ui.GOLD2, true))
+            cb.addView(Ui.label(this, t("Use this phone as a camera for another Director", "Guna phone ini sebagai kamera untuk Director lain"), 12f, Ui.SUB))
+            cb.setOnClickListener { if (enc != null) { toast(t("Stop recording first", "Tamatkan rakaman dahulu")); return@setOnClickListener }; s.dialog.dismiss(); startActivity(Intent(this, CameraActivity::class.java)) }
+            b.addView(cb, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = Ui.px(this@DirectorActivity, 12) })
+        }
         // video shape follows the phone: upright = 9:16, sideways = 16:9 (no setting needed)
         b.addView(Ui.label(this, t("Quality", "Kualiti"), 13f, Ui.SUB, true))
         val qr = LinearLayout(this); qr.orientation = LinearLayout.HORIZONTAL
@@ -731,8 +746,10 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
             val pb = Ui.pill(this, nm, sp.getInt("fsize", 1) == k) { if (enc != null) return@pill; sp.edit().putInt("fsize", k).apply(); fb0.forEachIndexed { j, x -> Ui.setPill(this, x, j == k) }; fsText() }
             fb0.add(pb); fr0.addView(pb, LinearLayout.LayoutParams(0, -2, 1f).apply { if (k < 2) rightMargin = 6 }) }
         b.addView(fr0, Ui.lp(this, 6)); b.addView(fsHint); fsText()
+        val h1 = b.childCount
         b.addView(Ui.label(this, t("Title (optional)", "Tajuk (pilihan)"), 13f, Ui.SUB, true), Ui.lp(this, 12))
         val ti = Ui.input(this, t("e.g. Nasi Lemak Sambal Sotong", "cth: Nasi Lemak Sambal Sotong"), brand.title); multi(ti); b.addView(ti, Ui.lp(this, 6))
+        hide.add(h1 until b.childCount)
         b.addView(Ui.hr(this))
         // brand + when to show, kept as 6 styles: tap a style to use it, "Edit" to change it
         b.addView(Ui.section(this, t("Brand styles", "Gaya Jenama")))
@@ -745,7 +762,9 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         b.addView(Ui.hr(this))
         b.addView(Ui.check(this, t("Turn the screen with the phone", "Skrin ikut putaran telefon"), sp.getBoolean("followTurn", false)) { v -> sp.edit().putBoolean("followTurn", v).apply(); turn.screen = v; turn.apply(); if (v) { Rtc.extraRot = 0; prog.pvRot = 0; listOfNotNull(flipV, shutter).forEach { it.rotation = 0f } }; phoneTurn() })
         b.addView(Ui.check(this, t("Use this phone's camera", "Guna kamera telefon ini"), sp.getBoolean("selfCam", true)) { v -> sp.edit().putBoolean("selfCam", v).apply(); toast(t("Applies next time you open the Director", "Berkuat kuasa bila buka Pengarah semula")) })
+        val h2 = b.childCount
         b.addView(Ui.check(this, t("3s countdown", "Kiraan 3 saat"), sp.getBoolean("count", true)) { v -> sp.edit().putBoolean("count", v).apply() })
+        val h3 = b.childCount
         b.addView(Ui.label(this, t("Auto-switch angles", "Tukar sudut automatik"), 13f, Ui.SUB, true), Ui.lp(this, 12))
         fun demo(m: String) = DemoView(this).also { it.mode = m; b.addView(it, LinearLayout.LayoutParams(-1, Ui.px(this, 110)).apply { topMargin = Ui.px(this@DirectorActivity, 6) }) }
         val dAuto = demo("auto"); dAuto.auto = sp.getInt("auto", 0).let { if (it < 0) 6 else it }
@@ -811,6 +830,8 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
             pb.textSize = 12f; fbs.add(pb); fr.addView(pb) }
         b.addView(fr, Ui.lp(this, 4)); fadeRows.addView(inR, Ui.lp(this, 6)); fadeRows.addView(outR, Ui.lp(this, 4)); b.addView(fadeRows); paintF()
         b.addView(Ui.check(this, t("Noise filter", "Penapis bunyi"), sp.getBoolean("noise", false)) { v -> sp.edit().putBoolean("noise", v).apply() }, Ui.lp(this, 8))
+        hide.add(h2 until h2 + 1); hide.add(h3 until b.childCount)
+        if (camTab) hide.forEach { r -> r.forEach { k -> b.getChildAt(k)?.visibility = View.GONE } }
         ti.addTextChangedListener(watch { brand.title = it; brand.refreshText(); refreshOverlay() })
         s.dialog.setOnDismissListener { refreshOverlay(); paintChips(); logoView = null }
         s.dialog.show()
