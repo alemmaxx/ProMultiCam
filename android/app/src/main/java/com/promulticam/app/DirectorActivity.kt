@@ -214,6 +214,91 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         phBtnV?.let { pb -> (pb.layoutParams as? FrameLayout.LayoutParams)?.let { it.width = if (on) Ui.px(this, 92) else -2; it.height = Ui.px(this, if (on) 44 else 46); it.gravity = if (on) Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL else Gravity.CENTER_VERTICAL or Gravity.END; pb.layoutParams = it }; pb.textSize = if (on) 12f else 13f }
         row.setPadding(Ui.px(this, 8), Ui.px(this, if (on) 28 else 6), Ui.px(this, 8), Ui.px(this, 12))
     }
+    /* ---------- new look (upright): the picture fills the screen, the buttons float over it ---------- */
+    private var flashB: View? = null; private var zoomPill: LinearLayout? = null; private var fmtPill: TextView? = null; private var qPill: TextView? = null
+    private fun glass(r: Float) = Ui.round(0x6B0C0C0C, Ui.dp(this, r), 0x29FFFFFF, Ui.px(this, 1))
+    private fun buildNewLook(c: android.content.Context) {
+        val top = topV as LinearLayout; val st = stageV as FrameLayout
+        top.addView(View(c), LinearLayout.LayoutParams(0, 1, 1f))   // 6: space
+        val fb = Ui.label(c, "⛶", 20f, Color.WHITE, true); fb.gravity = Gravity.CENTER; fb.background = glass(22f)
+        fb.contentDescription = t("Full screen", "Skrin penuh"); fb.setOnClickListener { setFull(true) }
+        top.addView(fb, LinearLayout.LayoutParams(Ui.px(c, 44), Ui.px(c, 44)))   // 7: full screen
+        val fl = Ui.label(c, "🔦", 18f, Color.WHITE, true); fl.gravity = Gravity.CENTER; fl.background = glass(22f); fl.contentDescription = "Flash"
+        fl.setOnClickListener { val m = mainSrc ?: return@setOnClickListener
+            if (m.local) { Focus.torch = !Focus.torch; cam?.let { k -> Focus.light(k.capturer, k.front, Focus.torch, Focus.ev) }
+                fl.setTextColor(if (Focus.torch) Ui.GOLD2 else Color.WHITE); toast(if (Focus.torch) t("Flash on", "Flash hidup") else t("Flash off", "Flash mati")) } }
+        st.addView(fl, Ui.fl(Ui.px(c, 44), Ui.px(c, 44), Gravity.TOP or Gravity.END)); flashB = fl
+        val zp = LinearLayout(c); zp.orientation = LinearLayout.HORIZONTAL; zp.background = glass(22f); val q = Ui.px(c, 4); zp.setPadding(q, q, q, q)
+        val zs = listOf(1f, 2f, 3f); val zb = ArrayList<TextView>()
+        fun paintZ(z: Float) = zb.forEachIndexed { i, v -> val on = kotlin.math.abs(zs[i] - z) < 0.05f; v.background = if (on) Ui.round(0xEBFFFFFF.toInt(), Ui.dp(c, 17f)) else null; v.setTextColor(if (on) 0xFF111111.toInt() else Color.WHITE) }
+        zs.forEachIndexed { i, z -> val v = Ui.label(c, if (i == 0) "1×" else "${z.toInt()}", 12f, Color.WHITE, true); v.gravity = Gravity.CENTER
+            v.setOnClickListener { val m = mainSrc ?: return@setOnClickListener; m.zoom = z; prog.zoomMain = z; paintZ(z) }
+            zb.add(v); zp.addView(v, LinearLayout.LayoutParams(Ui.px(c, 40), Ui.px(c, 34))) }
+        paintZ(1f); st.addView(zp, Ui.fl(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)); zoomPill = zp
+        (chipsV as? LinearLayout)?.let { ch ->
+            val f = Ui.label(c, "", 12f, Color.WHITE, true); val h = Ui.label(c, "", 12f, Color.WHITE, true)
+            for (v in listOf(f, h)) { v.background = glass(17f); v.setPadding(Ui.px(c, 12), Ui.px(c, 7), Ui.px(c, 12), Ui.px(c, 7)); v.setOnClickListener { settingsSheet() } }
+            ch.addView(f, 0, LinearLayout.LayoutParams(-2, -2).apply { rightMargin = Ui.px(c, 6) }); ch.addView(h, 1, LinearLayout.LayoutParams(-2, -2).apply { rightMargin = Ui.px(c, 6) })
+            fmtPill = f; qPill = h }
+    }
+    private fun newLook(sideUi: Boolean) {
+        val st = stageV as FrameLayout; val top = topV as LinearLayout; val camT = navMode == "cam"; val px = { n: Int -> Ui.px(this, n) }
+        val sp6 = top.getChildAt(6); val fs7 = top.getChildAt(7)
+        // the Fast/HDR button goes back into the bottom bar whenever it was lifted out
+        phBtnV?.let { pb -> if (pb.parent !== barV) { (pb.parent as? android.view.ViewGroup)?.removeView(pb); barV?.addView(pb, FrameLayout.LayoutParams(-2, px(46), Gravity.CENTER_VERTICAL or Gravity.END)) } }
+        (modesV)?.let { m -> for (k in 0 until m.childCount) m.getChildAt(k).visibility = View.VISIBLE }
+        if (sideUi) {
+            listOfNotNull(flashB, zoomPill, sp6, fs7, fmtPill, qPill).forEach { it.visibility = View.GONE }; fullBtn?.visibility = View.VISIBLE
+            (modesV)?.visibility = if (camT) View.GONE else View.VISIBLE; return }
+        listOfNotNull(topV, tilesV, rowV, tabV).forEach { (it.parent as? android.view.ViewGroup)?.removeView(it) }
+        rootV.removeAllViews(); rootV.addView(st, LinearLayout.LayoutParams(-1, -1)); bandL = 0; bandR = 0; bandB = 0
+        // top row: ✕ · the four square buttons · full screen (Camera: style + settings, full screen)
+        top.background = null; top.setPadding(px(16), px(12), px(16), 0); top.orientation = LinearLayout.HORIZONTAL; top.gravity = Gravity.CENTER_VERTICAL
+        val tc = top.getChildAt(1); tc.visibility = View.INVISIBLE; tc.layoutParams = LinearLayout.LayoutParams(0, 1, if (camT) 0f else 1f)
+        sp6.visibility = View.VISIBLE; sp6.layoutParams = LinearLayout.LayoutParams(0, 1, 1f)
+        fs7.visibility = View.VISIBLE; fs7.layoutParams = LinearLayout.LayoutParams(px(44), px(44)); fullBtn?.visibility = View.GONE
+        top.getChildAt(0).let { it.background = glass(22f); it.layoutParams = LinearLayout.LayoutParams(px(44), px(44)) }
+        var first = true
+        for (k in 2..5) { val v = top.getChildAt(k); v.background = Ui.round(0xD11C1B19.toInt(), Ui.dp(this, 14f), 0xFF34302B.toInt(), px(1))
+            v.layoutParams = LinearLayout.LayoutParams(px(44), px(44)).apply { if (!(first && v.visibility == View.VISIBLE)) leftMargin = px(8) }; if (v.visibility == View.VISIBLE) first = false }
+        st.addView(top, FrameLayout.LayoutParams(-1, -2, Gravity.TOP))
+        fun at(v: View?, g: Int, f: (FrameLayout.LayoutParams) -> Unit) { v ?: return; val l = (v.layoutParams as? FrameLayout.LayoutParams) ?: FrameLayout.LayoutParams(-2, -2); l.gravity = g; l.leftMargin = 0; l.rightMargin = 0; l.topMargin = 0; l.bottomMargin = 0; f(l); v.layoutParams = l }
+        // video: 9:16 · 1080p · source · look under the top row
+        fmtPill?.text = if (W < H) "9:16" else if (W == H) "1:1" else "16:9"; qPill?.text = if (maxOf(W, H) >= 1920) "1080p" else "720p"
+        listOfNotNull(fmtPill, qPill).forEach { it.visibility = View.VISIBLE }
+        chipsV?.visibility = if (camT) View.GONE else View.VISIBLE
+        at(chipsV, Gravity.TOP or Gravity.START) { it.leftMargin = px(16); it.topMargin = px(68) }
+        at(fpsTx, Gravity.TOP or Gravity.END) { it.rightMargin = px(16); it.topMargin = px(if (camT) 168 else 72) }
+        at(timeTx, Gravity.TOP or Gravity.CENTER_HORIZONTAL) { it.topMargin = px(112) }
+        if (::histV.isInitialized) at(histV, Gravity.TOP or Gravity.START) { it.leftMargin = px(16); it.topMargin = px(if (camT) 68 else 112); it.width = px(112); it.height = px(56) }
+        // camera: flash + Fast/HDR on the right
+        flashB?.visibility = if (camT) View.VISIBLE else View.GONE
+        at(flashB, Gravity.TOP or Gravity.END) { it.rightMargin = px(16); it.topMargin = px(68); it.width = px(44); it.height = px(44) }
+        if (camT) phBtnV?.let { pb -> (pb.parent as? android.view.ViewGroup)?.removeView(pb); pb.background = glass(17f); (pb as? TextView)?.setTextColor(0xFFE6C27A.toInt()); (pb as? TextView)?.textSize = 12f
+            st.addView(pb, FrameLayout.LayoutParams(-2, px(34), Gravity.TOP or Gravity.END).apply { rightMargin = px(16); topMargin = px(120) }); pb.setPadding(px(12), 0, px(12), 0) }
+        // bottom: (tabs or camera tiles) · logo row · FOTO/VIDEO · zoom
+        val bot = if (camT) px(86) else px(124)
+        if (camT) tabV?.let { st.addView(it, FrameLayout.LayoutParams(-1, px(66), Gravity.BOTTOM).apply { leftMargin = px(12); rightMargin = px(12); bottomMargin = px(10) }) }
+        else { tilesV.visibility = View.VISIBLE; st.addView(tilesV, FrameLayout.LayoutParams(-1, px(108), Gravity.BOTTOM).apply { bottomMargin = px(8) }) }
+        rowV.background = null
+        (rowV as LinearLayout).setPadding(px(20), 0, px(20), px(4))
+        st.addView(rowV, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply { bottomMargin = bot })
+        modesV?.let { m -> m.visibility = View.VISIBLE; (m.getChildAt(0) as? TextView)?.let { v -> v.visibility = if (camT) View.VISIBLE else View.GONE; v.text = t("PHOTO", "FOTO") }
+            (m.getChildAt(1) as? TextView)?.let { v -> v.visibility = if (camT) View.GONE else View.VISIBLE; v.text = "VIDEO"; v.setTextColor(0xFFFF6B6B.toInt()) }
+            for (k in 0 until m.childCount) (m.getChildAt(k) as? TextView)?.let { v -> v.textSize = 12f; v.letterSpacing = 0.15f; v.setPadding(0, px(2), 0, px(2)) } }
+        barV?.layoutParams = LinearLayout.LayoutParams(-1, px(100)).apply { topMargin = px(2) }
+        at(shutter, Gravity.CENTER) { it.width = px(108); it.height = px(100) }
+        at(pauseBtn, Gravity.START or Gravity.CENTER_VERTICAL) { it.width = px(72); it.height = px(48) }
+        pauseBtn.background = glass(24f); pauseBtn.setTextColor(Color.WHITE)
+        at(phThumb, Gravity.START or Gravity.CENTER_VERTICAL) { it.width = px(48); it.height = px(48) }
+        phThumb.visibility = if (camT) View.VISIBLE else View.GONE
+        flipV?.background = glass(24f)
+        at(flipV, Gravity.BOTTOM or Gravity.END) { it.rightMargin = px(20); it.bottomMargin = bot + px(4) + px(26); it.width = px(48); it.height = px(48) }
+        zoomPill?.visibility = View.VISIBLE
+        at(zoomPill, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL) { it.bottomMargin = bot + px(140) }
+        listOfNotNull(top, rowV, flipV, zoomPill, flashB, chipsV, fpsTx, timeTx).forEach { it.bringToFront() }
+        if (camT) { tabV?.bringToFront(); phBtnV?.bringToFront() } else tilesV.bringToFront()
+    }
     private fun arrangeNow() = arrange(resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE)
     private fun arrange(sideUi: Boolean) {
         if (!::rootV.isInitialized || full) return
@@ -261,6 +346,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         else barV?.addView(phThumb, FrameLayout.LayoutParams(tb, tb, Gravity.START or Gravity.CENTER_VERTICAL).apply { leftMargin = d0 })
         (flipV?.layoutParams as? FrameLayout.LayoutParams)?.let { it.rightMargin = if (sideUi) (bandR - Ui.px(this, 48)) / 2 else d0; it.bottomMargin = d0; flipV?.layoutParams = it }
         if (sideUi) { listOf(top, tilesV, rowV, phThumb).forEach { it.bringToFront() }; flipV?.bringToFront() }   // (in the upright column this would change the order)
+        newLook(sideUi)
         main.post { fitSv() }
     }
 
@@ -416,7 +502,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         bar.addView(phBtn, android.widget.FrameLayout.LayoutParams(-2, Ui.px(c, 46), Gravity.CENTER_VERTICAL or Gravity.END))
         fun paintMode() { if (resumeFile != null) shootPhoto = false   // continuing a video: video only
             val ph = shootPhoto; mPhoto.alpha = if (resumeFile != null) 0.35f else 1f
-            mPhoto.setTextColor(if (ph) Ui.GOLD else Ui.SUB); mVideo.setTextColor(if (ph) Ui.SUB else Ui.GOLD)
+            mPhoto.setTextColor(if (ph) Ui.GOLD else Ui.SUB); mVideo.setTextColor(if (ph) Ui.SUB else 0xFFFF6B6B.toInt())
             pauseBtn.visibility = if (ph) View.INVISIBLE else View.VISIBLE; shotBtn?.visibility = View.GONE
             phBtn.visibility = if (ph) View.VISIBLE else View.GONE
             phBtn.text = when (phMode()) { "fast" -> "⚡ " + t("Fast", "Laju"); "night" -> "🌙 " + t("Night", "Malam"); "bokeh" -> "👤 " + t("Portrait", "Potret"); else -> "HDR" }
@@ -436,6 +522,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         root.addView(row); rowV = row
         qBtn = Ui.btn(c, "") {}   // quality lives in Settings
         lookBtn = Ui.btn(c, "") {}; layBtn = Ui.btn(c, "") {}; trBtn = Ui.btn(c, "") {}
+        buildNewLook(c)
         paintChips(); fpsLoop(); afOn = sp.getBoolean("autoframe", false); main.postDelayed(afTick, 500); cmOn = sp.getBoolean("cm", true); main.postDelayed({ colourLoop() }, 2000); main.postDelayed({ visLoop() }, 500)
         main.post { arrangeNow() }
         return root
@@ -493,7 +580,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         if (on) {
             listOfNotNull(topV, stageV, tilesV, rowV, tabV).forEach { (it.parent as? android.view.ViewGroup)?.removeView(it) }
             rootV.removeAllViews(); rootV.addView(st, LinearLayout.LayoutParams(-1, -1)); bandL = 0; bandR = 0; bandB = 0
-            listOfNotNull(chipsV, fpsTx, flipV, fullBtn, if (::phThumb.isInitialized) phThumb else null).forEach { it.visibility = View.GONE }
+            listOfNotNull(chipsV, fpsTx, flipV, fullBtn, if (::phThumb.isInitialized) phThumb else null, flashB, zoomPill, phBtnV).forEach { it.visibility = View.GONE }
             (shutter.parent as? android.view.ViewGroup)?.removeView(shutter)
             st.addView(shutter, FrameLayout.LayoutParams(Ui.px(this, 88), Ui.px(this, 88), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = Ui.px(this@DirectorActivity, 28) })
             val x = Ui.label(this, "✕", 18f, Color.WHITE, true); x.gravity = Gravity.CENTER; x.background = Ui.round(0x88000000.toInt(), Ui.dp(this, 99f)); x.setOnClickListener { setFull(false) }
