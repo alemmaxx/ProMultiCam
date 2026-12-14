@@ -50,7 +50,7 @@ import java.util.Locale
    and the program (style, layout, switch effect, brand) is made on the GPU and recorded by the hardware encoder. */
 class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
     private class Src(val id: String, var name: String, val local: Boolean) {
-        var track: VideoTrack? = null
+        var track: VideoTrack? = null; var loc = ""
         /* colour match: what is grey/white in this camera's picture (its colour cast), how bright it is, and the gains that match it */
         @Volatile var neu: FloatArray? = null; @Volatile var lum = 0f; @Volatile var n = 0; var cg = floatArrayOf(1f, 1f, 1f); var statOn = false; private var at = 0L
         val stat = org.webrtc.VideoSink { f -> val now = android.os.SystemClock.uptimeMillis(); if (now - at < 1500) return@VideoSink; at = now
@@ -290,7 +290,9 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
             val f = Ui.label(c, "", 12f, Color.WHITE, true); val h = Ui.label(c, "", 12f, Color.WHITE, true)
             for (v in listOf(f, h)) { v.background = glass(17f); v.setPadding(Ui.px(c, 12), Ui.px(c, 7), Ui.px(c, 12), Ui.px(c, 7)); v.setOnClickListener { settingsSheet() } }
             ch.addView(f, 0, LinearLayout.LayoutParams(-2, -2).apply { rightMargin = Ui.px(c, 6) }); ch.addView(h, 1, LinearLayout.LayoutParams(-2, -2).apply { rightMargin = Ui.px(c, 6) })
-            fmtPill = f; qPill = h }
+            fmtPill = f; qPill = h
+            val lp0 = Ui.label(c, "", 12f, Color.WHITE, true); lp0.background = glass(17f); lp0.setPadding(Ui.px(c, 12), Ui.px(c, 7), Ui.px(c, 12), Ui.px(c, 7)); lp0.setOnClickListener { toggleLoc() }
+            ch.addView(lp0, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = Ui.px(c, 6) }); locPill = lp0; paintLoc(); main.postDelayed({ myLoc() }, 3000) }
     }
     private fun newLook(sideUi: Boolean) {
         val st = stageV as FrameLayout; val top = topV as LinearLayout; val camT = navMode == "cam"; val px = { n: Int -> Ui.px(this, n) }
@@ -1488,6 +1490,10 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
             "isoEnd" -> isoEnd(s, msg["ok"] == true)
             "wide" -> if (msg["ok"] == false) toast("📱 " + s.name + ": " + t("no ultra-wide lens", "tiada lensa lebar"))
             "hdr" -> if (msg["ok"] == true) toast("📱 " + s.name + ": " + t("phone's own HDR on", "HDR telefon dihidupkan"))
+            "loc" -> { s.loc = (msg["v"] as? String) ?: ""; label(s) }
+            "look" -> (msg["id"] as? String)?.let { id -> val l = Looks.byId(id); if (l.id !in Looks.BASIC && !Auth.isPro) return@let
+                autoLook = false; val oldEv = look.ev; look = l; sp.edit().putString("look", l.id).apply(); prog.setLook(l.f); refreshOverlay(); paintChips(); if (oldEv != l.ev) applyEv()
+                toast("🎨 " + s.name + ": " + lookName(l)) }
             "stat" -> { val b = (msg["batt"] as? Number)?.toInt() ?: -1; if (b in 0..15 && msg["charging"] != true) toast(s.name + ": " + t("battery ", "bateri ") + b + "%") }
         }
     }
@@ -1530,7 +1536,17 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         if (mainSrc == null && s.track != null) setMain(s)
         paintTiles(); paintCode()
     }
-    private fun label(s: Src) { (s.tile?.findViewWithTag<TextView>("lbl"))?.text = s.name }
+    private fun label(s: Src) { (s.tile?.findViewWithTag<TextView>("lbl"))?.let { it.maxLines = 2; it.text = if (s.loc.isNotEmpty()) s.name + "\n📍 " + s.loc else s.name } }
+    /* 📍 location sharing (off by default): area & town of each phone, shown on its tile; only inside the studio */
+    private var locPill: TextView? = null
+    private val locPerm = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> if (ok) { sp.edit().putBoolean("locOn", true).apply(); myLoc() } else toast(t("Location not allowed", "Lokasi tidak dibenarkan")); paintLoc() }
+    private fun toggleLoc() {
+        if (sp.getBoolean("locOn", false)) { sp.edit().putBoolean("locOn", false).apply(); srcs.firstOrNull { it.local }?.let { it.loc = ""; label(it) }; paintLoc(); return }
+        if (Loc.allowed(this)) { sp.edit().putBoolean("locOn", true).apply(); myLoc(); paintLoc() } else locPerm.launch(android.Manifest.permission.ACCESS_COARSE_LOCATION)
+    }
+    private fun paintLoc() { locPill?.let { val on = sp.getBoolean("locOn", false); it.text = "📍 " + t("Location", "Lokasi"); it.setTextColor(if (on) 0xFF6FD4A8.toInt() else Color.WHITE); it.alpha = if (on) 1f else 0.75f } }
+    private fun myLoc() { if (!sp.getBoolean("locOn", false)) return
+        Loc.get(this) { a -> if (a != null) srcs.firstOrNull { it.local }?.let { it.loc = a; label(it) } } }
 
     /* full: tap = main angle. split / small frame: tap another = second view, tap the main one = swap */
     /* change a camera from the Director: front/back, torch, brightness, focus */

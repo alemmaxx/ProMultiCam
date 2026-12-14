@@ -119,6 +119,11 @@ class CameraActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         // the angle label
         labelChip = Ui.label(this, "", 13f, 0xFFE6C27A.toInt(), true); labelChip.gravity = Gravity.CENTER; labelChip.background = glass(17f); labelChip.setPadding(px(12), 0, px(12), 0)
         live.addView(labelChip, FrameLayout.LayoutParams(-2, px(34), Gravity.TOP or Gravity.START).apply { leftMargin = px(16); topMargin = px(70) })
+        locBtn = Ui.label(this, "", 12f, Color.WHITE, true); locBtn.gravity = Gravity.CENTER; locBtn.background = glass(17f); locBtn.setPadding(px(12), 0, px(12), 0); locBtn.setOnClickListener { toggleLoc() }
+        live.addView(locBtn, FrameLayout.LayoutParams(-2, px(34), Gravity.TOP or Gravity.END).apply { rightMargin = px(16); topMargin = px(70) })
+        locTx = Ui.label(this, "", 12f, Color.WHITE); locTx.background = Ui.round(0x8C0C0C0C.toInt(), Ui.dp(this, 14f)); locTx.setPadding(px(10), px(5), px(10), px(5)); locTx.visibility = View.GONE
+        live.addView(locTx, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.START).apply { leftMargin = px(16); topMargin = px(112) })
+        paintLoc()
         usingTx = Ui.label(this, t("The Director is using this camera", "Pengarah sedang guna kamera ini"), 13f, 0xBFFFFFFF.toInt()); usingTx.setShadowLayer(6f, 0f, 1f, Color.BLACK); usingTx.visibility = View.GONE
         live.addView(usingTx, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER_HORIZONTAL or Gravity.TOP).apply { topMargin = (resources.displayMetrics.heightPixels * 0.39f).toInt() })
         // bottom: leave · auto focus · front/back
@@ -127,6 +132,9 @@ class CameraActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         out.setOnClickListener { finish() }
         bar.addView(out, LinearLayout.LayoutParams(-2, px(52)))
         bar.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
+        val vs = android.widget.ImageView(this); vs.setImageResource(R.drawable.ic_palette); vs.setColorFilter(Color.WHITE); vs.background = glass(26f); val vp = px(14); vs.setPadding(vp, vp, vp, vp)
+        vs.contentDescription = t("Visual style", "Gaya visual"); vs.setOnClickListener { lookPick() }
+        bar.addView(vs, LinearLayout.LayoutParams(px(52), px(52)).apply { rightMargin = px(12) })
         val af = Ui.label(this, "AF", 14f, Color.WHITE, true); af.gravity = Gravity.CENTER; af.background = glass(26f); af.contentDescription = t("Auto focus", "Fokus automatik")
         af.setOnClickListener { val c = cam ?: return@setOnClickListener; Focus.tap(c.capturer, 0.5f, 0.5f, c.front, true); toast(t("Auto focus", "Fokus automatik")) }
         bar.addView(af, LinearLayout.LayoutParams(px(52), px(52)))
@@ -209,6 +217,26 @@ class CameraActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         (getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager).hideSoftInputFromWindow(codeIn.windowToken, 0)
         connect()
     }
+    /* 🎨: choose the visual style; the Director's phone puts it on the picture */
+    private fun lookPick() {
+        val ls = Looks.ALL; val names = ls.map { (if (Ui.ms) it.ms else it.en) + if (it.id !in Looks.BASIC && !Auth.isPro) "  👑" else "" }.toTypedArray()
+        androidx.appcompat.app.AlertDialog.Builder(this).setTitle(t("Visual style", "Gaya visual")).setItems(names) { _, i ->
+            val l = ls[i]; if (l.id !in Looks.BASIC && !Auth.isPro) { ProGate.need(this); return@setItems }
+            val d = dataLink; if (d == null) { toast(t("Not connected yet", "Belum bersambung")); return@setItems }
+            d.send(mapOf("t" to "look", "id" to l.id)); toast("🎨 " + names[i]) }.show()
+    }
+    /* 📍 share this phone's area & town with the Director (off by default) */
+    private lateinit var locBtn: TextView; private lateinit var locTx: TextView; private var locNow = ""
+    private val locPerm = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> if (ok) { sp.edit().putBoolean("locOn", true).apply(); sendLoc() } else toast(t("Location not allowed", "Lokasi tidak dibenarkan")); paintLoc() }
+    private fun toggleLoc() {
+        if (sp.getBoolean("locOn", false)) { sp.edit().putBoolean("locOn", false).apply(); locNow = ""; dataLink?.send(mapOf("t" to "loc", "v" to "")); paintLoc(); return }
+        if (Loc.allowed(this)) { sp.edit().putBoolean("locOn", true).apply(); sendLoc(); paintLoc() } else locPerm.launch(android.Manifest.permission.ACCESS_COARSE_LOCATION)
+    }
+    private fun paintLoc() { val on = sp.getBoolean("locOn", false)
+        locBtn.text = "📍 " + t("Location: ", "Lokasi: ") + if (on) t("On", "Hidup") else t("Off", "Mati"); locBtn.setTextColor(if (on) 0xFF6FD4A8.toInt() else Color.WHITE)
+        locTx.visibility = if (on && locNow.isNotEmpty()) View.VISIBLE else View.GONE; locTx.text = "📍 $locNow · " + t("shared with the Director", "dikongsi dengan Pengarah") }
+    private fun sendLoc() { if (!sp.getBoolean("locOn", false)) return
+        Loc.get(this) { a -> if (a != null) { locNow = a; dataLink?.send(mapOf("t" to "loc", "v" to a)) }; paintLoc() } }
     private fun setLive(on: Boolean) { onAir.visibility = if (on) View.VISIBLE else View.GONE; liveRing.visibility = onAir.visibility; usingTx.visibility = onAir.visibility }
     private fun label() = labelIn.text.toString().trim().ifEmpty { Build_name() }
     @Suppress("FunctionName") private fun Build_name() = android.os.Build.MODEL ?: t("Camera", "Kamera")
@@ -246,7 +274,7 @@ class CameraActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
     override fun onOpen(link: PeerLink) {
         if (link !== dataLink) return
         link.send(mapOf("t" to "hello", "name" to label(), "via" to via()))
-        link.send(mapOf("t" to "rot", "v" to 0))
+        link.send(mapOf("t" to "rot", "v" to 0)); main.postDelayed({ sendLoc() }, 800)
         val s = sig ?: return
         val m = PeerLink(s, target, PeerLink.newId("mc_"), "media", this)
         cam?.let { Rtc.tune(m.pc.addTrack(it.track, listOf("pmc"))) }
