@@ -173,7 +173,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         // same rule in both screen modes: upright = 9:16, sideways = 16:9 (not while recording)
         if (side != land && enc == null && resumeFmt == null) { sp.edit().putString("fmt", if (side) "l" else "p").apply(); prog.resize(W, H); sendFmt(); main.post { arrangeNow(); fitSv() } }
     }
-    override fun onConfigurationChanged(c: android.content.res.Configuration) { super.onConfigurationChanged(c); arrange(c.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) }
+    override fun onConfigurationChanged(c: android.content.res.Configuration) { super.onConfigurationChanged(c); if (full) { placeFull(); return }; arrange(c.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) }
     private lateinit var rootV: LinearLayout; private lateinit var topV: View; private lateinit var stageV: View; private lateinit var tilesV: View; private lateinit var rowV: View
     private var flipV: View? = null; private var chipsV: View? = null; private var modesV: LinearLayout? = null; private var barV: FrameLayout? = null
     /* sideways: Photo / Video stacked beside a smaller big button, so the bottom row stays thin */
@@ -478,7 +478,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
                 st.addView(q, FrameLayout.LayoutParams(-2, Ui.px(this, 46), Gravity.BOTTOM or Gravity.END).apply { rightMargin = Ui.px(this@DirectorActivity, 24); bottomMargin = Ui.px(this@DirectorActivity, 48) }); fullQ = q }
             if (android.os.Build.VERSION.SDK_INT >= 30) window.insetsController?.let { it.hide(android.view.WindowInsets.Type.systemBars()); it.systemBarsBehavior = android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE }
             else @Suppress("DEPRECATION") { window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY }
-            main.post { fitSv() }
+            placeFull()
         } else {
             fullX?.let { st.removeView(it) }; fullX = null; fullVs?.let { st.removeView(it) }; fullVs = null; fullQ?.let { st.removeView(it) }; fullQ = null
             (shutter.parent as? android.view.ViewGroup)?.removeView(shutter)
@@ -489,6 +489,25 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         }
     }
     private var fullVs: View? = null; private var fullQ: View? = null
+    /* full screen buttons: sideways = all in one column on the right (picture moves left); upright = along the bottom */
+    private fun placeFull() {
+        if (!full) return
+        val land = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+        fun lp(v: View?, f: (FrameLayout.LayoutParams) -> Unit) { v ?: return; val l = v.layoutParams as? FrameLayout.LayoutParams ?: return; l.leftMargin = 0; l.rightMargin = 0; l.topMargin = 0; l.bottomMargin = 0; f(l); v.layoutParams = l }
+        val px = { n: Int -> Ui.px(this, n) }
+        if (land) {
+            bandL = 0; bandR = px(116); bandB = 0
+            lp(shutter) { it.gravity = Gravity.CENTER_VERTICAL or Gravity.END; it.rightMargin = px(14) }
+            lp(fullVs) { it.gravity = Gravity.BOTTOM or Gravity.END; it.rightMargin = px(32); it.bottomMargin = px(18) }
+            lp(fullQ) { it.gravity = Gravity.TOP or Gravity.END; it.rightMargin = px(14); it.topMargin = px(68) }
+        } else {
+            bandL = 0; bandR = 0; bandB = 0
+            lp(shutter) { it.gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL; it.bottomMargin = px(28) }
+            lp(fullVs) { it.gravity = Gravity.BOTTOM or Gravity.START; it.leftMargin = px(28); it.bottomMargin = px(46) }
+            lp(fullQ) { it.gravity = Gravity.BOTTOM or Gravity.END; it.rightMargin = px(24); it.bottomMargin = px(48) }
+        }
+        main.post { fitSv() }
+    }
     private var bandL = 0; private var bandR = 0; private var bandB = 0   // sideways: room kept for the buttons
     private fun fitSv() { val sv = mainSv ?: return; val st = sv.parent as? View ?: return; val sw = st.width - bandL - bandR; val sh = st.height - bandB; if (sw <= 0 || sh <= 0) return
         val tn = prog.pvRot == 90 || prog.pvRot == 270; val aw = if (tn) H else W; val ah = if (tn) W else H
