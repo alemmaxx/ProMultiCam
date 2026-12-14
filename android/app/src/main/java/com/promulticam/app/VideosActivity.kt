@@ -66,7 +66,7 @@ class VideosActivity : AppCompatActivity() {
         tabs.removeAllViews(); val d = Ui.px(this, 6)
         val nv = Store.list(this).size; val np = Photo.list(this).size
         tabs.addView(Ui.pill(this, "🎬 " + t("Videos", "Video") + " ($nv)", !photosTab) { photosTab = false; load() }, LinearLayout.LayoutParams(0, Ui.px(this, 52), 1f).apply { rightMargin = d })
-        tabs.addView(Ui.pill(this, "📷 " + t("Photos", "Gambar") + " ($np)", photosTab) { photosTab = true; load() }, LinearLayout.LayoutParams(0, Ui.px(this, 38), 1f))
+        tabs.addView(Ui.pill(this, "📷 " + t("Photos", "Gambar") + " ($np)", photosTab) { photosTab = true; load() }, LinearLayout.LayoutParams(0, Ui.px(this, 52), 1f))
     }
     /* photo boxes, 3 per row; tap to view, zoom, save, share or delete */
     private fun loadPhotos() {
