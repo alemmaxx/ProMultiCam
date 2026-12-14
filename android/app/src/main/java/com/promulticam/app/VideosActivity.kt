@@ -49,7 +49,7 @@ class VideosActivity : AppCompatActivity() {
         val tools = listOf(btn("Import") { importer.launch(PickMedia.Req(true, "all", saved = false)) }, btn(t("Join", "Gabung")) { joinPicked() }, draftBtn,
             btn("Template") { startActivity(android.content.Intent(this, TemplatePickActivity::class.java)) })
         tools.forEachIndexed { i, v -> v.textSize = 13f; v.setTextColor(Ui.GOLD2); r1.addView(v, LinearLayout.LayoutParams(0, Ui.px(this, 40), 1f).apply { if (i < 3) rightMargin = d / 2 }) }
-        root.addView(r1, LinearLayout.LayoutParams(-1, -2).apply { topMargin = d })
+        root.addView(r1, LinearLayout.LayoutParams(-1, -2).apply { topMargin = d }); toolsRow = r1
         hint = Ui.hint(this, t("Tick 2 or more, then Join.", "Tanda 2 atau lebih, kemudian Gabung."))
         root.addView(hint)
         val sv = ScrollView(this); list = LinearLayout(this); list.orientation = LinearLayout.VERTICAL; sv.addView(list)
@@ -58,7 +58,7 @@ class VideosActivity : AppCompatActivity() {
         setContentView(root)
     }
     override fun onResume() { super.onResume(); load(); val n = Drafts.list(this).size; draftBtn.text = t("Drafts", "Draf") + if (n > 0) " ($n)" else "" }
-    private lateinit var draftBtn: Button
+    private lateinit var draftBtn: Button; private var toolsRow: android.view.View? = null
     private lateinit var tabs: LinearLayout
     private lateinit var hint: android.view.View
     private var photosTab = false
@@ -103,7 +103,7 @@ class VideosActivity : AppCompatActivity() {
     private fun durSec(f: File): Long = try { MediaMetadataRetriever().run { setDataSource(f.absolutePath); val v = extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLong() ?: 0; release(); v / 1000 } } catch (e: Exception) { 0 }
 
     private fun load() {
-        list.removeAllViews(); picked.clear(); drawTabs(); hint.visibility = if (photosTab) android.view.View.GONE else android.view.View.VISIBLE
+        list.removeAllViews(); picked.clear(); drawTabs(); hint.visibility = if (photosTab) android.view.View.GONE else android.view.View.VISIBLE; toolsRow?.visibility = hint.visibility
         if (photosTab) { loadPhotos(); return }
         val vs = Store.list(this)
         val d = Ui.px(this, 10)

@@ -164,7 +164,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         modesV?.visibility = if (cam) View.GONE else View.VISIBLE
         tilesV.visibility = if (cam) View.GONE else View.VISIBLE
         if (tabV == null) tabV = Tabs.bar(this, Tabs.CAM)
-        arrangeNow()
+        arrangeNow(); if (::phThumb.isInitialized) refreshThumb()
     }
     /* ---------- turning the phone (like the web): the screen turns, and when not recording the video format follows so the logo and names sit right ---------- */
     private lateinit var turn: Turn
@@ -291,7 +291,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         at(pauseBtn, Gravity.START or Gravity.CENTER_VERTICAL) { it.width = px(72); it.height = px(48) }
         pauseBtn.background = glass(24f); pauseBtn.setTextColor(Color.WHITE)
         at(phThumb, Gravity.START or Gravity.CENTER_VERTICAL) { it.width = px(48); it.height = px(48) }
-        phThumb.visibility = if (camT) View.VISIBLE else View.GONE
+        if (camT) phThumb.visibility = if (phThumb.drawable != null) View.VISIBLE else View.GONE else paintThumbPause()
         flipV?.background = glass(24f)
         at(flipV, Gravity.BOTTOM or Gravity.END) { it.rightMargin = px(20); it.bottomMargin = bot + px(4) + px(26); it.width = px(48); it.height = px(48) }
         zoomPill?.visibility = View.VISIBLE
@@ -449,7 +449,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         // the last photo, small, like a phone camera: tap to look, then save / share / delete
         phThumb = android.widget.ImageView(c); phThumb.scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
         phThumb.background = Ui.round(0xFF000000.toInt(), Ui.dp(c, 10f), Ui.GOLD, Ui.px(c, 2)); phThumb.setPadding(Ui.px(c, 2), Ui.px(c, 2), Ui.px(c, 2), Ui.px(c, 2)); phThumb.clipToOutline = true
-        phThumb.setOnClickListener { photoViewer(0) }
+        phThumb.setOnClickListener { if (navMode == "vid") startActivity(Intent(c, VideosActivity::class.java)) else photoViewer(0) }
         stage.addView(phThumb, Ui.fl(Ui.px(c, 54), Ui.px(c, 54), Gravity.BOTTOM or Gravity.START).apply { leftMargin = d; bottomMargin = d })
         refreshThumb()
         // zoom: upright slider on the right, like the web
@@ -503,7 +503,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         fun paintMode() { if (resumeFile != null) shootPhoto = false   // continuing a video: video only
             val ph = shootPhoto; mPhoto.alpha = if (resumeFile != null) 0.35f else 1f
             mPhoto.setTextColor(if (ph) Ui.GOLD else Ui.SUB); mVideo.setTextColor(if (ph) Ui.SUB else 0xFFFF6B6B.toInt())
-            pauseBtn.visibility = if (ph) View.INVISIBLE else View.VISIBLE; shotBtn?.visibility = View.GONE
+            pauseBtn.visibility = if (ph) View.INVISIBLE else View.VISIBLE; shotBtn?.visibility = View.GONE; paintThumbPause()
             phBtn.visibility = if (ph) View.VISIBLE else View.GONE
             phBtn.text = when (phMode()) { "fast" -> "⚡ " + t("Fast", "Laju"); "night" -> "🌙 " + t("Night", "Malam"); "bokeh" -> "👤 " + t("Portrait", "Potret"); else -> "HDR" }
             paintShutter() }
@@ -1182,8 +1182,19 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
     }
     private lateinit var phThumb: android.widget.ImageView
     private fun refreshThumb() {
-        Thread { val f = Photo.list(this).firstOrNull(); val b = f?.let { Photo.thumb(it, 160) }
-            main.post { if (b != null) { phThumb.setImageBitmap(b); phThumb.visibility = if (enc != null) View.GONE else View.VISIBLE } else { phThumb.setImageDrawable(null); phThumb.visibility = View.GONE } } }.start()
+        val vid = navMode == "vid"
+        Thread { val b = if (vid) Store.list(this).firstOrNull()?.let { f -> try { android.media.MediaMetadataRetriever().run { setDataSource(f.absolutePath); val x = getFrameAtTime(500_000); release(); x } } catch (e: Exception) { null } }
+                else Photo.list(this).firstOrNull()?.let { Photo.thumb(it, 160) }
+            main.post { if (vid != (navMode == "vid")) return@post
+                if (b != null) { phThumb.setImageBitmap(b); phThumb.visibility = if (enc != null) View.GONE else View.VISIBLE } else { phThumb.setImageDrawable(null); phThumb.visibility = View.GONE }
+                paintThumbPause() } }.start()
+    }
+    /* video recorder: the last video sits left of the logo; while recording, Pause takes its place */
+    private fun paintThumbPause() {
+        if (navMode != "vid" || !::phThumb.isInitialized || full) return
+        val rec = enc != null
+        phThumb.visibility = if (!rec && phThumb.drawable != null) View.VISIBLE else View.GONE
+        if (!shootPhoto) pauseBtn.visibility = if (rec) View.VISIBLE else View.INVISIBLE
     }
     private fun kept(jpeg: ByteArray?): Boolean {
         val f = jpeg?.let { Photo.keep(this, it, brand.title.ifEmpty { "Photo" }) } ?: return false
@@ -1578,7 +1589,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         if (sp.getBoolean("intro", false)) { prog.setOverlay(brand.card(W, H, false, sp.getString("introSub", "") ?: "")); main.postDelayed({ if (enc === e && !ending) refreshOverlay() }, 3000) }
         recStart = System.currentTimeMillis(); pausedMs = 0; pauseAt = 0; ending = false
         isoStart()
-        recBtn.text = "■ " + t("Stop", "Tamat"); pauseBtn.isEnabled = true; pauseBtn.alpha = 1f; qBtn.isEnabled = false
+        recBtn.text = "■ " + t("Stop", "Tamat"); pauseBtn.isEnabled = true; pauseBtn.alpha = 1f; paintThumbPause(); qBtn.isEnabled = false
         timeTx.visibility = View.VISIBLE; tick()
         sendLive(); srcs.forEach { it.data?.send(mapOf("t" to "q", "hi" to true)) }
     }
@@ -1770,7 +1781,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         if (ok) (base ?: part)?.let { sp.edit().putInt("pc_" + it.name, partN).apply() }   // how many parts the video has (Custom effects)
         if (ok && base != null && part != null) joinInto(base, part)
         if (resumeFile != null && useStill()) { prog.holdLast(); stillReady = true }
-        recBtn.isEnabled = true; recBtn.text = "● " + t("Start Recording", "Mula Rakam"); pauseBtn.isEnabled = false; pauseBtn.alpha = 0.5f; pauseBtn.text = "‖ " + t("Pause", "Jeda"); qBtn.isEnabled = true
+        recBtn.isEnabled = true; recBtn.text = "● " + t("Start Recording", "Mula Rakam"); pauseBtn.isEnabled = false; pauseBtn.alpha = 0.5f; pauseBtn.text = "‖ " + t("Pause", "Jeda"); main.postDelayed({ refreshThumb() }, 1500); qBtn.isEnabled = true
         timeTx.visibility = View.GONE
         sendLive(); srcs.forEach { it.data?.send(mapOf("t" to "q", "hi" to false)) }
         toast(if (ok) t("✅ Saved in Videos. Tap Save to Phone for your gallery.", "✅ Disimpan dalam Video. Tekan Simpan ke Telefon untuk galeri.") else t("Recording failed", "Rakaman gagal"))
