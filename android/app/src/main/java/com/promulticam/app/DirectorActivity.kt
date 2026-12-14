@@ -146,6 +146,46 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         onBackPressedDispatcher.addCallback(this, navBack)
         onBackPressedDispatcher.addCallback(this, fullBack)
         applyNav()
+        if (intent.getBooleanExtra("tplRec", false)) main.postDelayed({ guideOn() }, 400)
+    }
+    /* ---------- record with a template: one part at a time, then the editor makes the video ---------- */
+    private var guideV: LinearLayout? = null; private var guiding = false
+    private fun guideOn() {
+        val o = TplRec.load(this) ?: return; if (TplRec.parts(o) == 0) return
+        if (resumeFile != null) { resumeFile = null; paintModeFn?.invoke() }
+        guiding = true; paintGuide()
+    }
+    private fun guideOff() { guiding = false; guideV?.visibility = View.GONE }
+    private fun paintGuide() {
+        val st = stageV as FrameLayout; val px = { n: Int -> Ui.px(this, n) }
+        val o = TplRec.load(this); if (!guiding || o == null) { guideOff(); return }
+        val n = TplRec.parts(o); val k = TplRec.files(o).size
+        if (k >= n) { guideOff(); return }
+        val g = guideV ?: LinearLayout(this).also { v -> v.orientation = LinearLayout.VERTICAL; v.background = Ui.round(0xCC141210.toInt(), Ui.dp(this, 16f), 0x55E6C27A, px(1))
+            v.setPadding(px(14), px(10), px(14), px(12)); guideV = v
+            st.addView(v, FrameLayout.LayoutParams(-1, -2, Gravity.TOP).apply { leftMargin = px(16); rightMargin = px(16); topMargin = px(116) }) }
+        g.removeAllViews(); g.visibility = View.VISIBLE; g.bringToFront()
+        val hd = LinearLayout(this); hd.gravity = Gravity.CENTER_VERTICAL
+        hd.addView(Ui.label(this, o.optString("name").uppercase() + "  ·  " + (k + 1) + " / " + n, 12f, 0xFFE6C27A.toInt(), true).apply { letterSpacing = 0.08f }, LinearLayout.LayoutParams(0, -2, 1f))
+        if (k > 0) hd.addView(Ui.label(this, "↶ " + t("Redo", "Ulang"), 12f, Color.WHITE, true).apply { setPadding(px(8), px(4), px(8), px(4)); setOnClickListener {
+            if (enc != null) return@setOnClickListener; TplRec.undo(this@DirectorActivity); paintGuide() } })
+        hd.addView(Ui.label(this, "✕", 15f, Color.WHITE, true).apply { setPadding(px(10), px(4), px(4), px(4)); setOnClickListener {
+            if (enc != null) return@setOnClickListener; guideOff(); toast(t("Kept as a draft — Template to continue", "Disimpan sebagai draf — tekan Template untuk sambung")) } })
+        g.addView(hd)
+        val pt = TplRec.partText(o, k).ifEmpty { t("Part", "Bahagian") + " ${k + 1}" }
+        g.addView(Ui.label(this, pt, 17f, Color.WHITE, true), Ui.lp(this, 4))
+        g.addView(Ui.label(this, t("Record about ", "Rakam lebih kurang ") + String.format(Locale.US, "%.0f", maxOf(2.0, TplRec.partSecs(o, k) * 2)) + t(" s", " saat"), 12f, 0xFFB8AC9A.toInt()), Ui.lp(this, 2))
+        val bar = LinearLayout(this)
+        for (i in 0 until n) bar.addView(View(this).apply { background = Ui.round(when { i < k -> 0xFFE6C27A.toInt(); i == k -> 0xFF8A7448.toInt(); else -> 0x33FFFFFF }, Ui.dp(this@DirectorActivity, 2f)) },
+            LinearLayout.LayoutParams(0, px(4), 1f).apply { if (i > 0) leftMargin = px(4) })
+        g.addView(bar, Ui.lp(this, 8))
+    }
+    private fun guidePartDone(f: File) {
+        TplRec.add(this, f.absolutePath); val o = TplRec.load(this) ?: return
+        val n = TplRec.parts(o); val k = TplRec.files(o).size
+        if (k < n) { paintGuide(); toast(t("Part $k done — next: part ${k + 1}", "Bahagian $k siap — seterusnya bahagian ${k + 1}")); return }
+        guideOff(); toast(t("All parts done — making the video…", "Semua bahagian siap — membuat video…"))
+        main.postDelayed({ startActivity(Intent(this, EditorActivity::class.java).putExtra("tplFill", true)) }, 600)
     }
     /* ---------- the new layout: "cam" = Camera tab (photos only, tabs at the bottom); "vid" = video recorder opened from Studio ---------- */
     private var navMode = "vid"; private var tabV: View? = null; private var setModeFn: ((Boolean) -> Unit)? = null
@@ -170,6 +210,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
     private lateinit var turn: Turn
     /* "Continue" from Videos comes back to this same Director (no second Director behind it) */
     override fun onNewIntent(i: Intent) { super.onNewIntent(i)
+        if (i.getBooleanExtra("tplRec", false)) main.postDelayed({ guideOn() }, 300) else if (i.getStringExtra("mode") != null || i.getStringExtra("resume") != null) guideOff()
         val nm = if (i.getStringExtra("resume") != null) "vid" else i.getStringExtra("mode")
         if (nm != null && nm != navMode) { if (enc != null) toast(t("Stop recording first", "Tamatkan rakaman dahulu")) else { navMode = nm; applyNav() } }
         i.getStringExtra("resume")?.let { if (enc == null) { resumeFile = File(it); paintModeFn?.invoke(); stillReady = false; main.postDelayed({ loadStill(); lockResumeFmt() }, 300); toast(t("Continue: the next recording joins this video", "Sambung: rakaman seterusnya masuk ke video ini")) } } }
@@ -1790,6 +1831,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         val base = resumeFile
         if (ok) (base ?: part)?.let { sp.edit().putInt("pc_" + it.name, partN).apply() }   // how many parts the video has (Custom effects)
         if (ok && base != null && part != null) joinInto(base, part)
+        if (ok && base == null && part != null && guiding) main.postDelayed({ guidePartDone(part) }, 300)
         if (resumeFile != null && useStill()) { prog.holdLast(); stillReady = true }
         recBtn.isEnabled = true; recBtn.text = "● " + t("Start Recording", "Mula Rakam"); pauseBtn.isEnabled = false; pauseBtn.alpha = 0.5f; pauseBtn.text = "‖ " + t("Pause", "Jeda"); main.postDelayed({ refreshThumb() }, 1500); qBtn.isEnabled = true
         timeTx.visibility = View.GONE

@@ -3,6 +3,7 @@ package com.promulticam.app
 
 import android.content.ContentValues
 import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
@@ -398,7 +399,13 @@ class EditorActivity : AppCompatActivity() {
         val f = if (fn.isNotEmpty()) File(Store.dir(this), File(fn).name) else null
         val dId = intent.getStringExtra("draft") ?: ""
         val many = intent.getStringArrayExtra("fs")?.map { File(Store.dir(this), File(it).name) }?.filter { it.exists() } ?: emptyList()
-        if (many.size >= 2) {   // join videos of different sizes: one after another, saved as a new video
+        val fillSt = if (intent.getBooleanExtra("tplFill", false)) TplRec.load(this) else null
+        if (fillSt != null) {   // all parts of a template recorded: make the video
+            draftId = "n_" + System.currentTimeMillis()
+            val item = Templates.Item(fillSt.optString("id"), fillSt.optString("name"), fillSt.getJSONObject("j"), "built")
+            val us = TplRec.files(fillSt).map { Uri.fromFile(File(it)) }; TplRec.clear(this)
+            main.post { if (!isFinishing) applyTemplate(item, us) } }
+        else if (many.size >= 2) {   // join videos of different sizes: one after another, saved as a new video
             draftId = "n_" + System.currentTimeMillis()
             many.forEachIndexed { k, mf -> val (w, h, du) = probe(mf); if (k == 0) setFormat(w, h); clips.add(Clip(mf, 0, du, false).also { it.fileDur = du }) }
             rebuild(0) }
@@ -406,7 +413,7 @@ class EditorActivity : AppCompatActivity() {
         else if (f != null && f.exists()) { orig = f; draftId = "f_" + f.nameWithoutExtension; val (w, h, du) = probe(f); setFormat(w, h); clips.add(Clip(f, 0, du, false).also { it.fileDur = du }); rebuild(0)
             if (Drafts.exists(this, draftId)) AlertDialog.Builder(this).setMessage(t("You have an unfinished edit of this video. Continue it?", "Ada suntingan belum siap untuk video ini. Sambung?"))
                 .setPositiveButton(t("Continue", "Sambung")) { _, _ -> openDraft(draftId) }.setNegativeButton(t("Start again", "Mula semula")) { _, _ -> Drafts.delete(this, draftId) }.show() }
-        else { draftId = "n_" + System.currentTimeMillis(); if (intent.getBooleanExtra("tpl", false)) main.post { if (!isFinishing) templateSheet() }   // gallery at once, over the editor
+        else { draftId = "n_" + System.currentTimeMillis(); if (intent.getBooleanExtra("tpl", false) || recMode) main.post { if (!isFinishing) templateSheet() }   // gallery at once, over the editor
             else main.postDelayed({ if (!isFinishing) askAdd(true) }, 300) }
         mainTools()
     }
@@ -873,6 +880,7 @@ class EditorActivity : AppCompatActivity() {
     private val covers = HashMap<String, Bitmap>(); private var tplChose: (() -> Unit)? = null
     private fun templateSheet() {
         val s = Ui.sheet(this, t("Templates", "Templat")); val b = s.body; val d = Ui.px(this, 8)
+        if (recMode) s.dialog.setOnDismissListener { if (!recPicked) finish() }
         // save / share the current edit
         if (clips.isNotEmpty() && clips.none { it.img == "slot" }) {
             val r = LinearLayout(this); r.orientation = LinearLayout.HORIZONTAL
@@ -1032,7 +1040,26 @@ class EditorActivity : AppCompatActivity() {
         AlertDialog.Builder(this).setTitle(t("Name", "Nama")).setView(LinearLayout(this).apply { setPadding(Ui.px(this@EditorActivity, 20), Ui.px(this@EditorActivity, 8), Ui.px(this@EditorActivity, 20), 0); addView(e, LinearLayout.LayoutParams(-1, -2)) })
             .setPositiveButton("OK") { _, _ -> val n = e.text.toString().trim(); if (n.isNotEmpty()) f(n.take(40)) }.setNegativeButton(t("Cancel", "Batal"), null).show()
     }
-    private fun useTemplate(it: Templates.Item) { applyTemplate(it, emptyList()) }   // opens at once with empty boxes; tap a box to choose
+    private fun useTemplate(it: Templates.Item) { if (recMode) { recPicked = true; askWords(it) } else applyTemplate(it, emptyList()) }
+    /* "Record with a template": the person picks a template here, may change its words, then records it part by part */
+    private val recMode by lazy { intent.getBooleanExtra("pickRec", false) }
+    private var recPicked = false
+    private fun askWords(it: Templates.Item) {
+        val j = org.json.JSONObject(it.j.toString()); val ls = j.optJSONArray("layers") ?: org.json.JSONArray()
+        val s = Ui.sheet(this, t("Change words", "Ubah teks"))
+        s.body.addView(Ui.hint(this, t("Order, effects, timing & music stay the same. Only the words change.", "Susunan, kesan, masa & muzik kekal sama. Cuma teks berubah.")))
+        val eds = ArrayList<Pair<Int, android.widget.EditText>>()
+        for (i in 0 until ls.length()) { val l = ls.optJSONObject(i) ?: continue; if (l.optString("kind") != "text") continue
+            val e = Ui.input(this, "", l.optString("text")); eds.add(i to e); s.body.addView(e, Ui.lp(this, 8)) }
+        if (eds.isEmpty()) s.body.addView(Ui.hint(this, t("This template has no words.", "Template ini tiada teks.")))
+        val n = j.optJSONArray("slots")?.length() ?: 0
+        s.body.addView(Ui.btn(this, "● " + t("Record", "Rakam") + " ($n " + t("parts", "bahagian") + ")", true) {
+            eds.forEach { (i, e) -> ls.optJSONObject(i)?.put("text", e.text.toString()) }
+            TplRec.start(this, it.id, it.name, j); s.dialog.dismiss()
+            startActivity(Intent(this, DirectorActivity::class.java).putExtra("mode", "vid").putExtra("tplRec", true).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)); finish() }, Ui.lp(this, 14))
+        s.dialog.setOnCancelListener { finish() }
+        s.dialog.show()
+    }   // opens at once with empty boxes; tap a box to choose
     /* an empty box of a template: "+ tap to choose" */
     /* a box of a template shows a cartoon example (so the video looks finished) with a small "tap to change" label */
     private fun slotPic(cat: String, k: Int, w: Int, h: Int, kind: String = ""): Bitmap {
