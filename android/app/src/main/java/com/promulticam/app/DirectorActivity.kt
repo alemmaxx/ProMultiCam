@@ -133,7 +133,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         brand = Brand(this); brand.refresh()
         autoLook = sp.getString("look", "auto") == "auto" && Auth.isPro
         look = Looks.byId(if (autoLook) "supermassive" else sp.getString("look", "supermassive"))
-        main.postDelayed(autoTick, 2500)
+        main.postDelayed(autoTick, 2500); main.postDelayed(wmTick, 4000)
         blMode = sp.getString("bl", "auto") ?: "auto"; if (blMode == "on") main.postDelayed({ blSet(true) }, 1500)
         resumeFile = intent.getStringExtra("resume")?.let { File(it) }
         main.postDelayed({ loadStill(); lockResumeFmt() }, 800)
@@ -547,7 +547,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         pauseBtn.textSize = 13f; pauseBtn.minWidth = 0; pauseBtn.minimumWidth = 0
         bar.addView(pauseBtn, android.widget.FrameLayout.LayoutParams(-2, Ui.px(c, 46), Gravity.CENTER_VERTICAL or Gravity.END))
         // Photo mode: quick switch ⚡ Fast <-> HDR (where Pause sits in Video mode)
-        val phBtn = Ui.btn(c, "") { sp.edit().putString("phMode2", if (phMode() == "fast") "hdr" else "fast").apply(); paintModeFn?.invoke()
+        val phBtn = Ui.btn(c, "") { if (phMode() == "fast" && !Auth.isPro) { needPro(); return@btn }; sp.edit().putString("phMode2", if (phMode() == "fast") "hdr" else "fast").apply(); paintModeFn?.invoke()
             toast(if (phMode() == "fast") t("⚡ Fast: instant", "⚡ Laju: terus jadi") else t("HDR: sharper, hold ~2 s", "HDR: lebih tajam, pegang ~2 saat")) }
         phBtn.textSize = 13f; phBtn.minWidth = 0; phBtn.minimumWidth = 0; phBtnV = phBtn
         bar.addView(phBtn, android.widget.FrameLayout.LayoutParams(-2, Ui.px(c, 46), Gravity.CENTER_VERTICAL or Gravity.END))
@@ -795,7 +795,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         s.body.addView(autoB, Ui.lp(this, 4))
         Looks.ALL.forEachIndexed { i, l ->
             val b = Ui.pill(this, lookName(l), l === look && !autoLook) {
-                if (l.id != "std" && !Auth.isPro) { needPro(); return@pill }
+                if (l.id !in Looks.BASIC && !Auth.isPro) { needPro(); return@pill }
                 autoLook = false; autoB?.let { Ui.setPill(this, it, false) }
                 val oldEv = look.ev; look = l; sp.edit().putString("look", l.id).apply(); prog.setLook(l.f); refreshOverlay(); paintChips(); if (oldEv != l.ev) applyEv()
                 pills.forEachIndexed { j, p -> Ui.setPill(this, p, Looks.ALL[j] === look) }
@@ -1337,6 +1337,9 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
             main.post { if (!ok) toast(t("Could not take the photo", "Gambar tak dapat diambil")) } }.start()
     }
 
+    /* Basic plan: the ProMultiCam mark moves to a new place every 4 s, so it is hard to cut or blur away */
+    private val wmTick = object : Runnable { override fun run() { if (stopped) return
+        if (!Auth.isPro && ::prog.isInitialized) prog.setOverlay(brand.render(W, H, look)); main.postDelayed(this, 4000) } }
     private fun refreshOverlay() {
         fadeGen++
         brand.speaker = mainSrc?.name ?: ""

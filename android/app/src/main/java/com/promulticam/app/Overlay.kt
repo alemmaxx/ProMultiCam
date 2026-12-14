@@ -312,11 +312,16 @@ object Overlay {
     }
 
     private fun watermark(W: Float, H: Float, S: Float, m: Float, barH: Float) {
-        val fs = Math.round(S / 30).toFloat(); p.typeface = face(i.ctx, "bricolage", 800); p.textSize = fs
-        val txt = "ProMultiCam"; val x = W - m; val y = H - m - barH - Math.round(H * (if (H > W) 0.02f else 0f))
-        val tw = p.measureText(txt)
-        rr(x - tw - fs * 1.6f, y - fs * 1.2f, tw + fs * 2.1f, fs * 1.6f, fs * 0.4f, 0x5E0E0E0F)
-        fill.color = 0xBFD9776B.toInt(); fill.style = Paint.Style.FILL; g.drawCircle(x - tw - fs * 0.8f, y - fs * 0.4f, fs * 0.28f, fill)
-        text(txt, x, y, 0xBFFFFFFF.toInt(), Paint.Align.RIGHT)
+        // the logo + name, half see-through, medium size; its place changes every 4 s (top, middle, bottom, left, right)
+        val fs = Math.round(S / 22).toFloat(); p.typeface = face(i.ctx, "bricolage", 800); p.textSize = fs
+        val txt = "ProMultiCam"; val tw = p.measureText(txt); val lw = fs * 1.9f; val bw = lw + fs * 0.4f + tw; val bh = fs * 1.6f
+        val slot = ((android.os.SystemClock.elapsedRealtime() / 4000) % 5).toInt()
+        val (bx, by) = when (slot) { 0 -> (W - bw) / 2 to H * 0.16f; 1 -> (W - bw) / 2 to H * 0.5f; 2 -> (W - bw) / 2 to H * 0.8f - barH; 3 -> m to H * 0.33f; else -> W - m - bw to H * 0.66f }
+        fill.style = Paint.Style.STROKE; fill.strokeWidth = fs * 0.12f
+        val k = fs / 34f
+        fun frame(x: Float, y: Float, c: Int, solid: Boolean) { fill.color = c; fill.style = if (solid) Paint.Style.FILL else Paint.Style.STROKE; g.drawRoundRect(bx + x * k, by - bh / 2 + y * k, bx + (x + 30) * k, by - bh / 2 + (y + 23) * k, 6 * k, 6 * k, fill) }
+        frame(0f, 0f, 0x8C9FB3D9.toInt(), false); frame(9f, 7f, 0x8CD8D2C8.toInt(), false); frame(18f, 14f, 0x8CE5383B.toInt(), true)
+        fill.style = Paint.Style.FILL
+        text(txt, bx + lw + fs * 0.4f, by + fs * 0.35f, 0x8CFFFFFF.toInt(), Paint.Align.LEFT)
     }
 }

@@ -38,13 +38,13 @@ class StudioActivity : AppCompatActivity() {
         // two ways to record
         col.addView(hero(R.drawable.ic_logo, t("Plain recording", "Rakam biasa"), t("Record yourself · can Continue", "Rakam sendiri · boleh Sambung"), false) { goVideo() }, Ui.lp(c, 12))
         col.addView(hero(R.drawable.ic_studio, t("Record with a template", "Rakam ikut template"), t("Pick a template first · follow the steps", "Pilih template dulu · ikut langkah"), true) {
-            startActivity(Intent(c, TemplatePickActivity::class.java)) }, Ui.lp(c, 10))
+            if (!ProGate.need(this)) startActivity(Intent(c, TemplatePickActivity::class.java)) }, Ui.lp(c, 10))
 
         // tools
         val g = LinearLayout(c); g.orientation = LinearLayout.HORIZONTAL
         val tools = listOf(Triple(R.drawable.ic_camera, t("Multi-camera", "Multi-kamera")) { goVideo() },
-            Triple(R.drawable.ic_studio, "Editor") { Nav.open(this, "edit") },
-            Triple(R.drawable.ic_link, t("Join", "Gabung")) { Tabs.go(this, Tabs.GALLERY) })
+            Triple(R.drawable.ic_studio, "Editor") { if (!ProGate.need(this)) Nav.open(this, "edit") },
+            Triple(R.drawable.ic_link, t("Join", "Gabung")) { if (!ProGate.need(this)) Tabs.go(this, Tabs.GALLERY) })
         tools.forEachIndexed { i, (ic, l, f) ->
             val b = LinearLayout(c); b.orientation = LinearLayout.VERTICAL; b.gravity = Gravity.CENTER
             b.background = Ui.round(0xFF151515.toInt(), Ui.dp(c, 18f), 0xFF242424.toInt(), Ui.px(c, 1))

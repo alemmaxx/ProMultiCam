@@ -133,8 +133,8 @@ class VideosActivity : AppCompatActivity() {
                 mini("▶", t("Play", "Tonton")) { startActivity(Intent(this, PlayerActivity::class.java).putExtra("path", f.absolutePath)) },
                 mini("⬇", t("Save", "Simpan"), 0xFF1A1408.toInt(), Ui.GOLD) { saveToPhone(f) },
                 mini("↗", t("Share", "Kongsi")) { share(f) },
-                mini("⏩", t("Continue", "Sambung")) { startActivity(Intent(this, DirectorActivity::class.java).putExtra("resume", f.absolutePath).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)) },
-                mini("✎", "Edit") { Nav.open(this, "edit", f.name) },
+                mini("⏩", t("Continue", "Sambung")) { if (ProGate.need(this)) return@mini; startActivity(Intent(this, DirectorActivity::class.java).putExtra("resume", f.absolutePath).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)) },
+                mini("✎", "Edit") { if (!ProGate.need(this)) Nav.open(this, "edit", f.name) },
                 mini("🗑", t("Delete", "Padam"), 0xFFFF8A80.toInt(), 0xFF3A1D1B.toInt()) { del(f) })
             btns.forEachIndexed { i, x -> row.addView(x, LinearLayout.LayoutParams(0, Ui.px(this, 46), 1f).apply { if (i > 0) leftMargin = Ui.px(this@VideosActivity, 4) }) }
             list.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = Ui.px(this@VideosActivity, 6) })
@@ -166,7 +166,7 @@ class VideosActivity : AppCompatActivity() {
         }.start()
     }
 
-    private fun joinPicked() {
+    private fun joinPicked() { if (ProGate.need(this)) return
         if (picked.size < 2) { toast(t("Tick 2 or more videos", "Tanda 2 video atau lebih")); return }
         val parts = picked.toList().sortedBy { it.lastModified() }
         toast(t("Joining…", "Menggabung…"))

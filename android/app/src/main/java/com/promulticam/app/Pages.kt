@@ -42,6 +42,15 @@ import java.util.Date
 import java.util.Locale
 
 /* Where every button of the app goes. Everything is inside the app (no web pages). */
+/* Pro-only features on the Basic plan: say so and open Plans */
+object ProGate {
+    fun need(a: AppCompatActivity): Boolean {
+        if (Auth.isPro) return false
+        androidx.appcompat.app.AlertDialog.Builder(a).setTitle("👑 Pro").setMessage(t("This is a Pro feature.", "Ini ciri Pro."))
+            .setPositiveButton(t("See plans", "Lihat pelan")) { _, _ -> if (Auth.signedIn) a.startActivity(Intent(a, PlansActivity::class.java)) }.setNegativeButton(t("Later", "Nanti"), null).show()
+        return true
+    }
+}
 object Nav {
     fun open(a: AppCompatActivity, what: String, file: String? = null) {
         val cls = when (what) {
@@ -88,7 +97,24 @@ class PlansActivity : PageActivity() {
     private var plans = JSONObject()
     private var promoCode = ""; private var promoPct = 0
     override fun onResume() { super.onResume(); Auth.refreshProfile { if (!isFinishing) paint() } }
-    override fun build() { paint(); bg { plans = Auth.plans(); main.post { if (!isFinishing) paint() } } }
+    override fun build() { root.background = Tabs.PageBg(this); paint(); bg { plans = Auth.plans(); main.post { if (!isFinishing) paint() } } }
+    private val PRO_FEATS get() = listOf(t("Multi-camera: 2–6 phones", "Multi-kamera 2–6 phone"), t("Logo & brand styles", "Logo & Gaya Jenama"), t("1080p, HDR, Night, Portrait", "1080p, HDR, Malam, Potret"),
+        t("All looks and effects", "Semua gaya visual & kesan"), t("Title & closing cards, Story mode", "Kad Tajuk & Penutup, Mod Cerita"), t("Continue, Join & video Editor", "Sambung, Gabung & Editor video"),
+        t("Templates & music", "Template & muzik"), t("No watermark", "Tiada watermark"))
+    /* what the free plan has (✓) and what is Pro (🔒), in three groups */
+    private fun basicList(c: LinearLayout) {
+        val groups = listOf(
+            t("CAMERA", "KAMERA") to listOf(t("Snap Fast, zoom, flash, front/back", "Snap Laju, zoom, flash, depan/belakang") to true, t("3 basic looks", "3 Gaya visual asas") to true, t("HDR, Night, Portrait", "HDR, Malam, Potret") to false),
+            "VIDEO" to listOf(t("1 phone, 720p", "1 phone 720p") to true, "Pause" to true, t("Continue & Join", "Sambung & Gabung") to false, t("Switch effect: Fade", "Kesan tukar Fade") to true,
+                t("ProMultiCam watermark (moves, hard to remove)", "Watermark ProMultiCam (bergerak, susah dibuang)") to false),
+            t("GALLERY", "GALERI") to listOf(t("Gallery, Save, Share", "Galeri, Simpan, Kongsi") to true, t("Video editor", "Editor video") to false))
+        for ((g, rows) in groups) {
+            c.addView(Ui.label(this, g, 11f, 0xFFA89E8E.toInt(), true).apply { letterSpacing = 0.12f }, Ui.lp(this, 10))
+            for ((txt, ok) in rows) { val r = LinearLayout(this); r.gravity = Gravity.CENTER_VERTICAL
+                r.addView(Ui.label(this, if (ok) "✓" else "🔒", 13f, if (ok) 0xFF6FD4A8.toInt() else Ui.SUB, true), LinearLayout.LayoutParams(Ui.px(this, 24), -2))
+                r.addView(Ui.label(this, txt, 14f, if (ok) Ui.TEXT else Ui.SUB), LinearLayout.LayoutParams(0, -2, 1f)); c.addView(r, Ui.lp(this, 4)) }
+        }
+    }
     private fun money(v: Double) = "RM" + (if (v % 1.0 == 0.0) v.toInt().toString() else String.format(Locale.US, "%.2f", v))
     private fun paint() {
         body.removeAllViews()
@@ -132,8 +158,8 @@ class PlansActivity : PageActivity() {
         val save = if (mo > 0 && yr > 0) Math.round((1 - yr / (mo * 12)) * 100).toInt() else 0
         data class P(val id: String, val name: String, val price: Double, val per: String, val feats: List<String>, val save: Int = 0)
         val list = listOf(
-            P("free", t("Basic (free)", "Asas (percuma)"), 0.0, "", listOf(t("Director + 1 camera phone", "Pengarah + 1 telefon kamera"), t("Standard look, 720p, Full layout", "Gaya Standard, 720p, susun atur Penuh"), t("Zoom, focus, front/back camera", "Zoom, fokus, kamera depan/belakang"), t("Record, pause, save to phone", "Rakam, jeda, simpan ke telefon"))),
-            P("monthly", t("Monthly", "Bulanan"), mo, t("per month", "sebulan"), listOf(t("Up to 6 camera phones", "Sehingga 6 telefon kamera"), t("1080p from every phone", "1080p dari setiap telefon"), t("All looks, Split Screen and Picture-In-Picture", "Semua gaya, Split Screen dan Picture-In-Picture"), t("Switch effects, auto switching and quick templates", "Kesan tukar sudut, tukar automatik dan templat pantas"), t("Title & closing cards", "Kad tajuk & penutup"), t("Editor: cut, text, video & photos", "Editor: potong, teks, video & gambar"), t("Brand card, logo, colours and fonts, teleprompter, scenes", "Kad jenama, logo, warna dan fon, teleprompter, babak"))),
+            P("free", t("Basic (free)", "Asas (percuma)"), 0.0, "", emptyList()),
+            P("monthly", t("Monthly", "Bulanan"), mo, t("per month", "sebulan"), PRO_FEATS),
             P("yearly", t("Yearly", "Tahunan"), yr, t("per year", "setahun"), listOf(t("Everything in Monthly, at a lower price", "Semua ciri Bulanan, harga lebih jimat")), save))
         var pick: String? = null
         val pay = LinearLayout(this); pay.orientation = LinearLayout.VERTICAL; pay.visibility = View.GONE
@@ -148,7 +174,7 @@ class PlansActivity : PageActivity() {
             if (p.save > 0) top.addView(badge(t("Save ${p.save}%", "Jimat ${p.save}%"), 0xFF5FB38C.toInt()), LinearLayout.LayoutParams(-2, -2).apply { leftMargin = d / 2 })
             c.addView(top)
             c.addView(Ui.label(this, if (p.id == "free") "RM0" else (if (p.price > 0) money(p.price) else "—") + "  " + p.per, 22f, Ui.GOLD, true), Ui.lp(this, 6))
-            p.feats.forEach { val tv = Ui.label(this, "", 14f, Ui.TEXT); Ui.hang(tv, it); c.addView(tv, Ui.lp(this, 4)) }
+            if (p.id == "free") basicList(c) else p.feats.forEach { val tv = Ui.label(this, "", 14f, Ui.TEXT); Ui.hang(tv, "✓  $it"); c.addView(tv, Ui.lp(this, 4)) }
             var label: String; var on = false
             when {
                 adm -> label = t("Admin — no payment needed", "Admin — tiada bayaran")

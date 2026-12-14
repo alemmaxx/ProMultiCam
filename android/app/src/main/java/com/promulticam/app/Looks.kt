@@ -6,6 +6,7 @@ import kotlin.math.sin
 /* The same visual styles as the web app, turned into one colour matrix each (done on the GPU) */
 object Looks {
     class Look(val id: String, val en: String, val ms: String, val f: String, val vig: Float = 0f, val bars: Boolean = false, val ev: Int = 0, val stamp: Boolean = false)   // ev: camera brightness step
+    val BASIC = setOf("std", "supermassive", "warm")   // the 3 styles on the Basic plan
     val ALL = listOf(
         Look("std", "Standard", "Standard", ""),
         // bright, sharp, clear: lifts dark rooms, sharpens detail, richer colour, camera a little brighter, more data when saved
