@@ -48,7 +48,11 @@ object Rtc {
     }
 
     /* the phone camera as a WebRTC video track */
-    class Cam(val capturer: CameraVideoCapturer, val source: VideoSource, val track: VideoTrack, val helper: SurfaceTextureHelper, var front: Boolean) {
+    class Cam(val capturer: CameraVideoCapturer, val source: VideoSource, val track: VideoTrack, val helper: SurfaceTextureHelper, var front: Boolean, val stamp: LongArray = LongArray(1), val w: Int = 1920, val h: Int = 1080) {
+        /* time of the last camera picture (elapsedRealtime) */
+        val last get() = stamp[0]
+        /* the camera went quiet (taken away while the app was in the back, or a stuck session): start it again */
+        fun restart() { try { capturer.stopCapture() } catch (e: Exception) {}; try { capturer.startCapture(w, h, 30); stamp[0] = android.os.SystemClock.elapsedRealtime() } catch (e: Exception) {}; lock30() }
         fun stop() { try { capturer.stopCapture() } catch (e: Exception) {}; capturer.dispose(); helper.dispose(); track.dispose(); source.dispose() }
         fun flip() { capturer.switchCamera(object : CameraVideoCapturer.CameraSwitchHandler {
             override fun onCameraSwitchDone(f: Boolean) { lock30() }; override fun onCameraSwitchError(e: String?) {} }); front = !front }
@@ -90,15 +94,16 @@ object Rtc {
         val helper = SurfaceTextureHelper.create("cam-$id", egl.eglBaseContext)
         val src = factory.createVideoSource(false)
         // every camera picture also goes to the full-quality recording on this phone (when one is running)
-        val ob = src.capturerObserver
+        val ob = src.capturerObserver; val stamp = LongArray(1); stamp[0] = android.os.SystemClock.elapsedRealtime()
         cap.initialize(helper, ctx.applicationContext, object : org.webrtc.CapturerObserver {
             override fun onCapturerStarted(ok: Boolean) = ob.onCapturerStarted(ok)
             override fun onCapturerStopped() = ob.onCapturerStopped()
             override fun onFrameCaptured(f: org.webrtc.VideoFrame) {
+                stamp[0] = android.os.SystemClock.elapsedRealtime()
                 val r = extraRot   // phone held sideways while the screen stays upright: turn the picture so it is upright in the video
                 if (r == 0) { Iso.onFrame(f); ob.onFrameCaptured(f) } else { val g = org.webrtc.VideoFrame(f.buffer, (f.rotation + r) % 360, f.timestampNs); Iso.onFrame(g); ob.onFrameCaptured(g) } } })
         cap.startCapture(w, h, 30)
-        return Cam(cap, src, factory.createVideoTrack("v-$id", src), helper, front).also { it.lock30() }
+        return Cam(cap, src, factory.createVideoTrack("v-$id", src), helper, front, stamp, w, h).also { it.lock30() }
     }
 
     /* microphone with no call-style processing: natural voice */

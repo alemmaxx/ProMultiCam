@@ -173,6 +173,16 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         val nm = if (i.getStringExtra("resume") != null) "vid" else i.getStringExtra("mode")
         if (nm != null && nm != navMode) { if (enc != null) toast(t("Stop recording first", "Tamatkan rakaman dahulu")) else { navMode = nm; applyNav() } }
         i.getStringExtra("resume")?.let { if (enc == null) { resumeFile = File(it); paintModeFn?.invoke(); stillReady = false; main.postDelayed({ loadStill(); lockResumeFmt() }, 300); toast(t("Continue: the next recording joins this video", "Sambung: rakaman seterusnya masuk ke video ini")) } } }
+    /* if the camera picture stops (phone was busy, app was in the back), start the camera again */
+    private var camAlive = false; @Volatile private var camFixing = false
+    private val camWatch = object : Runnable { override fun run() {
+        if (!camAlive || stopped) return
+        val c = cam; val now = android.os.SystemClock.elapsedRealtime()
+        if (c != null && !camFixing && now - c.last > 3500) { camFixing = true
+            Thread { c.restart(); main.postDelayed({ camFixing = false; if (!stopped) applyEis() }, 1200) }.start() }
+        main.postDelayed(this, 2000) } }
+    override fun onStart() { super.onStart(); camAlive = true; main.removeCallbacks(camWatch); main.postDelayed(camWatch, 1500) }
+    override fun onStop() { super.onStop(); camAlive = false; main.removeCallbacks(camWatch) }
     override fun onResume() { super.onResume(); if (::turn.isInitialized) { turn.screen = sp.getBoolean("followTurn", false); turn.enable() }; if (::phThumb.isInitialized) refreshThumb() }   // photos may have been deleted elsewhere
     override fun onPause() { super.onPause(); if (::turn.isInitialized) turn.disable() }
     /* like the web: the screen turns and the picture stays upright, but the video format you chose (9:16 or 16:9) never changes by itself */
