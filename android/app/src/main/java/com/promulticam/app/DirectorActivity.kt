@@ -204,7 +204,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         modesV?.visibility = if (cam) View.GONE else View.VISIBLE
         tilesV.visibility = if (cam) View.GONE else View.VISIBLE
         if (tabV == null) tabV = Tabs.bar(this, Tabs.CAM)
-        arrangeNow(); if (::phThumb.isInitialized) refreshThumb()
+        arrangeNow(); if (::phThumb.isInitialized) refreshThumb(); locFollow()
     }
     /* ---------- turning the phone (like the web): the screen turns, and when not recording the video format follows so the logo and names sit right ---------- */
     private lateinit var turn: Turn
@@ -266,14 +266,16 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         row.setPadding(Ui.px(this, 8), Ui.px(this, if (on) 28 else 6), Ui.px(this, 8), Ui.px(this, 12))
     }
     /* ---------- new look (upright): the picture fills the screen, the buttons float over it ---------- */
+    private var topSp: View? = null; private var topFull: View? = null
     private var flashB: View? = null; private var zoomPill: LinearLayout? = null; private var fmtPill: TextView? = null; private var qPill: TextView? = null
     private fun glass(r: Float) = Ui.round(0x6B0C0C0C, Ui.dp(this, r), 0x29FFFFFF, Ui.px(this, 1))
     private fun buildNewLook(c: android.content.Context) {
         val top = topV as LinearLayout; val st = stageV as FrameLayout
-        top.addView(View(c), LinearLayout.LayoutParams(0, 1, 1f))   // 6: space
+        top.addView(View(c).also { topSp = it }, LinearLayout.LayoutParams(0, 1, 1f))   // 6: space
+        val cl = Ui.label(c, "📍", 16f, Color.WHITE, true); cl.gravity = Gravity.CENTER; cl.contentDescription = t("Location", "Lokasi"); cl.setOnClickListener { toggleLoc() }; camLocB = cl
         val fb = Ui.label(c, "⛶", 20f, Color.WHITE, true); fb.gravity = Gravity.CENTER; fb.background = glass(22f)
         fb.contentDescription = t("Full screen", "Skrin penuh"); fb.setOnClickListener { setFull(true) }
-        top.addView(fb, LinearLayout.LayoutParams(Ui.px(c, 44), Ui.px(c, 44)))   // 7: full screen
+        top.addView(fb, LinearLayout.LayoutParams(Ui.px(c, 44), Ui.px(c, 44))); topFull = fb   // 7: full screen
         val fl = Ui.label(c, "🔦", 18f, Color.WHITE, true); fl.gravity = Gravity.CENTER; fl.background = glass(22f); fl.contentDescription = "Flash"
         fl.setOnClickListener { val m = mainSrc ?: return@setOnClickListener
             if (m.local) { Focus.torch = !Focus.torch; cam?.let { k -> Focus.light(k.capturer, k.front, Focus.torch, Focus.ev) }
@@ -296,13 +298,15 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
     }
     private fun newLook(sideUi: Boolean) {
         val st = stageV as FrameLayout; val top = topV as LinearLayout; val camT = navMode == "cam"; val px = { n: Int -> Ui.px(this, n) }
-        val sp6 = top.getChildAt(6); val fs7 = top.getChildAt(7)
+        // the Camera extras go back to the stage first (they join the top row again below, Camera upright only)
+        listOfNotNull(flashB, camLocB).forEach { v -> if (v.parent !== st) { (v.parent as? android.view.ViewGroup)?.removeView(v); st.addView(v, FrameLayout.LayoutParams(px(40), px(40))) } }
+        val sp6 = topSp!!; val fs7 = topFull!!
         // the Fast/HDR button goes back into the bottom bar whenever it was lifted out
         phBtnV?.let { pb -> if (pb.parent !== barV) { (pb.parent as? android.view.ViewGroup)?.removeView(pb); barV?.addView(pb, FrameLayout.LayoutParams(-2, px(46), Gravity.CENTER_VERTICAL or Gravity.END)) } }
         (modesV)?.let { m -> for (k in 0 until m.childCount) m.getChildAt(k).visibility = View.VISIBLE }
         if (sideUi) {
             if (fpsTx.parent !== st) { (fpsTx.parent as? android.view.ViewGroup)?.removeView(fpsTx); st.addView(fpsTx, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END).apply { rightMargin = bandR + px(12); topMargin = px(12) }) }
-            listOfNotNull(flashB, zoomPill, sp6, fs7, fmtPill, qPill).forEach { it.visibility = View.GONE }; fullBtn?.visibility = View.VISIBLE; srcChip.visibility = View.VISIBLE
+            listOfNotNull(flashB, camLocB, zoomPill, sp6, fs7, fmtPill, qPill).forEach { it.visibility = View.GONE }; fullBtn?.visibility = View.VISIBLE; srcChip.visibility = View.VISIBLE
             (modesV)?.visibility = if (camT) View.GONE else View.VISIBLE; return }
         listOfNotNull(topV, tilesV, rowV, tabV).forEach { (it.parent as? android.view.ViewGroup)?.removeView(it) }
         rootV.removeAllViews(); rootV.addView(st, LinearLayout.LayoutParams(-1, -1)); bandL = 0; bandR = 0; bandB = 0
@@ -324,17 +328,27 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         at(chipsV, Gravity.TOP or Gravity.START) { it.leftMargin = px(16); it.topMargin = px(68) }
         // fps: Camera = on the top row; Video = at the end of the pills
         (fpsTx.parent as? android.view.ViewGroup)?.removeView(fpsTx)
-        if (camT) st.addView(fpsTx, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.START).apply { leftMargin = px(120); topMargin = px(23) })
-        else (chipsV as? LinearLayout)?.addView(fpsTx, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = px(6); gravity = Gravity.CENTER_VERTICAL })
+        if (!camT) { fpsTx.background = glass(17f); fpsTx.textSize = 12f; fpsTx.setPadding(px(12), px(7), px(12), px(7)) }
+        if (!camT) (chipsV as? LinearLayout)?.addView(fpsTx, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = px(6); gravity = Gravity.CENTER_VERTICAL })
         lookChip.maxWidth = px(110); lookChip.maxLines = 1; lookChip.ellipsize = android.text.TextUtils.TruncateAt.END
         at(timeTx, Gravity.TOP or Gravity.CENTER_HORIZONTAL) { it.topMargin = px(112) }
         if (::histV.isInitialized) at(histV, Gravity.TOP or Gravity.START) { it.leftMargin = px(16); it.topMargin = px(if (camT) 68 else 112); it.width = px(112); it.height = px(56) }
         // camera: flash + Fast/HDR on the right
         flashB?.visibility = if (camT) View.VISIBLE else View.GONE
-        // Camera: flash and Fast/HDR on the same line as the top buttons (left of full screen)
-        at(flashB, Gravity.TOP or Gravity.END) { it.rightMargin = px(68); it.topMargin = px(12); it.width = px(44); it.height = px(44) }
-        if (camT) phBtnV?.let { pb -> (pb.parent as? android.view.ViewGroup)?.removeView(pb); pb.background = glass(17f); (pb as? TextView)?.setTextColor(0xFFE6C27A.toInt()); (pb as? TextView)?.textSize = 12f
-            st.addView(pb, FrameLayout.LayoutParams(-2, px(34), Gravity.TOP or Gravity.END).apply { rightMargin = px(120); topMargin = px(17) }); pb.setPadding(px(12), 0, px(12), 0) }
+        // Camera: one line — 🎨 ⚙ 📍 fps · · · ⚡Fast 🔦 ⛶ (sizes shrink a little so all fit)
+        camLocB?.visibility = if (camT) View.VISIBLE else View.GONE
+        if (camT) {
+            val sq = px(40)
+            for (k in listOf(4, 5)) top.getChildAt(k)?.layoutParams = LinearLayout.LayoutParams(sq, sq).apply { if (k == 5) leftMargin = px(6) }
+            fs7.layoutParams = LinearLayout.LayoutParams(sq, sq).apply { leftMargin = px(6) }
+            camLocB?.let { v -> (v.parent as? android.view.ViewGroup)?.removeView(v); top.addView(v, top.indexOfChild(sp6), LinearLayout.LayoutParams(sq, sq).apply { leftMargin = px(6) }) }
+            fpsTx.background = null; fpsTx.textSize = 11f; fpsTx.setPadding(px(4), 0, 0, 0)
+            top.addView(fpsTx, top.indexOfChild(sp6), LinearLayout.LayoutParams(-2, -2).apply { leftMargin = px(4) })
+            phBtnV?.let { pb -> (pb.parent as? android.view.ViewGroup)?.removeView(pb); pb.background = glass(17f); (pb as? TextView)?.setTextColor(0xFFE6C27A.toInt()); (pb as? TextView)?.textSize = 12f
+                pb.setPadding(px(10), 0, px(10), 0); top.addView(pb, top.indexOfChild(fs7), LinearLayout.LayoutParams(-2, px(34))) }
+            flashB?.let { v -> (v.parent as? android.view.ViewGroup)?.removeView(v); v.visibility = View.VISIBLE; top.addView(v, top.indexOfChild(fs7), LinearLayout.LayoutParams(sq, sq).apply { leftMargin = px(6) }) }
+            paintLoc()
+        }
         // bottom: (tabs or camera tiles) · logo row · FOTO/VIDEO · zoom
         val bot = if (camT) px(80) else px(112)
         if (camT) tabV?.let { st.addView(it, FrameLayout.LayoutParams(-1, px(66), Gravity.BOTTOM).apply { leftMargin = px(12); rightMargin = px(12); bottomMargin = px(10) }) }
@@ -355,8 +369,8 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         at(flipV, Gravity.BOTTOM or Gravity.END) { it.rightMargin = px(20); it.bottomMargin = bot + px(4) + px(26); it.width = px(48); it.height = px(48) }
         zoomPill?.visibility = View.VISIBLE
         at(zoomPill, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL) { it.bottomMargin = bot + px(140) }
-        listOfNotNull(top, rowV, flipV, zoomPill, flashB, chipsV, fpsTx, timeTx).forEach { it.bringToFront() }
-        if (camT) { tabV?.bringToFront(); phBtnV?.bringToFront() } else tilesV.bringToFront()
+        listOfNotNull(top, rowV, flipV, zoomPill, flashB, chipsV, fpsTx, timeTx).forEach { if (it.parent === st) it.bringToFront() }   // (bringing a row member to the front would move it to the row's end)
+        if (camT) tabV?.bringToFront() else tilesV.bringToFront()
     }
     private fun arrangeNow() = arrange(resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE)
     private fun arrange(sideUi: Boolean) {
@@ -1548,13 +1562,20 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
     private fun label(s: Src) { (s.tile?.findViewWithTag<TextView>("lbl"))?.let { it.maxLines = 2; it.text = if (s.loc.isNotEmpty()) s.name + "\n📍 " + s.loc else s.name } }
     /* 📍 location sharing (off by default): area & town of each phone, shown on its tile; only inside the studio */
     private var locPill: TextView? = null
-    private val locPerm = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> if (ok) { sp.edit().putBoolean("locOn", true).apply(); myLoc() } else toast(t("Location not allowed", "Lokasi tidak dibenarkan")); paintLoc() }
+    private fun locKey() = if (navMode == "cam") "locOnCam" else "locOn"   // Camera and Video each have their own 📍 switch
+    private val locPerm = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> if (ok) { sp.edit().putBoolean(locKey(), true).apply(); myLoc() } else toast(t("Location not allowed", "Lokasi tidak dibenarkan")); paintLoc() }
     private fun toggleLoc() {
-        if (sp.getBoolean("locOn", false)) { sp.edit().putBoolean("locOn", false).apply(); srcs.firstOrNull { it.local }?.let { it.loc = ""; label(it) }; brand.gps = ""; refreshOverlay(); paintLoc(); return }
-        if (Loc.allowed(this)) { sp.edit().putBoolean("locOn", true).apply(); myLoc(); paintLoc() } else locPerm.launch(android.Manifest.permission.ACCESS_COARSE_LOCATION)
+        if (sp.getBoolean(locKey(), false)) { sp.edit().putBoolean(locKey(), false).apply(); srcs.firstOrNull { it.local }?.let { it.loc = ""; label(it) }; brand.gps = ""; refreshOverlay(); paintLoc()
+            toast("📍 " + t("Location off", "Lokasi mati")); return }
+        if (Loc.allowed(this)) { sp.edit().putBoolean(locKey(), true).apply(); myLoc(); paintLoc(); toast("📍 " + t("Location on", "Lokasi hidup")) } else locPerm.launch(android.Manifest.permission.ACCESS_COARSE_LOCATION)
     }
-    private fun paintLoc() { locPill?.let { val on = sp.getBoolean("locOn", false); it.text = "📍 " + t("Location", "Lokasi"); it.setTextColor(if (on) 0xFF6FD4A8.toInt() else Color.WHITE); it.alpha = if (on) 1f else 0.75f } }
-    private fun myLoc() { if (!sp.getBoolean("locOn", false)) return
+    /* 📍 now follows the screen: Camera uses its own switch, Video its own */
+    private fun locFollow() { if (sp.getBoolean(locKey(), false)) myLoc() else { if (brand.gps.isNotEmpty()) { brand.gps = ""; refreshOverlay() }; srcs.firstOrNull { it.local }?.let { if (it.loc.isNotEmpty()) { it.loc = ""; label(it) } } }; paintLoc() }
+    private var camLocB: TextView? = null
+    private fun paintLoc() { camLocB?.let { val on = sp.getBoolean("locOnCam", false); it.setTextColor(if (on) 0xFF6FD4A8.toInt() else Color.WHITE); it.alpha = if (on) 1f else 0.6f
+            it.background = Ui.round(if (on) 0x406FD4A8 else 0x6B0C0C0C, Ui.dp(this, 20f), if (on) 0xFF6FD4A8.toInt() else 0x29FFFFFF, Ui.px(this, 1)) }
+        locPill?.let { val on = sp.getBoolean("locOn", false); it.text = "📍 " + t("Location", "Lokasi"); it.setTextColor(if (on) 0xFF6FD4A8.toInt() else Color.WHITE); it.alpha = if (on) 1f else 0.75f } }
+    private fun myLoc() { if (!sp.getBoolean(locKey(), false)) return
         Loc.get(this) { a -> if (a != null) { srcs.firstOrNull { it.local }?.let { it.loc = a; label(it) }; brand.gps = a; refreshOverlay() } } }
 
     /* full: tap = main angle. split / small frame: tap another = second view, tap the main one = swap */
