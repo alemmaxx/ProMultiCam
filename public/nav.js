@@ -445,7 +445,7 @@ const css7=`#home>.hero,#home>.home-body{display:none!important}
 .nv-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .nv-grid button,.nv-grid a{height:86px;border-radius:16px;border:1px solid #2a2722;background:#15130f;color:#f2eee6;font:700 12px var(--f);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-decoration:none;text-transform:none;cursor:pointer}
 .nv-grid svg{width:24px;height:24px;color:#a89e8e}.nv-grid .gold{background:#262117;border-color:#c8a45c;color:#c8a45c}.nv-grid .gold svg{color:#c8a45c}
-.nv-accpage #installBtn{align-self:center}`;
+.nv-ins{height:50px;border-radius:16px;border:0;background:#e6c27a;color:#17130b;font:800 15px var(--f);text-transform:none;display:none}`;
 const st7=document.createElement('style');st7.textContent=css7;document.head.appendChild(st7);
 const I={crown:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z"/></svg>',
  user:IC.acc,chat:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg>',
@@ -463,7 +463,7 @@ function accPage(){const home=$('home');if(!home||home.querySelector('.nv-accpag
   home.appendChild(pg);
   const dn=$('devName');if(dn)pg.querySelector('.nv-dn').appendChild(dn);
   pg.querySelector('.lg').onclick=()=>{try{openAccount();}catch(e){}};pg.querySelector('.nv-sa').onclick=()=>{try{openAdmin();}catch(e){}};
-  const ib=$('installBtn');if(ib)pg.appendChild(ib);
+  const ins=document.createElement('button');ins.type='button';ins.className='nv-ins';ins.onclick=installApp;pg.querySelector('.nv-dn').before(ins);
   paintAcc();}
 function paintAcc(){const pg=document.querySelector('.nv-accpage');if(!pg)return;
   pg.querySelector('h1').textContent=T('Account','Akaun');pg.querySelector('.nv-dn span').textContent=T('Device name','Nama peranti');
@@ -472,11 +472,19 @@ function paintAcc(){const pg=document.querySelector('.nv-accpage');if(!pg)return
   pg.querySelector('.who span').textContent=!u?T('Log in to use the Director','Log masuk untuk guna Pengarah'):adm?'Admin':pro?'Pro · '+dl+' '+T('day(s) left','hari lagi'):T('Basic (free)','Asas (percuma)');
   pg.querySelector('.lg').textContent=u?T('My account','Akaun saya'):T('Log in','Log Masuk');
   pg.querySelector('.nv-sa').style.display=adm?'block':'none';
+  const ins=pg.querySelector('.nv-ins');if(ins){ins.textContent='📲 '+T('Install the app','Pasang app');ins.style.display=standalone()?'none':'block';}
   const g=pg.querySelector('.nv-grid');g.innerHTML='';
   [[I.crown,T('Plans','Pelan'),()=>openPro(),1],[I.user,T('Account','Akaun'),()=>openAccount()],[I.chat,T('Community','Komuniti'),()=>openLounge()],
    [I.pulse,T('Device check','Semak peranti'),()=>runTest()],[I.apk,'App Update',()=>{location.href='apk.html';}],[I.book,T('Support','Sokongan'),()=>openSupport()],
    [I.link,ms()?'Bahasa: BM':'Language: EN',()=>{const s=$('langSel');if(s){s.value=ms()?'en':'ms';s.dispatchEvent(new Event('change'));}setTimeout(()=>{paintAcc();tabs();},50);}],
    [I.info,T('About','Tentang'),()=>openAbout()],[I.book,'Manual',()=>openManual()]].forEach(([ic,l,f,gold])=>{const b=document.createElement('button');b.type='button';if(gold)b.className='gold';b.innerHTML=ic+'<span></span>';b.querySelector('span').textContent=l;b.onclick=()=>{try{f();}catch(e){}};g.appendChild(b);});}
+/* 📲 install: the phone's own install box when it offers one, otherwise the steps for this phone */
+function standalone(){return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;}
+function installApp(){try{if(typeof deferredPrompt!=='undefined'&&deferredPrompt){doInstall();return;}}catch(e){}
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+  alert(ios?T('On iPhone: tap Share (the square with an arrow) in Safari, then "Add to Home Screen".','Di iPhone: tekan Kongsi (kotak dengan anak panah) di Safari, kemudian "Add to Home Screen".')
+    :T('Open the browser menu ⋮ and choose "Install app" or "Add to Home screen". For the Android app, tap App Update.','Buka menu browser ⋮ dan pilih "Install app" atau "Add to Home screen". Untuk app Android, tekan App Update.'));}
+window.addEventListener('beforeinstallprompt',()=>setTimeout(paintAcc,50));window.addEventListener('appinstalled',()=>setTimeout(paintAcc,50));
 setTimeout(accPage,0);window.addEventListener('pmc-auth',()=>setTimeout(paintAcc,50));window.addEventListener('pmc-lang',()=>{paintAcc();tabs();});
 
 /* "Be an extra camera" now sits at the top of the recording settings */
