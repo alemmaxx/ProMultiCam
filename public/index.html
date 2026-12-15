@@ -1648,7 +1648,7 @@ function closeCrop(save){$('cropBox').classList.remove('show');$('cropVid').srcO
   window.addEventListener('resize',()=>{if($('cropBox').classList.contains('show'))cropPaint();});})();
 /* keep the Director's picture clear of the top bar and bottom controls */
 (function(){const m=window._ovm=()=>{const f=$('stageFull');if(!f)return;const top=f.querySelector('.ov-top'),bot=f.querySelector('.ov-bot');
-  const fu=document.body.classList.contains('dfull');f.style.setProperty('--ovt',(top&&!fu&&!document.body.classList.contains('land')?top.offsetHeight:0)+'px');const side=document.body.classList.contains('land')&&(document.body.classList.contains('nav-cam')||document.body.classList.contains('nav-vid'));f.style.setProperty('--ovb',(bot&&!fu&&!side?bot.offsetHeight:0)+'px');};
+  const fu=document.body.classList.contains('dfull');f.style.setProperty('--ovt',(top&&!fu&&!document.body.classList.contains('land')?top.offsetHeight:0)+'px');const nv=document.body.classList.contains('nav-cam')||document.body.classList.contains('nav-vid'),side=document.body.classList.contains('land')&&nv;f.style.setProperty('--ovb',(bot&&!fu&&!side&&!nv?bot.offsetHeight:0)+'px');if(nv)f.style.setProperty('--ovt','0px');};
   if(window.ResizeObserver){const ro=new ResizeObserver(m);document.addEventListener('DOMContentLoaded',()=>{},{once:true});setTimeout(()=>{const f=$('stageFull');if(!f)return;[f,f.querySelector('.ov-top'),f.querySelector('.ov-bot')].forEach(e=>e&&ro.observe(e));m();},0);}
   window.addEventListener('resize',m);})();
 /* saved videos straight from the home page (edit, subtitles, save to phone) */
