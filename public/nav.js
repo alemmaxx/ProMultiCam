@@ -107,8 +107,8 @@ const _show=window.show;
 window.show=function(id){_show(id);tabs(id);};
 function tabs(id){id=id||(document.querySelector('.screen.show')||{}).id;
   const on=id==='home'||id==='studio'||(id==='master'&&window._nav==='cam');
-  document.body.classList.toggle('tabs-on',!!on);
-  paintBar(id==='home'?'acc':id==='studio'?'studio':'cam');
+  const gp=document.body.classList.contains('gal-page');document.body.classList.toggle('tabs-on',!!on||gp);
+  paintBar(gp?'gal':id==='home'?'acc':id==='studio'?'studio':'cam');
   if(id==='home')$('home').classList.add('pg-bg');}
 function signed(){return !!(window.PMC&&PMC.user);}
 function needLogin(){toast(t('loginNeeded'));show('home');try{openAccount();}catch(e){}}
@@ -121,12 +121,14 @@ async function goCam(){if(!signed()){needLogin();return;}if(recording()&&window.
 async function goVid(conn){if(!signed()){needLogin();return;}try{await window.goMaster();}catch(e){}setNav('vid');if(conn)setTimeout(()=>{try{openSheet('connSheet');}catch(e){}},400);}
 window.goCam=goCam;window.goVid=goVid;
 function goTab(k){
+  if(k!=='gal'&&document.body.classList.contains('gal-page')){document.body.classList.remove('gal-page');try{closeSheet('filesSheet');}catch(e){}}
   if(k==='cam')goCam();
   else if(k==='studio'){if(recording()){toast(t('stopFirst'));return;}show('studio');paintStudio();}
-  else if(k==='gal'){try{openVideos();vpTab(0);}catch(e){}}
+  else if(k==='gal'){document.body.classList.add('gal-page');try{openVideos();vpTab(0);}catch(e){}tabs();}
   else{if(recording()){toast(t('stopFirst'));return;}show('home');}
 }
 window.goTab=goTab;
+const _cs=window.closeSheet;window.closeSheet=function(id){_cs(id);if(id==='filesSheet'&&document.body.classList.contains('gal-page')){document.body.classList.remove('gal-page');tabs();}};
 /* back in the video recorder goes to Studio (the Camera tab has no back button) */
 const _leave=window.leave;
 window.leave=function(){if(window._nav==='vid'){if(recording()){toast(t('stopFirst'));return;}try{dirFull(false);}catch(e){}goTab('studio');return;}if(window._nav==='cam')return;_leave();};
@@ -229,6 +231,9 @@ const css3=`
 #filesSheet .imp-row .btn-gold{color:var(--on-gold)}
 #filesSheet h3{font:800 24px var(--f)}
 #filesSheet .imp-row.nv-hide{display:none!important}
+body.gal-page #filesSheet{background:radial-gradient(90% 55% at 88% 0%,#2a2116 0%,#121110 45%,#0b0b0c 100%);z-index:44;justify-content:flex-start}
+body.gal-page #filesSheet .sheet{height:100%;max-height:none;min-height:0;border:0;border-radius:0;background:none;padding-top:max(18px,calc(env(safe-area-inset-top) + 12px));padding-bottom:100px;overflow-y:auto}
+body.gal-page #filesSheet .sheet>.row-between .icon-btn{display:none}
 #filesSheet .sheet{min-height:82vh}
 #vpTabs .btn-gold{background:#e6c27a!important;color:#17130b!important}
 `;
@@ -434,7 +439,8 @@ const _op=window.openPro;window.openPro=function(){_op.apply(this,arguments);try
 
 /* ---------- Account page: the same as the app ---------- */
 const css7=`#home>.hero,#home>.home-body{display:none!important}
-.nv-accpage{padding:22px 16px 110px;padding-top:max(22px,calc(env(safe-area-inset-top) + 14px));display:flex;flex-direction:column;gap:12px;position:relative;z-index:1}
+#home.show{height:100%;overflow-y:auto}
+.nv-accpage{padding:16px 16px 120px;padding-top:max(22px,calc(env(safe-area-inset-top) + 14px));display:flex;flex-direction:column;gap:12px;position:relative;z-index:1}
 .nv-accpage h1{font:800 30px var(--f);color:#f2eee6;margin:0;text-transform:none}
 .nv-card{display:flex;align-items:center;gap:12px;background:#15130f;border:1px solid #2a2722;border-radius:18px;padding:12px 12px 12px 14px}
 .nv-card .av{flex:0 0 44px;height:44px;border-radius:22px;background:#2a2722;display:grid;place-items:center;color:#e6c27a}.nv-card .av svg{width:24px;height:24px}
@@ -443,7 +449,7 @@ const css7=`#home>.hero,#home>.home-body{display:none!important}
 .nv-sa{height:46px;border-radius:14px;border:1px solid #34302b;background:#1e1c19;color:#c8a45c;font:800 13px var(--f);display:none;text-transform:none}
 .nv-dn{background:#15130f;border:1px solid #2a2722;border-radius:18px;padding:12px 14px 14px;display:flex;flex-direction:column;gap:6px}.nv-dn span{color:#9a9a9a;font:700 12px var(--f)}
 .nv-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.nv-grid button,.nv-grid a{height:86px;border-radius:16px;border:1px solid #2a2722;background:#15130f;color:#f2eee6;font:700 12px var(--f);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-decoration:none;text-transform:none;cursor:pointer}
+.nv-grid button,.nv-grid a{height:74px;border-radius:16px;border:1px solid #2a2722;background:#15130f;color:#f2eee6;font:700 12px var(--f);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-decoration:none;text-transform:none;cursor:pointer}
 .nv-grid svg{width:24px;height:24px;color:#a89e8e}.nv-grid .gold{background:#262117;border-color:#c8a45c;color:#c8a45c}.nv-grid .gold svg{color:#c8a45c}
 .nv-ins{height:50px;border-radius:16px;border:0;background:#e6c27a;color:#17130b;font:800 15px var(--f);text-transform:none;display:none}`;
 const st7=document.createElement('style');st7.textContent=css7;document.head.appendChild(st7);
@@ -480,10 +486,14 @@ function paintAcc(){const pg=document.querySelector('.nv-accpage');if(!pg)return
    [I.info,T('About','Tentang'),()=>openAbout()],[I.book,'Manual',()=>openManual()]].forEach(([ic,l,f,gold])=>{const b=document.createElement('button');b.type='button';if(gold)b.className='gold';b.innerHTML=ic+'<span></span>';b.querySelector('span').textContent=l;b.onclick=()=>{try{f();}catch(e){}};g.appendChild(b);});}
 /* 📲 install: the phone's own install box when it offers one, otherwise the steps for this phone */
 function standalone(){return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;}
-function installApp(){try{if(typeof deferredPrompt!=='undefined'&&deferredPrompt){doInstall();return;}}catch(e){}
-  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+const APK_URL='https://github.com/alemmaxx/ProMultiCam/releases/download/app-latest/ProMultiCam.apk';
+function installApp(){const ua=navigator.userAgent,android=/android/i.test(ua),ios=/iphone|ipad|ipod/i.test(ua);
+  /* Android: one tap downloads the real app; the phone then asks "Install" */
+  if(android){const a=document.createElement('a');a.href=APK_URL;a.download='ProMultiCam.apk';document.body.appendChild(a);a.click();a.remove();
+    toast(T('Downloading… then tap the file and Install','Sedang muat turun… kemudian tekan fail itu dan Pasang'),6000);return;}
+  try{if(typeof deferredPrompt!=='undefined'&&deferredPrompt){doInstall();return;}}catch(e){}
   alert(ios?T('On iPhone: tap Share (the square with an arrow) in Safari, then "Add to Home Screen".','Di iPhone: tekan Kongsi (kotak dengan anak panah) di Safari, kemudian "Add to Home Screen".')
-    :T('Open the browser menu ⋮ and choose "Install app" or "Add to Home screen". For the Android app, tap App Update.','Buka menu browser ⋮ dan pilih "Install app" atau "Add to Home screen". Untuk app Android, tekan App Update.'));}
+    :T('Open the browser menu ⋮ and choose "Install app".','Buka menu browser ⋮ dan pilih "Install app".'));}
 window.addEventListener('beforeinstallprompt',()=>setTimeout(paintAcc,50));window.addEventListener('appinstalled',()=>setTimeout(paintAcc,50));
 setTimeout(accPage,0);window.addEventListener('pmc-auth',()=>setTimeout(paintAcc,50));window.addEventListener('pmc-lang',()=>{paintAcc();tabs();});
 
