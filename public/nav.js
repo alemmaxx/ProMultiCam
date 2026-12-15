@@ -17,7 +17,7 @@ const css=`
 .pg-bg{background:radial-gradient(90% 55% at 88% 0%,#2a2116 0%,#121110 45%,#0b0b0c 100%)!important;position:relative}
 .pg-bg::before{content:"";position:absolute;right:-40px;top:24px;width:300px;height:240px;pointer-events:none;opacity:.1;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 240'%3E%3Crect x='10' y='10' width='170' height='130' rx='30' fill='none' stroke='%239FB3D9' stroke-width='8'/%3E%3Crect x='60' y='50' width='170' height='130' rx='30' fill='none' stroke='%23D8D2C8' stroke-width='8'/%3E%3Crect x='114' y='94' width='180' height='140' rx='30' fill='none' stroke='%23E5383B' stroke-width='8'/%3E%3C/svg%3E") no-repeat}
 .wm{display:flex;align-items:center;gap:8px;font:800 17px var(--f);color:#f2eee6}.wm svg{width:32px;height:28px}.wm b{color:#e6c27a}
-#tabBar{position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));height:64px;display:none;z-index:60;background:rgba(21,21,21,.94);border:1px solid #262626;border-radius:33px;padding:6px;gap:4px;backdrop-filter:blur(10px)}
+#tabBar{position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));height:64px;display:none;z-index:45;background:rgba(21,21,21,.94);border:1px solid #262626;border-radius:33px;padding:6px;gap:4px;backdrop-filter:blur(10px)}
 body.tabs-on #tabBar{display:flex}
 #tabBar button{flex:1;border:0;background:none;border-radius:26px;color:#8a8a8a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:700 11px var(--f)}
 #tabBar button svg{width:22px;height:22px}
@@ -123,7 +123,7 @@ window.goCam=goCam;window.goVid=goVid;
 function goTab(k){
   if(k==='cam')goCam();
   else if(k==='studio'){if(recording()){toast(t('stopFirst'));return;}show('studio');paintStudio();}
-  else if(k==='gal'){try{openVideos();}catch(e){}}
+  else if(k==='gal'){try{openVideos();vpTab(0);}catch(e){}}
   else{if(recording()){toast(t('stopFirst'));return;}show('home');}
 }
 window.goTab=goTab;
@@ -220,6 +220,32 @@ function getArea(){if(!navigator.geolocation)return;if(locArea&&Date.now()-locAt
       const a=[j.locality,j.city||j.principalSubdivision].filter(Boolean).filter((x,i,arr)=>arr.indexOf(x)===i).join(', ');if(a){locArea=a;locAt=Date.now();paintLoc();}}catch(e){}},
     ()=>{toast(T('Location not allowed','Lokasi tidak dibenarkan'));try{localStorage.setItem(locKey(),'0');}catch(e){}paintLoc();},{maximumAge:600000,timeout:15000});}
 window.addEventListener('pmc-nav',()=>{if(locOn())getArea();paintLoc();});
+
+
+/* ---------- step 3: Gallery like the app ---------- */
+const css3=`
+#filesSheet #vpTabs{margin-top:8px}#filesSheet #vpTabs .btn{min-height:52px;font-size:15px;border-radius:16px}
+#filesSheet .imp-row{display:grid!important;grid-template-columns:repeat(4,1fr);gap:6px}#filesSheet .imp-row>*{min-height:40px;font-size:13px;color:#e6c27a;display:flex;align-items:center;justify-content:center}
+#filesSheet .imp-row .btn-gold{color:var(--on-gold)}
+#filesSheet h3{font:800 24px var(--f)}
+#filesSheet .imp-row.nv-hide{display:none!important}
+#filesSheet .sheet{min-height:82vh}
+#vpTabs .btn-gold{background:#e6c27a!important;color:#17130b!important}
+`;
+const st3=document.createElement('style');st3.textContent=css3;document.head.appendChild(st3);
+function gallery(){const sh=$('filesSheet');if(!sh||sh._nv)return;sh._nv=1;const box=sh.querySelector('.sheet');
+  const h=box.querySelector('h3');if(h){h.removeAttribute('data-i18n');h.textContent=T('Gallery','Galeri');}
+  const tabsEl=$('vpTabs'),row=box.querySelector('.row-between');if(tabsEl&&row)row.after(tabsEl);
+  const imp=box.querySelector('.imp-row');
+  if(imp&&!imp.querySelector('.nv-tpl')){const b=document.createElement('button');b.type='button';b.className='btn btn-sm btn-soft nv-tpl';b.textContent='Template';b.onclick=()=>{if(!isPro()){openPro();return;}closeSheet('filesSheet');openTemplates();};imp.appendChild(b);
+    const il=imp.querySelector('label span');if(il){il.removeAttribute('data-i18n');il.textContent='Import';}}
+  const hint=box.querySelector('.hint');if(hint){hint.removeAttribute('data-i18n');hint.textContent=T('Tick 2 or more, then Join.','Tanda 2 atau lebih, kemudian Gabung.');}
+  const _vp=window.vpTab;window.vpTab=function(k){_vp(k);if(imp)imp.classList.toggle('nv-hide',!!k);if(hint)hint.style.display=k?'none':'';};
+  const jb=imp&&imp.querySelector('[data-i18n=joinBtn]');if(jb){jb.removeAttribute('data-i18n');jb.textContent=T('Join','Gabung');}
+  const db=imp&&imp.querySelector('[data-i18n=draftsBtn]');if(db){db.removeAttribute('data-i18n');db.textContent=T('Drafts','Draf');}}
+const _ov=window.openVideos;window.openVideos=function(){gallery();_ov.apply(this,arguments);};
+/* Basic plan: Continue is Pro, like the app; from the Camera tab it moves to the video recorder first */
+const _rr=window.resumeRec;if(_rr)window.resumeRec=async function(it){if(!isPro()){openPro();return;}if(window._nav!=='vid'){try{closeSheet('filesSheet');}catch(e){}await goVid();await new Promise(r=>setTimeout(r,1500));}return _rr(it);};
 
 /* "Be an extra camera" now sits at the top of the recording settings */
 function camExtra(){const sh=$('setSheet');if(!sh||sh.querySelector('.cam-extra'))return;const box=sh.querySelector('.sheet');const h=box&&box.querySelector('.row-between');if(!h)return;
