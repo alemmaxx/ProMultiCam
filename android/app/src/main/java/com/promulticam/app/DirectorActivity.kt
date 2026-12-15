@@ -204,6 +204,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         modesV?.visibility = if (cam) View.GONE else View.VISIBLE
         tilesV.visibility = if (cam) View.GONE else View.VISIBLE
         if (tabV == null) tabV = Tabs.bar(this, Tabs.CAM)
+        prog.layout = if (cam) "full" else layout; if (!cam) pickSecond()   // Camera: one full picture; Video: the chosen layout
         arrangeNow(); if (::phThumb.isInitialized) refreshThumb(); locFollow()
     }
     /* ---------- turning the phone (like the web): the screen turns, and when not recording the video format follows so the logo and names sit right ---------- */
@@ -860,7 +861,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         for (on in listOf(false, true)) { val b = Ui.pill(this, if (on) t("On", "Buka") else t("Off", "Tutup"), cmOn == on) { cmOn = on; sp.edit().putBoolean("cm", on).apply(); cb.forEachIndexed { j, p -> Ui.setPill(this, p, (j == 1) == on) } }
             cb.add(b); cr.addView(b, LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(4, 6, 4, 6) }) }
         s.body.addView(cr)
-        s.body.addView(Ui.section(this, t("Layout", "Susun atur")))
+        val layHead = Ui.section(this, t("Layout", "Susun atur")); s.body.addView(layHead)
         val lay = Flow(this, Ui.px(this, 6))
         val lb = ArrayList<Button>()
         // two cameras at once: top/bottom, side by side, big & small, corner, reaction
@@ -876,6 +877,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
             lb.add(b); lay.addView(b)
         }
         s.body.addView(lay, Ui.lp(this, 6))
+        if (navMode == "cam") { layHead.visibility = View.GONE; lay.visibility = View.GONE }   // layouts are for video only
         s.dialog.show()
     }
 
