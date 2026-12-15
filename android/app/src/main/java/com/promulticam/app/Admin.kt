@@ -173,10 +173,12 @@ class AdminActivity : PageActivity() {
                     main.post { toast(if (ok) t("Approved", "Diluluskan") else t("Failed", "Gagal")); show(5) } } }
                 .setNegativeButton(t("Cancel", "Batal"), null).show() }, Ui.lp(this, 10))
     }
+    /* Pro from a promo code (older records kept the "trial" name: a trial far longer than 60 days came from a code) */
+    private fun isPromo(u: Fs.Doc) = u.s("plan") == "promo" || u.s("promo").isNotEmpty() || (u.s("plan") == "trial" && u.t("createdAt") > 0 && u.t("expiry") - u.t("createdAt") > 60L * 86_400_000L)
     private fun status(u: Fs.Doc): Pair<String, Int> {
         val now = System.currentTimeMillis(); val ex = u.t("expiry")
         return when { u.s("plan") == "admin" -> "ADMIN" to 0xFF5FB38C.toInt(); u.s("status") == "suspended" -> t("SUSPENDED", "GANTUNG") to 0xFFD9776B.toInt()
-            ex > now -> (if (u.s("plan") == "trial") t("TRIAL", "PERCUBAAN") else "PRO") to Ui.GOLD; else -> t("FREE", "PERCUMA") to Ui.SUB }
+            ex > now -> (when { isPromo(u) -> "PROMO"; u.s("plan") == "trial" -> t("TRIAL", "PERCUBAAN"); else -> "PRO" }) to Ui.GOLD; else -> t("FREE", "PERCUMA") to Ui.SUB }
     }
     private fun stats(users: List<Fs.Doc>, pays: List<Fs.Doc>) {
         val now = System.currentTimeMillis(); val cust = users.filter { it.s("plan") != "admin" }; val pro = cust.filter { it.s("status") != "suspended" && it.t("expiry") > now }
@@ -204,7 +206,7 @@ class AdminActivity : PageActivity() {
                 top.addView(Ui.label(this, u.s("email").ifEmpty { u.id }, 14f, Ui.TEXT, true).apply { maxLines = 1 }, LinearLayout.LayoutParams(0, -2, 1f))
                 top.addView(Ui.label(this, " $st ", 11f, col, true).apply { background = Ui.round(0x22FFFFFF, Ui.dp(this@AdminActivity, 8f), col, 1); setPadding(8, 2, 8, 2) })
                 c.addView(top)
-                c.addView(Ui.label(this, (plbl[u.s("plan")] ?: u.s("plan").ifEmpty { "—" }) + " · " + t("until ", "hingga ") + (if (u.s("plan") == "admin") t("no limit", "tiada had") else day(u.t("expiry"))) +
+                c.addView(Ui.label(this, (if (isPromo(u)) plbl["promo"] else plbl[u.s("plan")] ?: u.s("plan").ifEmpty { "—" }) + " · " + t("until ", "hingga ") + (if (u.s("plan") == "admin") t("no limit", "tiada had") else day(u.t("expiry"))) +
                     " · " + rm(u.n("totalPaid")) + " · " + t("joined ", "daftar ") + day(u.t("createdAt")), 12f, Ui.SUB), Ui.lp(this, 4))
                 list.addView(c, Ui.lp(this, 6)) }
         }

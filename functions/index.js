@@ -207,7 +207,7 @@ exports.pmc_redeemPromo = onCall({ region: REGION }, async (req) => {
     const us = await t.get(uRef);
     const cur = us.data()?.expiry?.toMillis?.() || 0;
     const base = new Date(Math.max(Date.now(), cur) + days * 86400000);
-    t.set(uRef, { expiry: Timestamp.fromDate(base), status: 'active', plan: us.data()?.plan === 'free' || !us.exists ? 'promo' : us.data().plan, email: a.token.email || '' }, { merge: true });
+    t.set(uRef, { expiry: Timestamp.fromDate(base), status: 'active', plan: (!us.exists || ['free', 'trial', 'promo', undefined].includes(us.data()?.plan)) ? 'promo' : us.data().plan, promo: code, email: a.token.email || '' }, { merge: true });
     t.set(pRef, { uses: FieldValue.increment(1) }, { merge: true });
     t.set(db.doc(`promos/${code}/uses/${a.uid}`), { email: a.token.email || '', at: FieldValue.serverTimestamp() });
     return { type: 'days', value: days, expiry: base.getTime() };

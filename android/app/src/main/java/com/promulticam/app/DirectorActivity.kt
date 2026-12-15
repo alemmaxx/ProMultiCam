@@ -301,7 +301,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         phBtnV?.let { pb -> if (pb.parent !== barV) { (pb.parent as? android.view.ViewGroup)?.removeView(pb); barV?.addView(pb, FrameLayout.LayoutParams(-2, px(46), Gravity.CENTER_VERTICAL or Gravity.END)) } }
         (modesV)?.let { m -> for (k in 0 until m.childCount) m.getChildAt(k).visibility = View.VISIBLE }
         if (sideUi) {
-            listOfNotNull(flashB, zoomPill, sp6, fs7, fmtPill, qPill).forEach { it.visibility = View.GONE }; fullBtn?.visibility = View.VISIBLE
+            listOfNotNull(flashB, zoomPill, sp6, fs7, fmtPill, qPill).forEach { it.visibility = View.GONE }; fullBtn?.visibility = View.VISIBLE; srcChip.visibility = View.VISIBLE
             (modesV)?.visibility = if (camT) View.GONE else View.VISIBLE; return }
         listOfNotNull(topV, tilesV, rowV, tabV).forEach { (it.parent as? android.view.ViewGroup)?.removeView(it) }
         rootV.removeAllViews(); rootV.addView(st, LinearLayout.LayoutParams(-1, -1)); bandL = 0; bandR = 0; bandB = 0
@@ -319,9 +319,9 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         // video: 9:16 · 1080p · source · look under the top row
         fmtPill?.text = if (W < H) "9:16" else if (W == H) "1:1" else "16:9"; qPill?.text = if (maxOf(W, H) >= 1920) "1080p" else "720p"
         listOfNotNull(fmtPill, qPill).forEach { it.visibility = View.VISIBLE }
-        chipsV?.visibility = if (camT) View.GONE else View.VISIBLE
+        chipsV?.visibility = if (camT) View.GONE else View.VISIBLE; srcChip.visibility = View.GONE
         at(chipsV, Gravity.TOP or Gravity.START) { it.leftMargin = px(16); it.topMargin = px(68) }
-        at(fpsTx, Gravity.TOP or Gravity.END) { it.rightMargin = px(16); it.topMargin = px(if (camT) 168 else 72) }
+        at(fpsTx, Gravity.TOP or Gravity.END) { it.rightMargin = px(16); it.topMargin = px(if (camT) 168 else 112) }
         at(timeTx, Gravity.TOP or Gravity.CENTER_HORIZONTAL) { it.topMargin = px(112) }
         if (::histV.isInitialized) at(histV, Gravity.TOP or Gravity.START) { it.leftMargin = px(16); it.topMargin = px(if (camT) 68 else 112); it.width = px(112); it.height = px(56) }
         // camera: flash + Fast/HDR on the right
@@ -387,7 +387,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         if (!sideUi) rowV.background = null
         // camera tiles: thinner when sideways, the "+" centred (its word hidden)
         val dd = Ui.px(this, 12); tiles.setPadding(dd, if (sideUi) dd / 2 else dd, dd, if (sideUi) dd / 2 else 0)
-        if (addTile.childCount > 1) addTile.getChildAt(1).visibility = if (sideUi) View.GONE else View.VISIBLE
+        addLbl?.visibility = if (sideUi) View.GONE else View.VISIBLE
         rowCompact(sideUi)
         (chipsV?.layoutParams as? FrameLayout.LayoutParams)?.let { it.topMargin = d0; it.leftMargin = bandL + d0; chipsV?.layoutParams = it }
         (fpsTx.layoutParams as? FrameLayout.LayoutParams)?.let { it.topMargin = d0; it.rightMargin = bandR + d0; fpsTx.layoutParams = it }
@@ -531,8 +531,11 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         addTile.background = GradientDrawable().apply { setColor(0xFF15140F.toInt()); cornerRadius = Ui.dp(c, 10f); setStroke(Ui.px(c, 2), Ui.GOLD, Ui.dp(c, 6f), Ui.dp(c, 4f)) }
         val pc = android.widget.ImageView(c); pc.setImageResource(R.drawable.ic_plus); pc.setColorFilter(0xFF1A1407.toInt())
         pc.background = Ui.goldFace(c, Ui.dp(c, 16f)); val pp = Ui.px(c, 7); pc.setPadding(pp, pp, pp, pp)
+        // "+" in the middle of the box, the word on the same line as the camera names
+        addTile.addView(View(c), LinearLayout.LayoutParams(1, 0, 1f))
         addTile.addView(pc, LinearLayout.LayoutParams(Ui.px(c, 32), Ui.px(c, 32)))
-        addTile.addView(Ui.center(Ui.label(c, t("Camera", "Kamera"), 11f, Ui.GOLD, true)), Ui.lp(c, 6))
+        addTile.addView(View(c), LinearLayout.LayoutParams(1, 0, 1f))
+        addLbl = Ui.center(Ui.label(c, t("Camera", "Kamera"), 11f, Ui.GOLD, true)); addTile.addView(addLbl, LinearLayout.LayoutParams(-2, -2).apply { bottomMargin = Ui.px(c, 6) })
         addTile.setOnClickListener { connectSheet() }
         tiles.addView(addTile, LinearLayout.LayoutParams(Ui.px(c, 60), -1))
 
@@ -580,7 +583,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         main.post { arrangeNow() }
         return root
     }
-    private lateinit var addTile: LinearLayout
+    private lateinit var addTile: LinearLayout; private var addLbl: TextView? = null
     private var paintModeFn: (() -> Unit)? = null
     private var shootPhoto = false; private var shotBtn: View? = null; private lateinit var shutter: Shutter
     private fun paintShutter() { if (!::shutter.isInitialized) return; shutter.photo = shootPhoto; shutter.rec = enc != null; shutter.alpha = if (shootPhoto || recBtn.isEnabled) 1f else 0.5f; shutter.invalidate()
