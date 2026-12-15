@@ -412,13 +412,15 @@ function previewTpl(it,onUse){const j=it.j,a=j.slots||[],n=Math.max(1,a.length),
     lays.forEach(l=>{if(tt>=l.s&&tt<l.e)ED.drawLayer(g,l,tt,W,H);});requestAnimationFrame(loop);};loop();
   if(j.music){try{const A=ED.ac();src=A.createBufferSource();src.buffer=ED.songBuf(j.music);src.loop=true;const gg=A.createGain();gg.gain.value=0.7;src.connect(gg);gg.connect(A.destination);src.start();}catch(e){}}
   s.w.onclose=()=>{alive=false;try{src&&src.stop();}catch(e){}};}
-function applyTpl(it){const j=it.j;snap();const p=ED.p;p.W=j.W||1080;p.H=j.H||1920;p.fixed=true;p.cat=j.cat||'life';
+function applyTpl(it,files){const j=it.j;snap();const p=ED.p;p.W=j.W||1080;p.H=j.H||1920;p.fixed=true;p.cat=j.cat||'life';
   const mk=async()=>{const clips=[];const a=j.slots||[];for(let k=0;k<a.length;k++){const o=a[k];const cc=DemoArt.draw(p.cat,k,540,Math.round(540*p.H/p.W));const blob=await new Promise(r=>cc.toBlob(r,'image/jpeg',0.85));const m=await ED.addMedia(blob,'image');
       const c=ED.newClip(m.key,'image',0,(o.dur||2)*(o.speed||1),(o.dur||2));Object.assign(c,{slot:{cat:p.cat,k,kind:ED.slotKind(o,j)},fx:o.fx||'none',trans:k?o.trans||'none':'none',look:o.look||'std',fi:o.fi||0,fo:o.fo||0,speed:o.speed||1,bri:o.bri||0,con:o.con||0,sat:o.sat||0,blur:!!o.blur,kf:o.kf||'',dn:!!o.dn,fill:true});clips.push(c);}
     p.clips=clips;p.layers=(j.layers||[]).map(o=>Object.assign(ED.newLayer(o.kind||'text',(o.s||0)/1e6,(o.e||0)/1e6),{text:o.text||'',style:o.style||'boxword',col:o.col||'white',anim:o.anim||'pop',x:o.x??0.5,y:o.y??0.78,font:o.font||'bricolage',scale:o.scale||1,kf:o.kf||''}));
     p.sounds=(j.sounds||[]).map(o=>Object.assign(ED.newSound('sfx',(o.s||0)/1e6,(o.e||0)/1e6),{sfx:o.sfx||'ding',vol:o.vol||1}));
     if(j.music){const so=ED.newSound('song',0,ED.total());so.song=j.music;so.vol=0.7;p.sounds.push(so);}
-    sel={k:'none',i:-1};ED.t=0;sizeStage();changed();drawTl();toastE(L('Tap each box (or Fill all) to put in your videos and photos','Tekan setiap kotak (atau Isi semua) untuk letak video dan gambar anda'),4000);};
+    sel={k:'none',i:-1};ED.t=0;sizeStage();changed();drawTl();
+    if(files&&files.length){for(const f of files){const i=ED.p.clips.findIndex(c=>c.slot);if(i<0)break;await replaceAt(i,f);}changed();drawTl();toastE(L('Your parts are in the template — tap Save','Bahagian anda dah masuk dalam template — tekan Simpan'),4000);}
+    else toastE(L('Tap each box (or Fill all) to put in your videos and photos','Tekan setiap kotak (atau Isi semua) untuk letak video dan gambar anda'),4000);};
   const b=busy(L('Opening the template…','Membuka templat…'));b.set(0.4);mk().then(()=>b.close(),()=>b.close());}
 function tplName(cb){const n=prompt(L('Template name','Nama templat'),'');if(n&&n.trim())cb(n.trim().slice(0,40));}
 function saveMine(){if(!window.PMC||!PMC.user){toastE(L('Please log in first','Sila log masuk dahulu'));return;}tplName(async n=>{try{await PMC.tplSaveMine(JSON.stringify(ED2T.fromProject(n,ED.p)));toastE(L('Template saved','Templat disimpan'));}catch(e){toastE(L('Could not save','Gagal disimpan'));}});}
@@ -439,7 +441,7 @@ function saveSheet(){if(!ED.p.clips.length)return;if(ED.p.clips.some(c=>c.slot))
   }).catch(e=>{b.close();toastE(L('Could not make the video. Try again.','Tidak dapat membuat video. Cuba lagi.'),4000);});}
 
 /* ---------------- open / close ---------------- */
-async function open(opts){opts=opts||{};if(!isPro()&&!opts.tpl){openPro();return;}build();try{if(typeof closeSheet==='function')closeSheet('filesSheet');}catch(e){}
+async function open(opts){opts=opts||{};if(!isPro()&&!opts.tpl&&!opts.fill){openPro();return;}build();try{if(typeof closeSheet==='function')closeSheet('filesSheet');}catch(e){}
   ED.freeVids();undo=[];redo=[];sel={k:'none',i:-1};ED.t=0;
   if(opts.draft){ED.p=opts.draft;root.classList.add('show');const b=busy(L('Opening…','Membuka…'));b.set(0.4);await ED.openDraft(opts.draft);b.close();}
   else{ED.p={id:'p'+ED.uid(),name:'',W:1080,H:1920,origVol:1,clips:[],layers:[],sounds:[],at:Date.now()};root.classList.add('show');}
@@ -449,6 +451,7 @@ async function open(opts){opts=opts||{};if(!isPro()&&!opts.tpl){openPro();return
     const m=ED.p.clips[0]&&ED.media[ED.p.clips[0].media];if(m&&m.w>m.h){ED.p.W=1920;ED.p.H=1080;}}
   try{if(!logoImg&&lsGet('pmc_logo',''))setLogo(lsGet('pmc_logo',''));}catch(e){}
   ED.prepare();setTimeout(()=>{sizeStage();ED.seek(0);refreshTools();drawTl();showTime();},50);
+  if(opts.fill){applyTpl(opts.fill.it,opts.fill.files);return;}
   if(opts.tpl)templateSheet(true);else if(!ED.p.clips.length)addMedia(true);}
 function close(force){ED.pause();if(!force&&dirty&&ED.p&&ED.p.clips.length){ED.saveDraft();toastE(L('Draft kept — open it from Videos → Drafts','Draf disimpan — buka dari Videos → Draf'),3500);}
   root.classList.remove('show');ED.freeVids();dirty=false;}
