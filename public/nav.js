@@ -116,7 +116,7 @@ const _gm=window.goMaster;
 window.goMaster=async function(){if(window._mActive&&signed()){show('master');return;}if(signed())window._mActive=true;return _gm.apply(this,arguments);};
 function recording(){try{return typeof recorder!=='undefined'&&recorder&&recorder.state!=='inactive';}catch(e){return false;}}
 function setNav(m){window._nav=m;document.body.classList.toggle('nav-cam',m==='cam');document.body.classList.toggle('nav-vid',m==='vid');
-  if(!recording()){try{shootMode(m==='cam'?'ph':'vd');}catch(e){}}tabs('master');}
+  if(!recording()){try{shootMode(m==='cam'?'ph':'vd');}catch(e){}}tabs('master');decorate();setTimeout(()=>{place();try{window._ovm&&window._ovm();resizeStage();}catch(e){}},100);window.dispatchEvent(new Event('pmc-nav'));}
 async function goCam(){if(!signed()){needLogin();return;}if(recording()&&window._nav==='vid'){toast(t('stopFirst'));show('master');return;}try{await window.goMaster();}catch(e){}setNav('cam');}
 async function goVid(conn){if(!signed()){needLogin();return;}try{await window.goMaster();}catch(e){}setNav('vid');if(conn)setTimeout(()=>{try{openSheet('connSheet');}catch(e){}},400);}
 window.goCam=goCam;window.goVid=goVid;
@@ -130,6 +130,96 @@ window.goTab=goTab;
 /* back in the video recorder goes to Studio (the Camera tab has no back button) */
 const _leave=window.leave;
 window.leave=function(){if(window._nav==='vid'){if(recording()){toast(t('stopFirst'));return;}try{dirFull(false);}catch(e){}goTab('studio');return;}if(window._nav==='cam')return;_leave();};
+
+
+/* ---------- step 2: the Camera and Video screens like the app ---------- */
+const css2=`
+.nv-btn{width:44px;height:44px;border-radius:22px;border:1px solid rgba(255,255,255,.16);background:rgba(12,12,12,.42);color:#fff;display:none;place-items:center;font:700 16px var(--f);flex:0 0 auto;cursor:pointer}
+.nv-btn.loc-on{border-color:#6fd4a8;background:rgba(111,212,168,.25)}
+.nv-fps,#nvPills *{text-transform:none!important}
+.nv-fps{display:none;color:#fff;font:700 12px var(--f);align-self:center;white-space:nowrap;text-shadow:0 1px 3px #000}
+body.nav-cam #master .ov-top .nv-btn,body.nav-cam #master .ov-top .nv-fps{display:grid}
+body.nav-vid #master .ov-top #nvFull{display:grid}
+body.nav-cam #master .ov-top [aria-label=Style]{order:1}body.nav-cam #master .ov-top [aria-label=Settings]{order:2}body.nav-cam #nvLoc{order:3}body.nav-cam #nvFps{order:4}body.nav-cam #master .ov-top .t{order:5}body.nav-cam #nvTorch{order:6}body.nav-cam #nvFull{order:7}
+body.nav-vid #nvFull{order:9}
+body.nav-cam #master #dfullBtn,body.nav-vid #master #dfullBtn,body.nav-cam #master .zoomv,body.nav-vid #master .zoomv,body.nav-vid #master .ov-tags{display:none!important}
+#nvPills{position:absolute;left:12px;top:calc(max(10px,env(safe-area-inset-top)) + 58px);display:none;gap:6px;z-index:4;align-items:center;flex-wrap:wrap;right:12px}
+body.nav-vid #nvPills{display:flex}
+#nvPills>*{background:rgba(12,12,12,.42);border:1px solid rgba(255,255,255,.16);color:#fff;border-radius:17px;padding:7px 12px;font:700 12px var(--f);cursor:pointer;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#nvPills .loc{width:34px;height:34px;padding:0;display:grid;place-items:center;font-size:15px}#nvPills .loc.loc-on{border-color:#6fd4a8;background:rgba(111,212,168,.25)}
+#nvPills .fps{background:none;border:0;text-shadow:0 1px 3px #000;cursor:default}
+#nvZoom{position:absolute;left:50%;transform:translateX(-50%);display:none;gap:2px;padding:4px;border-radius:22px;background:rgba(12,12,12,.42);border:1px solid rgba(255,255,255,.16);z-index:4}
+body.nav-cam #nvZoom,body.nav-vid #nvZoom{display:flex}
+#nvZoom button{width:40px;height:34px;border:0;border-radius:17px;background:none;color:#fff;font:700 12px var(--f)}#nvZoom button.on{background:rgba(255,255,255,.92);color:#111}
+#nvFlip{position:absolute;width:48px;height:48px;border-radius:24px;border:1px solid rgba(255,255,255,.16);background:rgba(12,12,12,.42);color:#fff;display:none;place-items:center;z-index:5}
+body.nav-cam #nvFlip,body.nav-vid #nvFlip{display:grid}
+#nvLast{position:absolute;width:48px;height:48px;border-radius:12px;border:2px solid #e6c27a;background:#111 center/cover;display:none;z-index:5;padding:0}
+body.nav-vid #nvLast.has{display:block}body.nav-vid #master:has(#mFoot.rec) #nvLast{display:none!important}
+body.nav-cam #master #phThumb,body.nav-vid #master #phThumb{border-radius:12px!important;width:48px!important;height:48px!important}
+body.nav-vid #master #phThumb{display:none!important}
+/* sideways: the top buttons make one column on the left; the logo, photo, flip on the right */
+body.land.nav-cam #master .ov-top,body.land.nav-vid #master .ov-top{flex-direction:column;right:auto;bottom:0;width:auto;justify-content:flex-start;align-items:center;padding:8px 10px;padding-left:max(10px,env(safe-area-inset-left));gap:5px;background:none}
+body.land.nav-cam #master .ov-top .t,body.land.nav-vid #master .ov-top .t{display:none!important}
+body.land.nav-cam #master .ov-top .icon-btn,body.land.nav-vid #master .ov-top .icon-btn,body.land #master .ov-top .nv-btn{width:38px;height:38px}
+body.land.nav-cam #master .ov-bot,body.land.nav-vid #master .ov-bot{left:auto;right:0;top:0;bottom:0;width:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0!important;background:none}
+body.land.nav-cam #master .m-foot,body.land.nav-vid #master .m-foot{width:auto!important;flex:0 0 auto;padding:0!important}
+body.land.nav-vid #master .strip{position:fixed;left:64px;right:160px;bottom:6px;padding:0}
+body.land.nav-vid #master #tileHint,body.land.nav-vid #master #draftBar{display:none}
+body.land.tabs-on #tabBar{display:none}
+body.land #nvPills{left:64px;top:8px;right:160px}
+body.land.nav-cam.tabs-on #master .ov-bot{padding-bottom:0!important}
+`;
+const st2=document.createElement('style');st2.textContent=css2;document.head.appendChild(st2);
+let decorated=false;
+function mkBtn(id,txt,lbl,fn){const b=document.createElement('button');b.type='button';b.id=id;b.className='nv-btn';b.textContent=txt;b.setAttribute('aria-label',lbl);b.onclick=fn;return b;}
+function decorate(){if(decorated||!$('master'))return;decorated=true;
+  const top=document.querySelector('#master .ov-top'),sf=$('stageFull');
+  top.appendChild(mkBtn('nvLoc','📍',T('Location','Lokasi'),()=>toggleLoc()));
+  const f=document.createElement('span');f.id='nvFps';f.className='nv-fps';top.appendChild(f);
+  top.appendChild(mkBtn('nvTorch','🔦','Flash',()=>torch()));
+  top.appendChild(mkBtn('nvFull','⛶',T('Full screen','Skrin penuh'),()=>{try{dirFull(true);}catch(e){}}));
+  const pills=document.createElement('div');pills.id='nvPills';pills.innerHTML='<span class="fmt"></span><span class="q"></span><span class="look"></span><span class="loc" role="button">📍</span><span class="fps"></span>';sf.appendChild(pills);
+  pills.querySelector('.fmt').onclick=pills.querySelector('.q').onclick=()=>openSheet('setSheet');pills.querySelector('.look').onclick=()=>openSheet('styleSheet');pills.querySelector('.loc').onclick=()=>toggleLoc();
+  const z=document.createElement('div');z.id='nvZoom';[1,2,3].forEach(v=>{const b=document.createElement('button');b.type='button';b.textContent=v===1?'1×':String(v);b.onclick=()=>{try{setZoom(v);const zi=$('zoom');if(zi){zi.value=v;}$('zoomVal')&&($('zoomVal').textContent=v.toFixed(1)+'×');}catch(e){}paintZoom(v);};z.appendChild(b);});sf.appendChild(z);paintZoom(1);
+  const fl=document.createElement('button');fl.type='button';fl.id='nvFlip';fl.setAttribute('aria-label',T('Front / back','Tukar kamera'));fl.innerHTML='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8a2 2 0 0 1 2-2h2l2-2h6l2 2h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 13a3 3 0 0 0 5 2M15 12a3 3 0 0 0-5-2"/></svg>';fl.onclick=()=>{try{dirFlip();}catch(e){}};sf.appendChild(fl);
+  const lv=document.createElement('button');lv.type='button';lv.id='nvLast';lv.setAttribute('aria-label',T('Last video','Video terakhir'));lv.onclick=()=>goTab('gal');sf.appendChild(lv);
+  setInterval(tick,1000);place();window.addEventListener('resize',()=>setTimeout(place,200));
+  new MutationObserver(()=>{if(!$('mFoot').classList.contains('rec'))setTimeout(lastVid,1500);}).observe($('mFoot'),{attributes:true,attributeFilter:['class']});
+  lastVid();}
+function paintZoom(v){document.querySelectorAll('#nvZoom button').forEach((b,i)=>b.classList.toggle('on',i+1===v));}
+/* place the zoom, flip and last video around the logo */
+function place(){const r=$('recBtn'),sf=$('stageFull');if(!r||!sf)return;const a=r.getBoundingClientRect(),b=sf.getBoundingClientRect();if(!a.width)return;
+  const cy=a.top+a.height/2-b.top,land=document.body.classList.contains('land');
+  const fl=$('nvFlip'),lv=$('nvLast'),z=$('nvZoom'),ph=$('phThumb');
+  if(land){fl.style.left=(a.left+a.width/2-b.left-24)+'px';fl.style.top=(a.bottom-b.top+14)+'px';lv.style.left=fl.style.left;lv.style.top=(a.top-b.top-62)+'px';z.style.top='auto';z.style.bottom='12px';
+    if(ph){ph.style.left=lv.style.left;ph.style.top=lv.style.top;ph.style.bottom='auto';}}
+  else{fl.style.left='auto';fl.style.right='22px';fl.style.top=(cy-24)+'px';lv.style.left='22px';lv.style.top=(cy-24)+'px';
+    z.style.bottom='auto';const ml=document.querySelector('#shootModes');const mt=ml&&ml.getBoundingClientRect().height?ml.getBoundingClientRect().top-b.top:a.top-b.top;z.style.top=(mt-50)+'px';
+    if(ph){ph.style.left='22px';ph.style.top=(cy-24)+'px';ph.style.bottom='auto';}}}
+let fr=0,fpsNow=0;
+const _doc=window.drawOverlaysCached;if(_doc)window.drawOverlaysCached=function(){fr++;return _doc.apply(this,arguments);};
+function tick(){fpsNow=fr;fr=0;if(!$('master').classList.contains('show'))return;
+  const ftxt=fpsNow?fpsNow+' fps':'';$('nvFps').textContent=ftxt;const p=$('nvPills');if(p){p.querySelector('.fps').textContent=ftxt;
+    const a=$('aspectSel'),q=$('qualSel');p.querySelector('.fmt').textContent=a&&a.value==='l'?'16:9':'9:16';p.querySelector('.q').textContent=q&&Number(q.value)>=1080?'1080p':'720p';
+    p.querySelector('.look').textContent=($('lblLook')&&$('lblLook').textContent)||T('Style','Gaya');}
+  paintLoc();place();}
+async function lastVid(){const lv=$('nvLast');if(!lv)return;try{const vs=await window.pmcSaved.videos();if(!vs.length){lv.classList.remove('has');return;}const u=await window.pmcSaved.thumb(vs[0]);if(u){lv.style.backgroundImage=`url("${u}")`;lv.classList.add('has');}}catch(e){}}
+let torchOn=false;
+async function torch(){try{const tr=localStream&&localStream.getVideoTracks()[0];if(!tr){toast(T('No flash','Tiada lampu'));return;}torchOn=!torchOn;await tr.applyConstraints({advanced:[{torch:torchOn}]});$('nvTorch').classList.toggle('loc-on',torchOn);toast(torchOn?T('Flash on','Flash hidup'):T('Flash off','Flash mati'));}catch(e){torchOn=false;toast(T('No flash on this phone','Tiada lampu pada phone ini'));}}
+
+/* 📍 location: Camera and Video each have their own switch; only area & town */
+const locKey=()=>window._nav==='cam'?'pmc_loc_cam':'pmc_loc_vid';
+const locOn=()=>{try{return localStorage.getItem(locKey())==='1';}catch(e){return false;}};
+let locArea='',locAt=0;
+function paintLoc(){const on=locOn();const a=$('nvLoc');if(a)a.classList.toggle('loc-on',on);const b=document.querySelector('#nvPills .loc');if(b)b.classList.toggle('loc-on',on);
+  const want=on?locArea:'';if((window._gpsTxt||'')!==want){window._gpsTxt=want;}}
+function toggleLoc(){const on=!locOn();try{localStorage.setItem(locKey(),on?'1':'0');}catch(e){}
+  if(on){toast('📍 '+T('Location on','Lokasi hidup'));getArea();}else toast('📍 '+T('Location off','Lokasi mati'));paintLoc();}
+function getArea(){if(!navigator.geolocation)return;if(locArea&&Date.now()-locAt<30*60000){paintLoc();return;}
+  navigator.geolocation.getCurrentPosition(async p=>{try{const r=await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${p.coords.latitude}&longitude=${p.coords.longitude}&localityLanguage=${ms()?'ms':'en'}`);const j=await r.json();
+      const a=[j.locality,j.city||j.principalSubdivision].filter(Boolean).filter((x,i,arr)=>arr.indexOf(x)===i).join(', ');if(a){locArea=a;locAt=Date.now();paintLoc();}}catch(e){}},
+    ()=>{toast(T('Location not allowed','Lokasi tidak dibenarkan'));try{localStorage.setItem(locKey(),'0');}catch(e){}paintLoc();},{maximumAge:600000,timeout:15000});}
+window.addEventListener('pmc-nav',()=>{if(locOn())getArea();paintLoc();});
 
 /* "Be an extra camera" now sits at the top of the recording settings */
 function camExtra(){const sh=$('setSheet');if(!sh||sh.querySelector('.cam-extra'))return;const box=sh.querySelector('.sheet');const h=box&&box.querySelector('.row-between');if(!h)return;

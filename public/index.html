@@ -1645,7 +1645,7 @@ function closeCrop(save){$('cropBox').classList.remove('show');$('cropVid').srcO
   window.addEventListener('resize',()=>{if($('cropBox').classList.contains('show'))cropPaint();});})();
 /* keep the Director's picture clear of the top bar and bottom controls */
 (function(){const m=window._ovm=()=>{const f=$('stageFull');if(!f)return;const top=f.querySelector('.ov-top'),bot=f.querySelector('.ov-bot');
-  const fu=document.body.classList.contains('dfull');f.style.setProperty('--ovt',(top&&!fu&&!document.body.classList.contains('land')?top.offsetHeight:0)+'px');f.style.setProperty('--ovb',(bot&&!fu?bot.offsetHeight:0)+'px');};
+  const fu=document.body.classList.contains('dfull');f.style.setProperty('--ovt',(top&&!fu&&!document.body.classList.contains('land')?top.offsetHeight:0)+'px');const side=document.body.classList.contains('land')&&(document.body.classList.contains('nav-cam')||document.body.classList.contains('nav-vid'));f.style.setProperty('--ovb',(bot&&!fu&&!side?bot.offsetHeight:0)+'px');};
   if(window.ResizeObserver){const ro=new ResizeObserver(m);document.addEventListener('DOMContentLoaded',()=>{},{once:true});setTimeout(()=>{const f=$('stageFull');if(!f)return;[f,f.querySelector('.ov-top'),f.querySelector('.ov-bot')].forEach(e=>e&&ro.observe(e));m();},0);}
   window.addEventListener('resize',m);})();
 /* saved videos straight from the home page (edit, subtitles, save to phone) */
@@ -2248,15 +2248,15 @@ function videoRect(W,H){
   return {x:0,y:0,w:W,h:H};
 }
 function logoOk(){return isPro()&&logoImg&&logoImg.complete&&logoImg.naturalWidth;}
-function drawLogoAt(x,y,box,alpha){if(!logoOk())return 0;const ar=logoImg.naturalWidth/logoImg.naturalHeight;let lw=box,lh=Math.round(box/ar);if(lh>box){lh=box;lw=Math.round(box*ar);}ctx.save();if(alpha)ctx.globalAlpha=alpha;ctx.drawImage(logoImg,x+(box-lw)/2,y+(box-lh)/2,lw,lh);ctx.restore();return box;}
+function drawLogoAt(x,y,box,alpha){if(!logoOk())return 0;const ar=logoImg.naturalWidth/logoImg.naturalHeight;let lw=box,lh=Math.round(box/ar);if(lh>box){lh=box;lw=Math.round(box*ar);}window._lgR=[x+(box-lw)/2,y+(box-lh)/2,lw,lh];ctx.save();if(alpha)ctx.globalAlpha=alpha;ctx.drawImage(logoImg,x+(box-lw)/2,y+(box-lh)/2,lw,lh);ctx.restore();return box;}
 function shadowOn(S){ctx.shadowColor='rgba(0,0,0,.75)';ctx.shadowBlur=Math.round(S*0.018);ctx.shadowOffsetY=Math.round(S*0.003);}
 function menuItems(){return ($('menuTxt')?$('menuTxt').value:'').split('\n').map(l=>l.trim()).filter(Boolean).slice(0,4).map(l=>{const m=l.match(/^(.*?)[\s]*[-–:|][\s]*((?:RM)?\s*[\d.,]+.*)$/i);return m?[m[1],m[2]]:[l,''];});}
 const OVC={c:null,k:''};
 function drawOverlaysCached(W,H){
   const v=id=>{const e=$(id);return e?e.value:'';};
-  const k=[W,H,isPro(),look.id,v('titleTxt'),v('priceTxt'),v('phoneTxt'),v('shopTxt'),v('descTxt'),v('menuTxt'),v('locTxt'),v('hrsTxt'),v('tagsTxt'),v('ftData'),v('ovStyle'),v('ovColor'),v('ovFont'),v('logoPos'),logoImg?logoImg.src.length+':'+(logoImg.complete?1:0):'',document.fonts?document.fonts.size+document.fonts.status:'',LANG].join('|');
+  const k=[W,H,isPro(),look.id,v('titleTxt'),v('priceTxt'),v('phoneTxt'),v('shopTxt'),v('descTxt'),v('menuTxt'),v('locTxt'),v('hrsTxt'),v('tagsTxt'),v('ftData'),v('ovStyle'),v('ovColor'),v('ovFont'),v('logoPos'),logoImg?logoImg.src.length+':'+(logoImg.complete?1:0):'',document.fonts?document.fonts.size+document.fonts.status:'',LANG,window._gpsTxt||'',isPro()?0:Math.floor(Date.now()/4000)%5].join('|');
   if(OVC.k!==k||!OVC.c){if(!OVC.c)OVC.c=document.createElement('canvas');const c=OVC.c;if(c.width!==W||c.height!==H){c.width=W;c.height=H;}const g=c.getContext('2d');g.clearRect(0,0,W,H);
-    const keep=ctx;try{ctx=g;ctx.filter='none';drawOverlays(W,H);}catch(e){}finally{ctx=keep;}OVC.k=k;}
+    const keep=ctx;try{ctx=g;ctx.filter='none';window._lgR=null;drawOverlays(W,H);drawGpsTag(W,H);}catch(e){}finally{ctx=keep;}OVC.k=k;}
   const F=ctx.filter;ctx.filter='none';ctx.drawImage(OVC.c,0,0);ctx.filter=F;
 }
 function drawOverlays(W,H){
@@ -2388,7 +2388,7 @@ function drawCardStyle(W,H,S,m,barH,title,price,phone,C){
     const x=pos[1]==='l'?m:W-m-lw;let y;
     if(pos[0]==='t')y=m+barH+(title&&!hasCard?Math.round(S*0.13):0);
     else{y=H-barH-m-lh-(window._edDrawing?(window._ovLift||0):0);if(card)card.y=y-Math.round(S*0.025)-card.h;}
-    ctx.drawImage(logoImg,x,y,lw,lh);
+    ctx.drawImage(logoImg,x,y,lw,lh);window._lgR=[x,y,lw,lh];
   }
   if(card){
     const {fs,fs2,pad,tl,x,y,w:cardW}=card;
@@ -3508,14 +3508,23 @@ async function checkReturn(){
   }
   toast(t('paidPending'),6000);
 }
+/* Basic plan: the logo + name, half see-through, medium size; it moves every 4 s (top, middle, bottom, left, right) so it is hard to cut away */
 function drawWatermark(W,H,S,m,barH){
-  const fs=Math.round(S/30);ctx.font=`800 ${fs}px "Bricolage Grotesque",sans-serif`;ctx.textAlign='right';
-  const txt='ProMultiCam',x=W-m,y=H-m-barH-Math.round(H*(H>W?0.02:0));
-  ctx.globalAlpha=0.75;ctx.fillStyle='rgba(14,14,15,.55)';const tw=ctx.measureText(txt).width;
-  if(ctx.roundRect){ctx.beginPath();ctx.roundRect(x-tw-fs*1.6,y-fs*1.2,tw+fs*2.1,fs*1.6,fs*0.4);ctx.fill();}
-  ctx.fillStyle='#d9776b';ctx.beginPath();ctx.arc(x-tw-fs*0.8,y-fs*0.4,fs*0.28,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle='#ffffff';ctx.fillText(txt,x,y);ctx.globalAlpha=1;
+  const fs=Math.round(S/22);ctx.font=`800 ${fs}px "Bricolage Grotesque",sans-serif`;ctx.textAlign='left';
+  const txt='ProMultiCam',tw=ctx.measureText(txt).width,lw=fs*1.9,bw=lw+fs*0.4+tw,bh=fs*1.6,slot=Math.floor(Date.now()/4000)%5;
+  const [bx,by]=[[(W-bw)/2,H*0.16],[(W-bw)/2,H*0.5],[(W-bw)/2,H*0.8-barH],[m,H*0.33],[W-m-bw,H*0.66]][slot];
+  const k=fs/34,fr=(x,y,c,solid)=>{ctx.beginPath();ctx.roundRect?ctx.roundRect(bx+x*k,by-bh/2+y*k,30*k,23*k,6*k):ctx.rect(bx+x*k,by-bh/2+y*k,30*k,23*k);if(solid){ctx.fillStyle=c;ctx.fill();}else{ctx.strokeStyle=c;ctx.lineWidth=fs*0.12;ctx.stroke();}};
+  fr(0,0,'rgba(159,179,217,.55)',false);fr(9,7,'rgba(216,210,200,.55)',false);fr(18,14,'rgba(229,56,59,.55)',true);
+  ctx.fillStyle='rgba(255,255,255,.55)';ctx.fillText(txt,bx+lw+fs*0.4,by+fs*0.35);
 }
+/* 📍 the place (area, town) next to the logo: under a top logo, over a bottom logo, same side */
+function drawGpsTag(W,H){const txt=(window._gpsTxt||'').trim();if(!txt)return;
+  const S=Math.min(W,H),m=Math.round(S*0.045),barH=look.bars?Math.round(H*0.08):0,fs=Math.round(S/30),pos=($('logoPos')&&$('logoPos').value)||'tr';
+  ctx.save();ctx.font=`700 ${fs}px "Bricolage Grotesque",sans-serif`;ctx.textAlign='left';const label='📍 '+txt,tw=Math.min(ctx.measureText(label).width,W*0.6),pd=fs*0.55,bw=tw+pd*2,bh=fs*1.6;
+  const right=pos[1]!=='l',top=pos[0]!=='b',L=window._lgR;
+  const x=L?(right?L[0]+L[2]-bw:L[0]):(right?W-m-bw:m),y=L?(top?L[1]+L[3]+fs*0.4:L[1]-fs*0.4-bh):(top?m+barH:H-barH-m-bh);
+  ctx.fillStyle='rgba(9,9,9,.6)';ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,bw,bh,bh/2):ctx.rect(x,y,bw,bh);ctx.fill();
+  ctx.fillStyle='#fff';ctx.fillText(label,x+pd,y+bh*0.7,tw);ctx.restore();}
 let authFirst=true;
 window.addEventListener('pmc-auth',()=>{
   applyTier();renderRenew();renderBell();
