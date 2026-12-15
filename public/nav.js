@@ -432,14 +432,52 @@ const _op=window.openPro;window.openPro=function(){_op.apply(this,arguments);try
 }catch(e){}};
 
 
-/* ---------- Account page like the app ---------- */
-const css7=`#home .hero .tag,#home .hero h1.gold-h,#home .hero>p{display:none!important}
-#home .nv-acc{font:800 30px var(--f);color:#f2eee6;margin:10px 0 0}
-#home .home-body .lbl{background:#15130f;border:1px solid #2a2722;border-radius:18px;padding:12px 14px}`;
+/* ---------- Account page: the same as the app ---------- */
+const css7=`#home>.hero,#home>.home-body{display:none!important}
+.nv-accpage{padding:22px 16px 110px;padding-top:max(22px,calc(env(safe-area-inset-top) + 14px));display:flex;flex-direction:column;gap:12px;position:relative;z-index:1}
+.nv-accpage h1{font:800 30px var(--f);color:#f2eee6;margin:0;text-transform:none}
+.nv-card{display:flex;align-items:center;gap:12px;background:#15130f;border:1px solid #2a2722;border-radius:18px;padding:12px 12px 12px 14px}
+.nv-card .av{flex:0 0 44px;height:44px;border-radius:22px;background:#2a2722;display:grid;place-items:center;color:#e6c27a}.nv-card .av svg{width:24px;height:24px}
+.nv-card .who{flex:1;min-width:0}.nv-card .who b{display:block;color:#f2eee6;font:800 15px var(--f);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:none}.nv-card .who span{color:#e6c27a;font:700 12px var(--f);text-transform:none}
+.nv-card .lg{height:42px;border-radius:14px;border:1px solid #34302b;background:#1e1c19;color:#f2eee6;font:700 13px var(--f);padding:0 14px;text-transform:none}
+.nv-sa{height:46px;border-radius:14px;border:1px solid #34302b;background:#1e1c19;color:#c8a45c;font:800 13px var(--f);display:none;text-transform:none}
+.nv-dn{background:#15130f;border:1px solid #2a2722;border-radius:18px;padding:12px 14px 14px;display:flex;flex-direction:column;gap:6px}.nv-dn span{color:#9a9a9a;font:700 12px var(--f)}
+.nv-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.nv-grid button,.nv-grid a{height:86px;border-radius:16px;border:1px solid #2a2722;background:#15130f;color:#f2eee6;font:700 12px var(--f);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-decoration:none;text-transform:none;cursor:pointer}
+.nv-grid svg{width:24px;height:24px;color:#a89e8e}.nv-grid .gold{background:#262117;border-color:#c8a45c;color:#c8a45c}.nv-grid .gold svg{color:#c8a45c}
+.nv-accpage #installBtn{align-self:center}`;
 const st7=document.createElement('style');st7.textContent=css7;document.head.appendChild(st7);
-function accPage(){const h=document.querySelector('#home .hero');if(!h||h.querySelector('.nv-acc'))return;const a=document.createElement('h1');a.className='nv-acc';a.textContent=T('Account','Akaun');h.appendChild(a);
-  const tools=document.querySelector('#home .tools');if(tools&&!tools.querySelector('.nv-man')){const b=document.createElement('button');b.className='tool nv-man';b.type='button';b.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2z"/><path d="M8 7h6"/></svg><span>Manual</span>';b.onclick=()=>openManual();tools.appendChild(b);}}
-setTimeout(accPage,0);window.addEventListener('pmc-lang',()=>{const a=document.querySelector('#home .nv-acc');if(a)a.textContent=T('Account','Akaun');});
+const I={crown:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z"/></svg>',
+ user:IC.acc,chat:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg>',
+ pulse:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>',
+ apk:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M12 7v7M9 11l3 3 3-3"/></svg>',
+ book:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2z"/><path d="M8 7h6"/></svg>',
+ link:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
+ info:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>'};
+function accPage(){const home=$('home');if(!home||home.querySelector('.nv-accpage'))return;
+  const pg=document.createElement('div');pg.className='nv-accpage';
+  pg.innerHTML=`<div class="wm">${LOGO}<span>Pro<b>MultiCam</b></span></div><h1></h1>
+  <div class="nv-card"><div class="av">${I.user}</div><div class="who"><b></b><span></span></div><button class="lg" type="button"></button></div>
+  <button class="nv-sa" type="button">👑 Super Admin</button>
+  <div class="nv-dn"><span></span></div><div class="nv-grid"></div>`;
+  home.appendChild(pg);
+  const dn=$('devName');if(dn)pg.querySelector('.nv-dn').appendChild(dn);
+  pg.querySelector('.lg').onclick=()=>{try{openAccount();}catch(e){}};pg.querySelector('.nv-sa').onclick=()=>{try{openAdmin();}catch(e){}};
+  const ib=$('installBtn');if(ib)pg.appendChild(ib);
+  paintAcc();}
+function paintAcc(){const pg=document.querySelector('.nv-accpage');if(!pg)return;
+  pg.querySelector('h1').textContent=T('Account','Akaun');pg.querySelector('.nv-dn span').textContent=T('Device name','Nama peranti');
+  const u=window.PMC&&PMC.user,p=(window.PMC&&PMC.profile)||{};let pro=false,adm=false,dl=0;try{pro=isPro();adm=isAdmin();dl=PMC.daysLeft();}catch(e){}
+  pg.querySelector('.who b').textContent=u?(u.email||''):T('Not logged in','Belum log masuk');
+  pg.querySelector('.who span').textContent=!u?T('Log in to use the Director','Log masuk untuk guna Pengarah'):adm?'Admin':pro?'Pro · '+dl+' '+T('day(s) left','hari lagi'):T('Basic (free)','Asas (percuma)');
+  pg.querySelector('.lg').textContent=u?T('My account','Akaun saya'):T('Log in','Log Masuk');
+  pg.querySelector('.nv-sa').style.display=adm?'block':'none';
+  const g=pg.querySelector('.nv-grid');g.innerHTML='';
+  [[I.crown,T('Plans','Pelan'),()=>openPro(),1],[I.user,T('Account','Akaun'),()=>openAccount()],[I.chat,T('Community','Komuniti'),()=>openLounge()],
+   [I.pulse,T('Device check','Semak peranti'),()=>runTest()],[I.apk,'App Update',()=>{location.href='apk.html';}],[I.book,T('Support','Sokongan'),()=>openSupport()],
+   [I.link,ms()?'Bahasa: BM':'Language: EN',()=>{const s=$('langSel');if(s){s.value=ms()?'en':'ms';s.dispatchEvent(new Event('change'));}setTimeout(()=>{paintAcc();tabs();},50);}],
+   [I.info,T('About','Tentang'),()=>openAbout()],[I.book,'Manual',()=>openManual()]].forEach(([ic,l,f,gold])=>{const b=document.createElement('button');b.type='button';if(gold)b.className='gold';b.innerHTML=ic+'<span></span>';b.querySelector('span').textContent=l;b.onclick=()=>{try{f();}catch(e){}};g.appendChild(b);});}
+setTimeout(accPage,0);window.addEventListener('pmc-auth',()=>setTimeout(paintAcc,50));window.addEventListener('pmc-lang',()=>{paintAcc();tabs();});
 
 /* "Be an extra camera" now sits at the top of the recording settings */
 function camExtra(){const sh=$('setSheet');if(!sh||sh.querySelector('.cam-extra'))return;const box=sh.querySelector('.sheet');const h=box&&box.querySelector('.row-between');if(!h)return;
