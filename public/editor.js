@@ -152,7 +152,7 @@ async function logoSet(file){
   const k=Math.min(1,512/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(im.src);
   const blob=await new Promise(r=>c.toBlob(r,'image/png'));const d=await editsDir();const w=await (await d.getFileHandle(logoKey(),{create:true})).createWritable();await w.write(blob);await w.close();
   const im2=new Image();im2.src=URL.createObjectURL(blob);await im2.decode().catch(()=>{});E.logoImg=im2;E.p.logo='own';save();drawAt();renderPanel();}
-async function editsDir(){const r=await navigator.storage.getDirectory();return r.getDirectoryHandle('edits',{create:true});}
+async function editsDir(){const r=await navigator.storage.getDirectory();return r.getDirectoryHandle('edits'+(window.pmcSfx?pmcSfx():''),{create:true});}
 async function voiceDir(){const d=await editsDir();return d.getDirectoryHandle(E.name.replace(/[^\w.-]+/g,'_'),{create:true});}
 
 window.openEditor=async function(it){

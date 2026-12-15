@@ -14,6 +14,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800&family=Montserrat:wght@800&family=Bebas+Neue&family=Anton&family=Playfair+Display:wght@700&family=Lobster&family=Pacifico&family=Dancing+Script:wght@700&family=Permanent+Marker&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Bangers&family=Fredoka:wght@700&family=Baloo+2:wght@800&family=Righteous&family=Kanit:wght@800&family=Oswald:wght@700&family=Archivo+Black&family=Caveat:wght@700&family=Satisfy&family=Lalezar&family=Amiri:wght@700&display=swap" rel="stylesheet">
 <script src="config.js"></script>
+<script src="users.js"></script>
 <script src="i18n.js"></script>
 <script type="module" src="account.js"></script>
 <script src="https://unpkg.com/qrcode-generator@1.4.4/qrcode.js"></script>
@@ -1152,7 +1153,7 @@ function saveName(){try{localStorage.setItem('pmc_name',$('devName').value.trim(
 function netVia(){try{const c=navigator.connection;if(c&&c.type){if(c.type==='cellular')return 'data';if(c.type==='wifi'||c.type==='ethernet')return 'wifi';}}catch(e){}return null;}
 
 /* ---------- crash-safe recording storage (OPFS: each chunk is its own file on disk) ---------- */
-async function recRoot(){try{const r=await navigator.storage.getDirectory();return await r.getDirectoryHandle('recordings',{create:true});}catch(e){return null;}}
+async function recRoot(){try{const r=await navigator.storage.getDirectory();return await r.getDirectoryHandle('recordings'+pmcSfx(),{create:true});}catch(e){return null;}}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch(e){}
 class Saver{
   constructor(name){this.name=name;this.mem=[];this.n=0;this.q=Promise.resolve();this.ready=this.init();}
@@ -1195,7 +1196,7 @@ async function nativeEdit(f){
     openEditor({name:f,h,done:true});}catch(e){console.error('nativeEdit',e);toast(t('mdFail'),4000);}
 }
 /* ---------- per-angle HD copies for editing after recording: OPFS angles/<recId>/<label>/ (chunk files) ---------- */
-async function anglesRoot(){const r=await navigator.storage.getDirectory();return r.getDirectoryHandle('angles',{create:true});}
+async function anglesRoot(){const r=await navigator.storage.getDirectory();return r.getDirectoryHandle('angles'+pmcSfx(),{create:true});}
 async function angleDir(recId,label,create){const a=await anglesRoot();const d=await a.getDirectoryHandle(recId,{create:!!create});return d.getDirectoryHandle(label.replace(/[^\p{L}\p{N}_ .·-]+/gu,'_').slice(0,40)||'cam',{create:!!create});}
 class ChunkWriter{
   constructor(dirP){this.n=0;this.q=Promise.resolve();this.ready=dirP.then(d=>this.dir=d).catch(()=>this.dir=null);}
@@ -1241,7 +1242,7 @@ const IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='M
 /* photos stay in the app first: a small picture on the Director; tap it to save to the phone, share or delete */
 const PHOTOS=[];let phI=0;
 /* photos are kept on this device (IndexedDB) until saved or deleted */
-function phDB(){return phDB.p||(phDB.p=new Promise((ok,no)=>{const q=indexedDB.open('pmc_photos',1);q.onupgradeneeded=()=>q.result.createObjectStore('p',{keyPath:'id'});q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error);}));}
+function phDB(){return phDB.p||(phDB.p=new Promise((ok,no)=>{const q=indexedDB.open('pmc_photos'+pmcSfx(),1);q.onupgradeneeded=()=>q.result.createObjectStore('p',{keyPath:'id'});q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error);}));}
 async function phPut(x){try{const db=await phDB();db.transaction('p','readwrite').objectStore('p').put({id:x.id,n:x.n,b:x.b});}catch(e){}}
 async function phRm(id){try{const db=await phDB();db.transaction('p','readwrite').objectStore('p').delete(id);}catch(e){}}
 async function phLoad(){try{const db=await phDB();const all=await new Promise((ok,no)=>{const q=db.transaction('p').objectStore('p').getAll();q.onsuccess=()=>ok(q.result||[]);q.onerror=()=>no(q.error);});

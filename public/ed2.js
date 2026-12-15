@@ -24,7 +24,7 @@ ED.newSound=(kind,s,e)=>({id:uid(),kind,s,e,media:'',song:'',sfx:'ding',vol:1,fi
 
 /* ---------------- media (videos, photos, sounds) kept on this device ---------------- */
 ED.media={};
-async function edRoot(){const r=await navigator.storage.getDirectory();return r.getDirectoryHandle('ed2',{create:true});}
+async function edRoot(){const r=await navigator.storage.getDirectory();return r.getDirectoryHandle('ed2'+(window.pmcSfx?pmcSfx():''),{create:true});}
 async function projDir(id,create=true){return (await edRoot()).getDirectoryHandle(id,{create});}
 ED.addMedia=async function(blob,kind){
   const key='m'+uid();const url=URL.createObjectURL(blob);const m={key,blob,url,kind,w:0,h:0,dur:0};ED.media[key]=m;

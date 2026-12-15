@@ -431,6 +431,16 @@ const _op=window.openPro;window.openPro=function(){_op.apply(this,arguments);try
     T('Title & closing cards, Story mode','Kad Tajuk & Penutup, Mod Cerita'),T('Continue, Join & video Editor','Sambung, Gabung & Editor video'),T('Templates & music','Template & muzik'),T('No watermark','Tiada watermark')].forEach(x=>u1.appendChild(li(x,1)));}
 }catch(e){}};
 
+
+/* ---------- Account page like the app ---------- */
+const css7=`#home .hero .tag,#home .hero h1.gold-h,#home .hero>p{display:none!important}
+#home .nv-acc{font:800 30px var(--f);color:#f2eee6;margin:10px 0 0}
+#home .home-body .lbl{background:#15130f;border:1px solid #2a2722;border-radius:18px;padding:12px 14px}`;
+const st7=document.createElement('style');st7.textContent=css7;document.head.appendChild(st7);
+function accPage(){const h=document.querySelector('#home .hero');if(!h||h.querySelector('.nv-acc'))return;const a=document.createElement('h1');a.className='nv-acc';a.textContent=T('Account','Akaun');h.appendChild(a);
+  const tools=document.querySelector('#home .tools');if(tools&&!tools.querySelector('.nv-man')){const b=document.createElement('button');b.className='tool nv-man';b.type='button';b.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2z"/><path d="M8 7h6"/></svg><span>Manual</span>';b.onclick=()=>openManual();tools.appendChild(b);}}
+setTimeout(accPage,0);window.addEventListener('pmc-lang',()=>{const a=document.querySelector('#home .nv-acc');if(a)a.textContent=T('Account','Akaun');});
+
 /* "Be an extra camera" now sits at the top of the recording settings */
 function camExtra(){const sh=$('setSheet');if(!sh||sh.querySelector('.cam-extra'))return;const box=sh.querySelector('.sheet');const h=box&&box.querySelector('.row-between');if(!h)return;
   const b=document.createElement('button');b.type='button';b.className='cam-extra';b.innerHTML='<b></b><span></span>';
