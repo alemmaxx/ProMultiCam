@@ -487,13 +487,20 @@ function paintAcc(){const pg=document.querySelector('.nv-accpage');if(!pg)return
 /* 📲 install: the phone's own install box when it offers one, otherwise the steps for this phone */
 function standalone(){return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;}
 const APK_URL='https://github.com/alemmaxx/ProMultiCam/releases/download/app-latest/ProMultiCam.apk';
-function installApp(){const ua=navigator.userAgent,android=/android/i.test(ua),ios=/iphone|ipad|ipod/i.test(ua);
-  /* Android: one tap downloads the real app; the phone then asks "Install" */
-  if(android){const a=document.createElement('a');a.href=APK_URL;a.download='ProMultiCam.apk';document.body.appendChild(a);a.click();a.remove();
-    toast(T('Downloading… then tap the file and Install','Sedang muat turun… kemudian tekan fail itu dan Pasang'),6000);return;}
-  try{if(typeof deferredPrompt!=='undefined'&&deferredPrompt){doInstall();return;}}catch(e){}
-  alert(ios?T('On iPhone: tap Share (the square with an arrow) in Safari, then "Add to Home Screen".','Di iPhone: tekan Kongsi (kotak dengan anak panah) di Safari, kemudian "Add to Home Screen".')
-    :T('Open the browser menu ⋮ and choose "Install app".','Buka menu browser ⋮ dan pilih "Install app".'));}
+/* 📲 one tap: the phone's own "Install app" box shows here at once (no browser menu). */
+function hasPrompt(){try{return typeof deferredPrompt!=='undefined'&&!!deferredPrompt;}catch(e){return false;}}
+async function installApp(){
+  if(hasPrompt()){doInstall();return;}
+  /* the box can come a moment after the page opens: wait a little for it */
+  toast(T('Getting the app ready…','Menyediakan app…'),2500);
+  for(let k=0;k<12&&!hasPrompt();k++)await new Promise(r=>setTimeout(r,250));
+  if(hasPrompt()){doInstall();return;}
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent),android=/android/i.test(navigator.userAgent);
+  if(ios){alert(T('On iPhone: tap Share (the square with an arrow) in Safari, then "Add to Home Screen".','Di iPhone: tekan Kongsi (kotak dengan anak panah) di Safari, kemudian "Add to Home Screen".'));return;}
+  /* this browser gives no install box (already installed, or not Chrome): offer the Android app instead */
+  if(android&&confirm(T('This browser cannot install it from here (maybe it is already installed). Download the Android app instead?','Browser ini tak boleh pasang terus dari sini (mungkin sudah dipasang). Muat turun app Android?'))){
+    const a=document.createElement('a');a.href=APK_URL;a.download='ProMultiCam.apk';document.body.appendChild(a);a.click();a.remove();return;}
+  if(!android)alert(T('Open the browser menu ⋮ and choose "Install app".','Buka menu browser ⋮ dan pilih "Install app".'));}
 window.addEventListener('beforeinstallprompt',()=>setTimeout(paintAcc,50));window.addEventListener('appinstalled',()=>setTimeout(paintAcc,50));
 setTimeout(accPage,0);window.addEventListener('pmc-auth',()=>setTimeout(paintAcc,50));window.addEventListener('pmc-lang',()=>{paintAcc();tabs();});
 

@@ -33,5 +33,7 @@
     }
   ],
   "description": "A multi-camera studio in your pocket. Record studio-quality videos with several phones.",
-  "lang": "en"
+  "lang": "en",
+  "id": "/",
+  "scope": "./"
 }
