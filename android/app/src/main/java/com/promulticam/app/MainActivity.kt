@@ -41,7 +41,8 @@ class MainActivity : AppCompatActivity() {
     private var lastCloud = 0L   // settings sync: at most every 30 minutes (saves database reads)
     private val loopR = Runnable { checkLoop() }
     /* settings, logos and own templates follow the account to any phone */
-    private fun cloud() { if (!Auth.signedIn) return; Thread { val got = CloudSync.sync(this); if (got) runOnUiThread { if (!isFinishing) { Ui.reloadLang(this); recreate() } } }.start() }
+    private fun cloud() { if (true) return   // everything stays on this phone only (no copy of settings, logos or templates in the cloud)
+        if (!Auth.signedIn) return; Thread { val got = CloudSync.sync(this); if (got) runOnUiThread { if (!isFinishing) { Ui.reloadLang(this); recreate() } } }.start() }
     override fun onPause() { super.onPause(); alive = false }
     private var adminBadge: android.widget.TextView? = null; private var supBadge: android.widget.TextView? = null; private var alive = false
     private var apkBadge: android.widget.TextView? = null
@@ -171,7 +172,10 @@ class MainActivity : AppCompatActivity() {
         startActivity(Intent(this, DirectorActivity::class.java))
     }
 
-    private fun paintLogin() { whoTx?.text = if (Auth.signedIn) (Auth.email ?: "") else t("Not logged in", "Belum log masuk"); planTx?.text = if (!Auth.signedIn) t("Log in to use the Director", "Log masuk untuk guna Pengarah") else if (Auth.isAdmin) "Admin" else if (Auth.isPro) "Pro · ${Auth.daysLeft} " + t("day(s) left", "hari lagi") else t("Basic (free)", "Asas (percuma)")
+    private fun paintLogin() {
+        if (Profiles.changed) { Profiles.changed = false   // another account: start the app again with its own things
+            startActivity(Intent(this, MainActivity::class.java).putExtra("tab", true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)); return }
+        whoTx?.text = if (Auth.signedIn) (Auth.email ?: "") else t("Not logged in", "Belum log masuk"); planTx?.text = if (!Auth.signedIn) t("Log in to use the Director", "Log masuk untuk guna Pengarah") else if (Auth.isAdmin) "Admin" else if (Auth.isPro) "Pro · ${Auth.daysLeft} " + t("day(s) left", "hari lagi") else t("Basic (free)", "Asas (percuma)")
         loginBtn.text = if (Auth.signedIn) t("My account", "Akaun saya") else t("Log in", "Log Masuk") }
 
     private fun openAccount() {

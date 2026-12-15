@@ -45,6 +45,7 @@ object Auth {
         ctx = c.applicationContext
         uid = sp.getString("uid", null); email = sp.getString("email", null); idToken = sp.getString("id", null); refresh = sp.getString("rt", null); exp = sp.getLong("exp", 0)
         expiry = sp.getLong("expiry", 0); plan = sp.getString("plan", "free") ?: "free"; status = sp.getString("status", "active") ?: "active"
+        Profiles.check(ctx, uid)
     }
     val signedIn get() = uid != null
     val isAdmin get() = uid == SUPER
@@ -62,6 +63,7 @@ object Auth {
         uid = j.optString("localId"); email = j.optString("email"); idToken = j.optString("idToken"); refresh = j.optString("refreshToken")
         exp = System.currentTimeMillis() + (j.optString("expiresIn", "3600").toLong() - 60) * 1000
         sp.edit().putString("uid", uid).putString("email", email).putString("id", idToken).putString("rt", refresh).putLong("exp", exp).apply()
+        Profiles.switchTo(ctx, uid)   // this account's own videos, photos and settings on this phone
     }
 
     fun login(em: String, pw: String, done: (String?) -> Unit) = bg({
@@ -109,7 +111,7 @@ object Auth {
         j.optJSONObject("error")?.optString("message")
     }, done)
 
-    fun logout() { uid = null; email = null; idToken = null; refresh = null; expiry = 0; plan = "free"; sp.edit().clear().apply() }
+    fun logout() { uid = null; email = null; idToken = null; refresh = null; expiry = 0; plan = "free"; sp.edit().clear().apply(); Profiles.switchTo(ctx, null) }
 
     fun tokenSync(): String? {
         if (idToken != null && System.currentTimeMillis() < exp) return idToken
