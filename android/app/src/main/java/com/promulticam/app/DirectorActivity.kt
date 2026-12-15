@@ -294,8 +294,8 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
             for (v in listOf(f, h)) { v.background = glass(17f); v.setPadding(Ui.px(c, 12), Ui.px(c, 7), Ui.px(c, 12), Ui.px(c, 7)); v.setOnClickListener { settingsSheet() } }
             ch.addView(f, 0, LinearLayout.LayoutParams(-2, -2).apply { rightMargin = Ui.px(c, 6) }); ch.addView(h, 1, LinearLayout.LayoutParams(-2, -2).apply { rightMargin = Ui.px(c, 6) })
             fmtPill = f; qPill = h
-            val lp0 = Ui.label(c, "", 12f, Color.WHITE, true); lp0.background = glass(17f); lp0.setPadding(Ui.px(c, 12), Ui.px(c, 7), Ui.px(c, 12), Ui.px(c, 7)); lp0.setOnClickListener { toggleLoc() }
-            ch.addView(lp0, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = Ui.px(c, 6) }); locPill = lp0; paintLoc(); main.postDelayed({ myLoc() }, 3000) }
+            val lp0 = Ui.label(c, "📍", 15f, Color.WHITE, true); lp0.gravity = Gravity.CENTER; lp0.contentDescription = t("Location", "Lokasi"); lp0.setOnClickListener { toggleLoc() }
+            ch.addView(lp0, LinearLayout.LayoutParams(Ui.px(c, 34), Ui.px(c, 34)).apply { leftMargin = Ui.px(c, 6); gravity = Gravity.CENTER_VERTICAL }); locPill = lp0; paintLoc(); main.postDelayed({ myLoc() }, 3000) }
     }
     private fun newLook(sideUi: Boolean) {
         val st = stageV as FrameLayout; val top = topV as LinearLayout; val camT = navMode == "cam"; val px = { n: Int -> Ui.px(this, n) }
@@ -307,8 +307,18 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         (modesV)?.let { m -> for (k in 0 until m.childCount) m.getChildAt(k).visibility = View.VISIBLE }
         if (sideUi) {
             if (fpsTx.parent !== st) { (fpsTx.parent as? android.view.ViewGroup)?.removeView(fpsTx); st.addView(fpsTx, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END).apply { rightMargin = bandR + px(12); topMargin = px(12) }) }
-            listOfNotNull(flashB, camLocB, zoomPill, sp6, fs7, fmtPill, qPill).forEach { it.visibility = View.GONE }; fullBtn?.visibility = View.VISIBLE; srcChip.visibility = View.VISIBLE
-            (modesV)?.visibility = if (camT) View.GONE else View.VISIBLE; return }
+            listOfNotNull(sp6, fs7, fmtPill, qPill).forEach { it.visibility = View.GONE }; fullBtn?.visibility = View.VISIBLE; srcChip.visibility = View.VISIBLE
+            // only the word of this screen: PHOTO (Camera) or VIDEO
+            modesV?.let { m -> m.visibility = View.VISIBLE; m.getChildAt(0)?.visibility = if (camT) View.VISIBLE else View.GONE; m.getChildAt(1)?.visibility = if (camT) View.GONE else View.VISIBLE }
+            // Camera: 📍 and flash join the left column (Video has 📍 in its pills)
+            val col = topV as LinearLayout
+            if (camT) for (v in listOfNotNull(camLocB, flashB)) { (v.parent as? android.view.ViewGroup)?.removeView(v); v.visibility = View.VISIBLE; col.addView(v, LinearLayout.LayoutParams(px(44), px(44)).apply { topMargin = px(6) }) }
+            else listOfNotNull(camLocB, flashB).forEach { it.visibility = View.GONE }
+            camLocB?.textSize = 16f; paintLoc()
+            // zoom: bottom middle of the picture
+            zoomPill?.let { z -> z.visibility = View.VISIBLE
+                z.layoutParams = FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { leftMargin = bandL; rightMargin = bandR; bottomMargin = (if (camT) 0 else bandB) + px(12) }; z.bringToFront() }
+            return }
         listOfNotNull(topV, tilesV, rowV, tabV).forEach { (it.parent as? android.view.ViewGroup)?.removeView(it) }
         rootV.removeAllViews(); rootV.addView(st, LinearLayout.LayoutParams(-1, -1)); bandL = 0; bandR = 0; bandB = 0
         // top row: ✕ · the four square buttons · full screen (Camera: style + settings, full screen)
@@ -1576,7 +1586,8 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
     private var camLocB: TextView? = null
     private fun paintLoc() { camLocB?.let { val on = sp.getBoolean("locOnCam", false); it.setTextColor(if (on) 0xFF6FD4A8.toInt() else Color.WHITE); it.alpha = if (on) 1f else 0.6f
             it.background = Ui.round(if (on) 0x406FD4A8 else 0x6B0C0C0C, Ui.dp(this, 20f), if (on) 0xFF6FD4A8.toInt() else 0x29FFFFFF, Ui.px(this, 1)) }
-        locPill?.let { val on = sp.getBoolean("locOn", false); it.text = "📍 " + t("Location", "Lokasi"); it.setTextColor(if (on) 0xFF6FD4A8.toInt() else Color.WHITE); it.alpha = if (on) 1f else 0.75f } }
+        locPill?.let { val on = sp.getBoolean("locOn", false); it.alpha = if (on) 1f else 0.6f
+            it.background = Ui.round(if (on) 0x406FD4A8 else 0x6B0C0C0C, Ui.dp(this, 17f), if (on) 0xFF6FD4A8.toInt() else 0x29FFFFFF, Ui.px(this, 1)) } }
     private fun myLoc() { if (!sp.getBoolean(locKey(), false)) return
         Loc.get(this) { a -> if (a != null) { srcs.firstOrNull { it.local }?.let { it.loc = a; label(it) }; brand.gps = a; refreshOverlay() } } }
 
