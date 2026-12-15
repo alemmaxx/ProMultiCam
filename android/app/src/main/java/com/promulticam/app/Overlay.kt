@@ -53,7 +53,7 @@ object Overlay {
     /* everything the drawing needs */
     class In(val ctx: Context, val W: Int, val H: Int, val pro: Boolean, val bars: Boolean, val style: String, val col: String, val font: String, val logoPos: String,
              val title: String, val price: String, val phone: String, val shop: String, val desc: String, val menu: String, val speaker: String, val logo: Bitmap?,
-             val loc: String = "", val hrs: String = "", val tags: String = "")
+             val loc: String = "", val hrs: String = "", val tags: String = "", val gps: String = "")
 
     /* the part of the picture the video uses (polaroid and panel make it smaller); top-left based */
     fun videoRect(st: String, W: Int, H: Int): FloatArray? {
@@ -114,6 +114,7 @@ object Overlay {
         val pa = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG); pa.alpha = (alpha * 255).toInt()
         // shrink the logo in small steps to its exact size, then place it on whole pixels: thin letters stay sharp
         val tw = Math.round(lw).coerceAtLeast(1); val th = Math.round(lh).coerceAtLeast(1)
+        lgX = x + (box - lw) / 2; lgY = y + (box - lh) / 2; lgW = lw; lgH = lh
         g.drawBitmap(sharp(l, tw, th), Math.round(x + (box - lw) / 2).toFloat(), Math.round(y + (box - lh) / 2).toFloat(), pa); return box
     }
     private var sk: Bitmap? = null; private var sw = 0; private var sh = 0; private var sb: Bitmap? = null
@@ -128,7 +129,20 @@ object Overlay {
     private fun menuItems(): List<Pair<String, String>> = i.menu.split("\n").map { it.trim() }.filter { it.isNotEmpty() }.take(4).map { l ->
         val m = Regex("^(.*?)\\s*[-–:|]\\s*((?:RM)?\\s*[\\d.,]+.*)$", RegexOption.IGNORE_CASE).find(l); if (m != null) Pair(m.groupValues[1], m.groupValues[2]) else Pair(l, "") }
 
-    fun draw(c: Canvas, inp: In) {
+    /* where the logo landed (for the 📍 place tag: under a top logo, over a bottom logo, same side) */
+    private var lgX = 0f; private var lgY = 0f; private var lgW = 0f; private var lgH = 0f
+    fun draw(c: Canvas, inp: In) { lgW = 0f; draw0(c, inp); gpsTag() }
+    private fun gpsTag() {
+        val txt = i.gps.trim(); if (txt.isEmpty()) return
+        val W = i.W.toFloat(); val H = i.H.toFloat(); val S = minOf(W, H); val m = Math.round(S * 0.045f).toFloat(); val barH = if (i.bars) Math.round(H * 0.08f).toFloat() else 0f
+        val fs = Math.round(S / 30).toFloat(); p.typeface = face(i.ctx, "bricolage", 700); p.textSize = fs; p.clearShadowLayer()
+        val label = "📍 $txt"; val tw = minOf(p.measureText(label), W * 0.6f); val pd = fs * 0.55f; val bw = tw + pd * 2; val bh = fs * 1.6f
+        val pos = i.logoPos; val right = pos.getOrNull(1) != 'l'; val top = pos.getOrNull(0) != 'b'
+        val x = if (lgW > 0f) (if (right) lgX + lgW - bw else lgX) else (if (right) W - m - bw else m)
+        val y = if (lgW > 0f) (if (top) lgY + lgH + fs * 0.4f else lgY - fs * 0.4f - bh) else (if (top) m + barH else H - barH - m - bh)
+        rr(x, y, bw, bh, bh / 2, 0x99090909.toInt()); text(fit(label, tw), x + pd, y + bh * 0.7f, Color.WHITE)
+    }
+    private fun draw0(c: Canvas, inp: In) {
         g = c; i = inp
         val W = i.W.toFloat(); val H = i.H.toFloat(); val S = minOf(W, H); val m = Math.round(S * 0.045f).toFloat(); val barH = if (i.bars) Math.round(H * 0.08f).toFloat() else 0f
         val P = H > W; val PRO = i.pro; Wg = W; Hg = H; barG = barH; Sg = S
@@ -289,6 +303,7 @@ object Overlay {
             val x = if (pos.getOrNull(1) == 'l') m else W - m - lw
             val y = if (pos.getOrNull(0) == 't') m + barH + (if (title.isNotEmpty() && !hasCard) Math.round(S * 0.13f).toFloat() else 0f)
                     else { val yy = H - barH - m - lh; if (hasCard) cardY = yy - Math.round(S * 0.025f) - cardH; yy }
+            lgX = x; lgY = y; lgW = lw; lgH = lh
             g.drawBitmap(sharp(l, lw.toInt().coerceAtLeast(1), lh.toInt().coerceAtLeast(1)), Math.round(x).toFloat(), Math.round(y).toFloat(), Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
         }
         if (hasCard) {

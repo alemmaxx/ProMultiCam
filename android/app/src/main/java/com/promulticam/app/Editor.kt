@@ -320,7 +320,13 @@ class EditorActivity : AppCompatActivity() {
     private val work by lazy { File(filesDir, "edit").apply { mkdirs() } }   // kept: drafts use these files
     private var draftId = ""
     /* save the unfinished edit (a moment after each change, and when leaving) */
-    private fun saveDraft() { if (!dirty || clips.isEmpty() || draftId.isEmpty()) return
+    /* the video as it was opened, nothing changed yet */
+    private var exported = false   // just saved as a video: not a draft again unless changed
+    private fun untouched(): Boolean { val c = clips.singleOrNull() ?: return false; val o = orig ?: return false
+        return c.file == o && c.inUs == 0L && (c.fileDur == Long.MAX_VALUE || c.outUs >= c.fileDur - 50_000) && c.speed == 1f && c.look == "std" && c.bri == 0f && c.con == 0f && c.sat == 0f &&
+            c.rot == 0 && !c.mirror && c.fx == "none" && c.fi == 0f && c.fo == 0f && c.kf.isEmpty() && layers.isEmpty() && sounds.isEmpty() }
+    /* any change is kept as a draft (also when the app is closed or the phone turns off): Gallery ▸ Drafts */
+    private fun saveDraft() { if (clips.isEmpty() || draftId.isEmpty() || (!dirty && (untouched() || exported)) || busy) return
         try { Drafts.save(this, draftId, orig?.name?.substringBeforeLast('.') ?: t("New video", "Video baru"), orig?.absolutePath ?: "", W, H, origVol, clips, layers, sounds) } catch (e: Exception) {} }
     private val draftRun = Runnable { saveDraft() }
     private fun openDraft(id: String): Boolean { val d = Drafts.load(this, id) ?: return false
@@ -391,7 +397,7 @@ class EditorActivity : AppCompatActivity() {
         onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 if (busy) { toast(t("Please wait, saving…", "Sila tunggu, sedang simpan…")); return }
-                if (dirty) { saveDraft(); toast(t("Draft saved. Open it again from Videos ▸ Drafts.", "Draf disimpan. Buka semula dari Video ▸ Draf.")) }
+                if (dirty || (!untouched() && !exported)) { dirty = true; saveDraft(); toast(t("Draft saved. Open it again from Videos ▸ Drafts.", "Draf disimpan. Buka semula dari Video ▸ Draf.")) }
                 finish()
             }
         })
@@ -1801,7 +1807,7 @@ class EditorActivity : AppCompatActivity() {
         fun finish(fin: File) {
             busy = false; dlg.dismiss()
             val out: File = if (replace != null) { replace.delete(); fin.renameTo(replace); replace } else { val nf = Store.newFile(this@EditorActivity, (orig?.name?.substringBefore("_") ?: "Video") + "_edit"); fin.renameTo(nf); nf }
-            dirty = false; Drafts.delete(this@EditorActivity, draftId)
+            dirty = false; exported = true; Drafts.delete(this@EditorActivity, draftId)
             if (replace != null) { orig = replace; thumbCache.clear(); thumbWant.clear(); undo.clear(); redo.clear(); val du = probe(replace).third; clips = arrayListOf(Clip(replace, 0, du, false).also { it.fileDur = du }); layers.clear(); sounds.clear(); origVol = 1f; onSelect(Sel.None); rebuild(0) }
             AlertDialog.Builder(this@EditorActivity).setMessage(t("✅ Saved in the app's Videos.", "✅ Disimpan dalam Video app."))
                 .setPositiveButton(t("Save to Phone", "Simpan ke Telefon")) { _, _ -> Thread { val ok = Store.saveToPhone(this@EditorActivity, out); main.post { toast(if (ok) t("Saved to gallery: Movies/ProMultiCam", "Disimpan ke galeri: Movies/ProMultiCam") else t("Could not save", "Gagal simpan")) } }.start() }
