@@ -367,6 +367,70 @@ async function partDone(){const o=tplState();if(!o)return;let vs=[];try{vs=await
 window.addEventListener('pmc-nav',()=>{watchRec();if(window._nav!=='vid')guiding=false;paintGuide();});
 window.openTemplates=openPick;
 
+
+/* ---------- step 5: extra camera screens like the app ---------- */
+const css5=`
+#slave .topbar .t{visibility:hidden}
+#slave .s-body{padding-top:4px}
+#slave .nv-head small{display:block;color:#e6c27a;font:800 12px var(--f);letter-spacing:.15em}#slave .nv-head h2{margin:4px 0 0;font:800 28px var(--f);color:#f2eee6;text-transform:none}
+#slave #tab-data{background:none!important;border:0!important;padding:0!important}
+#slave #tab-data>b{display:none}
+#slave #joinCode::placeholder{letter-spacing:normal;font-size:18px}
+#slave #joinCode{font:800 28px var(--f);letter-spacing:.45em;text-align:center;min-height:60px;border-radius:14px;border-color:#e6c27a}
+#slave #tab-data>div:first-of-type{flex-direction:column}
+#slave #tab-data>div:first-of-type .btn-gold{min-height:54px;font-size:16px}
+#slave #qrBtn{border:1px solid #e6c27a;background:none;color:#e6c27a;min-height:54px}
+#slavecam::after{content:"";position:absolute;inset:0;border:5px solid #e5383b;pointer-events:none;opacity:0;transition:opacity .2s;z-index:7}
+body:has(#onAir.show) #slavecam::after{opacity:1}
+#slavecam .onair.show{background:#e5383b;color:#fff;border-radius:20px;padding:8px 14px;font-weight:800}
+.nv-cb{display:flex;gap:8px;justify-content:center;margin-bottom:6px}
+.nv-cb button{min-width:52px;height:46px;border-radius:23px;border:1px solid rgba(255,255,255,.16);background:rgba(12,12,12,.45);color:#fff;font:700 14px var(--f);padding:0 14px;text-transform:none}
+.nv-cb button.loc-on{border-color:#6fd4a8;background:rgba(111,212,168,.25);color:#6fd4a8}
+#nvCamLoc{position:absolute;left:16px;top:calc(max(10px,env(safe-area-inset-top)) + 96px);z-index:6;background:rgba(12,12,12,.55);color:#fff;border-radius:14px;padding:5px 10px;font:600 12px var(--f);display:none}
+`;
+const st5=document.createElement('style');st5.textContent=css5;document.head.appendChild(st5);
+function camScreens(){const sl=$('slave');if(sl&&!sl._nv){sl._nv=1;sl.classList.add('pg-bg');const body=sl.querySelector('.s-body');
+    const h=document.createElement('div');h.className='nv-head';h.innerHTML='<small></small><h2></h2>';h.querySelector('small').textContent=T('EXTRA CAMERA','KAMERA TAMBAHAN');h.querySelector('h2').textContent=T('Connect to the Director','Sambung ke Pengarah');body.prepend(h);}
+  const sc=$('slavecam');if(sc&&!sc._nv){sc._nv=1;const bot=sc.querySelector('.cam-bot');
+    const r=document.createElement('div');r.className='nv-cb';r.innerHTML='<button type="button" class="lk">🎨</button><button type="button" class="lc"></button>';bot.prepend(r);
+    r.querySelector('.lk').setAttribute('aria-label',T('Visual style','Gaya visual'));r.querySelector('.lk').onclick=pickLookCam;r.querySelector('.lc').onclick=camLocToggle;
+    const lt=document.createElement('div');lt.id='nvCamLoc';sc.appendChild(lt);paintCamLoc();}}
+function pickLookCam(){let ls=[];try{ls=LOOKS;}catch(e){}if(!ls.length)return;
+  const free=(()=>{try{return FREE_LOOKS;}catch(e){return ['std'];}})();
+  const w=document.createElement('div');w.className='sheet-wrap show';w.style.display='flex';w.innerHTML='<div class="sheet"><h3></h3><div class="pills" style="display:flex;flex-wrap:wrap;gap:6px"></div></div>';
+  w.querySelector('h3').textContent=T('Visual style','Gaya visual');w.onclick=e=>{if(e.target===w)w.remove();};
+  ls.forEach(l=>{const b=document.createElement('button');b.className='btn btn-sm';const lk=!isPro()&&!free.includes(l.id);b.textContent=(lk?'🔒 ':'')+t('l_'+l.id);
+    b.onclick=()=>{if(lk){w.remove();openPro();return;}try{if(sConn&&sConn.open){sConn.send({t:'look',id:l.id});toast('🎨 '+t('l_'+l.id));}else toast(T('Not connected yet','Belum bersambung'));}catch(e){}w.remove();};w.querySelector('.pills').appendChild(b);});
+  document.body.appendChild(w);}
+const camLocOn=()=>{try{return localStorage.getItem('pmc_loc_camphone')==='1';}catch(e){return false;}};
+let camArea='';
+function paintCamLoc(){const b=document.querySelector('.nv-cb .lc');if(b){b.textContent='📍 '+T('Location: ','Lokasi: ')+(camLocOn()?T('On','Hidup'):T('Off','Mati'));b.classList.toggle('loc-on',camLocOn());}
+  const lt=$('nvCamLoc');if(lt){lt.style.display=camLocOn()&&camArea?'block':'none';lt.textContent='📍 '+camArea+' · '+T('shared with the Director','dikongsi dengan Pengarah');}}
+function camLocToggle(){const on=!camLocOn();try{localStorage.setItem('pmc_loc_camphone',on?'1':'0');}catch(e){}if(on)camLocSend();else{camArea='';try{sConn&&sConn.open&&sConn.send({t:'loc',v:''});}catch(e){}}paintCamLoc();}
+function camLocSend(){if(!camLocOn()||!navigator.geolocation)return;navigator.geolocation.getCurrentPosition(async p=>{try{const r=await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${p.coords.latitude}&longitude=${p.coords.longitude}&localityLanguage=${ms()?'ms':'en'}`);const j=await r.json();
+    camArea=[j.locality,j.city||j.principalSubdivision].filter(Boolean).filter((x,i,a)=>a.indexOf(x)===i).join(', ');try{sConn&&sConn.open&&sConn.send({t:'loc',v:camArea});}catch(e){}paintCamLoc();}catch(e){}},
+  ()=>{toast(T('Location not allowed','Lokasi tidak dibenarkan'));try{localStorage.setItem('pmc_loc_camphone','0');}catch(e){}paintCamLoc();},{maximumAge:600000,timeout:15000});}
+setTimeout(camScreens,0);
+/* send the place again once connected */
+setInterval(()=>{try{if($('slavecam')&&$('slavecam').classList.contains('show')&&camLocOn()&&sConn&&sConn.open&&!sConn._nvLoc){sConn._nvLoc=1;camLocSend();}}catch(e){}},2000);
+
+
+/* ---------- step 6: Plans like the app (✓ / 🔒 for Basic, the Pro list) ---------- */
+const css6=`.nv-grp{color:#a89e8e;font:800 11px var(--f);letter-spacing:.12em;margin-top:8px;list-style:none}.nv-li{list-style:none;display:flex;gap:8px;font-size:14px}.nv-li i{font-style:normal;width:18px;color:#6fd4a8}.nv-li.no{color:#8a8a8a}.nv-li.no i{color:#8a8a8a}
+#planCards .plan-row ul{padding-left:0}`;
+const st6=document.createElement('style');st6.textContent=css6;document.head.appendChild(st6);
+const _op=window.openPro;window.openPro=function(){_op.apply(this,arguments);try{
+  const rows=document.querySelectorAll('#planCards .plan-row');if(rows.length<2)return;
+  const li=(t2,ok)=>{const e=document.createElement('li');e.className='nv-li'+(ok?'':' no');e.innerHTML='<i></i><span></span>';e.firstChild.textContent=ok?'✓':'🔒';e.lastChild.textContent=t2;return e;};
+  const g=t2=>{const e=document.createElement('li');e.className='nv-grp';e.textContent=t2;return e;};
+  const u0=rows[0].querySelector('ul');if(u0){u0.innerHTML='';
+    [[T('CAMERA','KAMERA'),[[T('Snap Fast, zoom, flash, front/back','Snap Laju, zoom, flash, depan/belakang'),1],[T('3 basic looks','3 Gaya visual asas'),1],[T('HDR, Night, Portrait','HDR, Malam, Potret'),0]]],
+     ['VIDEO',[[T('1 phone, 720p','1 phone 720p'),1],['Pause',1],[T('Continue & Join','Sambung & Gabung'),0],[T('Switch effect: Fade','Kesan tukar Fade'),1],[T('ProMultiCam watermark (moves, hard to remove)','Watermark ProMultiCam (bergerak, susah dibuang)'),0]]],
+     [T('GALLERY','GALERI'),[[T('Gallery, Save, Share','Galeri, Simpan, Kongsi'),1],[T('Video editor','Editor video'),0]]]].forEach(([h,a])=>{u0.appendChild(g(h));a.forEach(([x,ok])=>u0.appendChild(li(x,ok)));});}
+  const u1=rows[1].querySelector('ul');if(u1){u1.innerHTML='';[T('Multi-camera: 2–6 phones','Multi-kamera 2–6 phone'),T('Logo & brand styles','Logo & Gaya Jenama'),T('1080p, HDR, Night, Portrait','1080p, HDR, Malam, Potret'),T('All looks and effects','Semua gaya visual & kesan'),
+    T('Title & closing cards, Story mode','Kad Tajuk & Penutup, Mod Cerita'),T('Continue, Join & video Editor','Sambung, Gabung & Editor video'),T('Templates & music','Template & muzik'),T('No watermark','Tiada watermark')].forEach(x=>u1.appendChild(li(x,1)));}
+}catch(e){}};
+
 /* "Be an extra camera" now sits at the top of the recording settings */
 function camExtra(){const sh=$('setSheet');if(!sh||sh.querySelector('.cam-extra'))return;const box=sh.querySelector('.sheet');const h=box&&box.querySelector('.row-between');if(!h)return;
   const b=document.createElement('button');b.type='button';b.className='cam-extra';b.innerHTML='<b></b><span></span>';
