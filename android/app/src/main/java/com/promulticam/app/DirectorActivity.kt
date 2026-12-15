@@ -305,16 +305,26 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         // the Fast/HDR button goes back into the bottom bar whenever it was lifted out
         phBtnV?.let { pb -> if (pb.parent !== barV) { (pb.parent as? android.view.ViewGroup)?.removeView(pb); barV?.addView(pb, FrameLayout.LayoutParams(-2, px(46), Gravity.CENTER_VERTICAL or Gravity.END)) } }
         (modesV)?.let { m -> for (k in 0 until m.childCount) m.getChildAt(k).visibility = View.VISIBLE }
+        // 📍 of Video goes back into its pills (it joins the left column only when sideways)
+        locPill?.let { lp -> val ch = chipsV as? LinearLayout; if (ch != null && lp.parent !== ch) { (lp.parent as? android.view.ViewGroup)?.removeView(lp); ch.addView(lp, LinearLayout.LayoutParams(px(34), px(34)).apply { leftMargin = px(6); gravity = Gravity.CENTER_VERTICAL }) } }
         if (sideUi) {
-            if (fpsTx.parent !== st) { (fpsTx.parent as? android.view.ViewGroup)?.removeView(fpsTx); st.addView(fpsTx, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END).apply { rightMargin = bandR + px(12); topMargin = px(12) }) }
-            listOfNotNull(sp6, fs7, fmtPill, qPill).forEach { it.visibility = View.GONE }; fullBtn?.visibility = View.VISIBLE; srcChip.visibility = View.VISIBLE
-            // only the word of this screen: PHOTO (Camera) or VIDEO
+            // sideways: every button of the top line sits in the left column (fps too); the right side keeps the logo, photo, flip
+            listOfNotNull(fmtPill, qPill).forEach { it.visibility = View.GONE }; fullBtn?.visibility = View.GONE; srcChip.visibility = View.VISIBLE
             modesV?.let { m -> m.visibility = View.VISIBLE; m.getChildAt(0)?.visibility = if (camT) View.VISIBLE else View.GONE; m.getChildAt(1)?.visibility = if (camT) View.GONE else View.VISIBLE }
-            // Camera: 📍 and flash join the left column (Video has 📍 in its pills)
-            val col = topV as LinearLayout
-            if (camT) for (v in listOfNotNull(camLocB, flashB)) { (v.parent as? android.view.ViewGroup)?.removeView(v); v.visibility = View.VISIBLE; col.addView(v, LinearLayout.LayoutParams(px(44), px(44)).apply { topMargin = px(6) }) }
-            else listOfNotNull(camLocB, flashB).forEach { it.visibility = View.GONE }
-            camLocB?.textSize = 16f; paintLoc()
+            val sq = px(38)
+            top.setPadding(px(10), px(8), px(10), px(8))
+            for (k in 0 until top.childCount) { val v = top.getChildAt(k); if (k != 1) v.layoutParams = LinearLayout.LayoutParams(sq, sq).apply { topMargin = px(4); gravity = Gravity.CENTER_HORIZONTAL } }
+            sp6.visibility = View.GONE
+            val extras = ArrayList<View>()
+            if (camT) { camLocB?.let { extras.add(it) }; extras.add(fpsTx); phBtnV?.let { extras.add(it) }; flashB?.let { extras.add(it) } }
+            else { locPill?.let { extras.add(it) }; extras.add(fpsTx); listOfNotNull(camLocB, flashB).forEach { it.visibility = View.GONE } }
+            for (v in extras) { (v.parent as? android.view.ViewGroup)?.removeView(v); v.visibility = View.VISIBLE
+                val lp = when { v === fpsTx -> LinearLayout.LayoutParams(-2, -2); v === phBtnV -> LinearLayout.LayoutParams(-2, px(32)); else -> LinearLayout.LayoutParams(sq, sq) }
+                lp.topMargin = px(4); lp.gravity = Gravity.CENTER_HORIZONTAL; top.addView(v, top.indexOfChild(sp6), lp) }
+            fpsTx.background = null; fpsTx.textSize = 11f; fpsTx.setPadding(0, px(2), 0, px(2))
+            phBtnV?.let { pb -> pb.background = glass(16f); (pb as? TextView)?.textSize = 11f; pb.setPadding(px(6), 0, px(6), 0); (pb as? TextView)?.setTextColor(0xFFE6C27A.toInt()) }
+            fs7.visibility = View.VISIBLE
+            camLocB?.textSize = 15f; locPill?.textSize = 15f; paintLoc()
             // zoom: bottom middle of the picture
             zoomPill?.let { z -> z.visibility = View.VISIBLE
                 z.layoutParams = FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { leftMargin = bandL; rightMargin = bandR; bottomMargin = (if (camT) 0 else bandB) + px(12) }; z.bringToFront() }
