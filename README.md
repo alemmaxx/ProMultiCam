@@ -6,6 +6,15 @@
 2. **Camera:** any other phone. Same Wi-Fi → the Director appears automatically. Mobile data → enter the 6-digit Studio Code.
 3. Tap a camera tile to switch angles, pick a **Visual Style**, then **Start recording**.
 
+## Android app (new look)
+- Opens straight to the **Camera** (photos). Bottom tabs: **Camera · Studio · Gallery · Account**.
+- **Studio:** plain recording (with Continue), **record with a template** part by part, multi-camera, editor, join.
+- **Extra camera:** Recording settings → *Be an extra camera* (Studio ID or QR).
+- **📍 Location** (area & town only, off by default), separate for Camera and Video.
+- **Basic** plan has a moving watermark; **Pro** unlocks multi-camera, Continue/Join/Editor, templates and more.
+- Each account on a phone keeps its own videos, photos, drafts and settings — on the phone only.
+- In-app **Manual** (Account → Manual) is in `android/app/src/main/assets/manual/manual.json`.
+
 ## Install (web app)
 Open the app link in Chrome → **Install App** (or menu ⋮ → *Add to Home screen*). On iPhone: Share → *Add to Home Screen*.
 

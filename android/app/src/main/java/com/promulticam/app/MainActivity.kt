@@ -129,7 +129,8 @@ class MainActivity : AppCompatActivity() {
             Triple(R.drawable.ic_apk, "App Update") { Nav.open(this, "apk") },
             Triple(R.drawable.ic_book, t("Support", "Sokongan")) { Nav.open(this, "support") },
             Triple(R.drawable.ic_link, if (Ui.ms) "Bahasa: BM" else "Language: EN") { Ui.setLang(c, if (Ui.ms) "en" else "ms"); recreate() },
-            Triple(R.drawable.ic_info, t("About", "Tentang")) { Nav.open(this, "about") })
+            Triple(R.drawable.ic_info, t("About", "Tentang")) { Nav.open(this, "about") },
+            Triple(R.drawable.ic_book, "Manual") { Nav.open(this, "manual") })
         tools.forEachIndexed { i, (ic, l, f) ->
             val tl = LinearLayout(c); tl.orientation = LinearLayout.VERTICAL; tl.gravity = Gravity.CENTER
             tl.background = Ui.round(if (i == 0) 0xFF262117.toInt() else 0xFF15130F.toInt(), Ui.dp(c, 16f), if (i == 0) Ui.GOLD else 0xFF2A2722.toInt(), Ui.px(c, 1))
