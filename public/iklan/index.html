@@ -44,6 +44,16 @@ h1{font-size:clamp(36px,7vw,60px);line-height:1.02;margin:14px 0 12px;letter-spa
 .shots{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.shots figure{margin:0;text-align:center}.phone.sm{width:100%;max-width:230px;margin:0 auto;border-radius:32px;padding:8px}.phone.sm .shot{border-radius:25px}
 .shots figcaption{margin-top:12px}.shots b{display:block;font-size:18px}.shots span{color:var(--sub);font-size:14px}
 @media(max-width:760px){.shots{grid-template-columns:repeat(3,72%);overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}.shots figure{scroll-snap-align:center}}
+.hl{background:var(--dark);color:#f2eee6;border-radius:28px;padding:28px 20px;margin:8px 0;background-image:radial-gradient(90% 80% at 90% 0%,#3a2c18,transparent 60%)}
+.hl h2{margin-bottom:6px}.hl .hp{color:#cfc6b6;margin:0 0 18px}
+.flow{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.flow li{position:relative;background:#1d1a15;border:1px solid #3a3122;border-radius:20px;padding:16px 14px;text-align:center}
+.flow li .e{font-size:34px;display:block}.flow li b{display:block;font-size:17px;margin-top:6px}.flow li span{color:#b8ac9a;font-size:13px}
+.flow li.gold{border-color:var(--gold2);background:#262117}.flow li .pro{position:absolute;top:10px;right:10px;background:var(--gold2);color:#1a1405;font:800 10px var(--f);border-radius:99px;padding:2px 7px}
+.flow li:not(:last-child)::after{content:"→";position:absolute;right:-12px;top:50%;transform:translateY(-50%);color:var(--gold2);font-weight:800;z-index:1}
+.hl .hn{margin-top:14px;color:#a89e8e;font-size:13px}
+@media(max-width:760px){.flow{grid-template-columns:1fr}.flow li{display:grid;grid-template-columns:48px 1fr;text-align:left;align-items:center;column-gap:10px}.flow li .e{grid-row:span 2}.flow li b{margin:0}
+ .flow li:not(:last-child)::after{content:"↓";right:auto;left:50%;top:auto;bottom:-15px;transform:translateX(-50%)}}
 .scr{position:relative;width:100%;height:100%;border-radius:31px;overflow:hidden;background:url(../art/kitchen.svg) center/cover,linear-gradient(#3b2c1c,#120f0c)}
 .scr .top{position:absolute;left:10px;right:10px;top:12px;display:flex;gap:5px}.scr .top i{width:24px;height:24px;border-radius:8px;background:rgba(28,27,25,.85);border:1px solid #34302b}.scr .top i:last-child{margin-left:auto;border-radius:12px}
 .scr .pills{position:absolute;left:10px;top:44px;display:flex;gap:4px}.scr .pills b{font:700 9px var(--f);color:#fff;background:rgba(12,12,12,.5);border-radius:9px;padding:3px 7px}
@@ -93,6 +103,12 @@ footer{text-align:center;color:var(--sub);font-size:13px;padding:0 0 30px}
     <div class="phone rv"><img class="shot" src="video.jpg" alt="ProMultiCam — rakam video" data-alt="altV"></div>
   </div>
 
+  <section class="hl rv">
+    <div class="sec-k" data-t="hk"></div><h2 data-t="hh"></h2><p class="hp" data-t="hp"></p>
+    <ol class="flow" id="flow"></ol>
+    <div class="hn" data-t="hn"></div>
+  </section>
+
   <section>
     <div class="sec-k" data-t="k0"></div><h2 data-t="h2z"></h2>
     <div class="shots">
@@ -131,8 +147,10 @@ footer{text-align:center;color:var(--sub);font-size:13px;padding:0 0 30px}
 
 <script>
 const TX={
- ms:{kick:'STUDIO MULTI-KAMERA',h1:'Studio dalam <em>poket</em> anda',lead:'Rakam video macam studio guna 2–6 phone. Tukar sudut kamera semasa rakam, siap terus untuk TikTok & Reels.',
+ ms:{kick:'STUDIO MULTI-KAMERA',h1:'Studio dalam <em>poket</em> anda',lead:'Rakam, sambung sampai siap, terus post ke TikTok. Guna 1 hingga 6 phone, tukar sudut kamera semasa rakam.',
   try:'Cuba Percuma',apk:'⬇ Muat turun App',note:'Android: app penuh · iPhone & komputer: guna web',
+  hk:'Paling penting',hh:'Rakam, sambung, siap — terus post',hp:'Rakam sikit-sikit bila senang. Tekan Sambung untuk tambah babak ke video yang sama, sampai siap. Kemudian kongsi terus ke TikTok.',hn:'Sambung ialah ciri Pro. Kongsi buka app TikTok dengan video anda, sedia untuk dipost.',
+  flow:[['🔴','Rakam','Babak pertama',0,0],['⏩','Sambung','Tambah babak, berkali-kali',1,1],['✅','Siap','Satu video penuh',0,0],['📤','Post ke TikTok','Kongsi terus dari app',1,0]],
   k0:'Tengok app',h2z:'Rupa sebenar dalam phone',c1:'Kamera',c1s:'Snap laju, zum, lampu, 📍 lokasi',c2:'Rakam video',c2s:'Multi-kamera, tukar sudut, Pause',c3:'Galeri',c3s:'Video & gambar, Gabung, Draf, Template',altV:'ProMultiCam — rakam video',
   k1:'Apa boleh buat',h2a:'Satu app, semua alat',
   k2:'Kenapa ProMultiCam',h2b:'Mudah, laju, nampak pro',
@@ -144,8 +162,10 @@ const TX={
   free:'Asas',freeP:'Percuma',freeF:['1 phone 720p','Snap Laju & 3 gaya','Galeri, Simpan, Kongsi'],
   mo:'Pro Bulanan',yr:'Pro Tahunan',per1:'/bulan',per2:'/tahun',save:'Jimat',proF:['Multi-kamera 2–6 phone','1080p, HDR & semua gaya','Template, editor & muzik','Tiada watermark'],seeApp:'Lihat dalam app',
   steps:[['Pasang','Muat turun app atau buka web.'],['Log masuk','Daftar sekejap dengan emel.'],['Rakam','Tekan logo — siap!']]},
- en:{kick:'MULTI-CAM STUDIO',h1:'A studio in your <em>pocket</em>',lead:'Record studio-style videos with 2–6 phones. Switch camera angles while you record, ready for TikTok & Reels.',
+ en:{kick:'MULTI-CAM STUDIO',h1:'A studio in your <em>pocket</em>',lead:'Record, continue until it is done, post straight to TikTok. Use 1 to 6 phones and switch angles while you record.',
   try:'Try it free',apk:'⬇ Download the app',note:'Android: full app · iPhone & computer: use the web',
+  hk:'Most important',hh:'Record, continue, done — post at once',hp:'Record a bit at a time. Tap Continue to add scenes to the same video until it is done. Then share it straight to TikTok.',hn:'Continue is a Pro feature. Share opens the TikTok app with your video, ready to post.',
+  flow:[['🔴','Record','First scene',0,0],['⏩','Continue','Add scenes, again and again',1,1],['✅','Done','One full video',0,0],['📤','Post to TikTok','Share straight from the app',1,0]],
   k0:'See the app',h2z:'How it really looks on a phone',c1:'Camera',c1s:'Fast snap, zoom, flash, 📍 location',c2:'Record video',c2s:'Multi-camera, switch angles, Pause',c3:'Gallery',c3s:'Videos & photos, Join, Drafts, Template',altV:'ProMultiCam — recording video',
   k1:'What it does',h2a:'One app, every tool',
   k2:'Why ProMultiCam',h2b:'Easy, fast, looks pro',
@@ -167,6 +187,7 @@ function paint(){const x=TX[L];document.documentElement.lang=L;
   document.querySelectorAll('[data-alt]').forEach(e=>e.alt=x[e.dataset.alt]);
   document.querySelectorAll('[data-h]').forEach(e=>e.innerHTML=x[e.dataset.h]);
   document.querySelectorAll('.lang button').forEach(b=>b.classList.toggle('on',b.dataset.l===L));
+  const fl=document.getElementById('flow');fl.innerHTML='';x.flow.forEach(([e,b,t,g,pro])=>{const li=el('li',g?'gold':'');li.append(el('span','e',e),el('b',null,b),el('span',null,t));if(pro)li.append(el('i','pro','PRO'));fl.append(li);});
   const f=document.getElementById('feats');f.innerHTML='';x.feats.forEach(([em,h,tg,p])=>{const c=el('div','card rv');c.append(el('div','em',em),el('h3',null,h),el('div','tg',tg),el('p',null,p));f.append(c);});
   const w=document.getElementById('why');w.innerHTML='';x.why.forEach(([em,h,p])=>{const c=el('div','card rv');c.append(el('div','em',em),el('h3',null,h),el('p',null,p));w.append(c);});
   const pr=document.getElementById('price');pr.innerHTML='';
