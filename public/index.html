@@ -715,7 +715,7 @@ body.land .cam-bot .g3 .btn,body.land .cam-tools .btn{min-height:40px;padding:6p
     <label class="lbl"><span data-i18n="qT"></span><select class="input" id="recSize" onchange="lsSet('pmc_rsize',this.value)"><option value="0" data-i18n="q_small"></option><option value="1" data-i18n="q_normal"></option><option value="2" data-i18n="q_high"></option></select></label><label class="check" style="display:none"><input type="checkbox" id="optDirect"><span data-i18n="directOpt"></span></label>
     <div class="pro-only adv" hidden style="display:none!important;flex-direction:column;gap:6px"><div class="lockbar"><span>🔒 <span data-i18n="proOnly"></span></span><button class="btn btn-sm btn-gold" onclick="openPro()" data-i18n="upgrade"></button></div><label class="check" style="display:none"><input type="checkbox" id="optClean"><span data-i18n="cleanOpt"></span></label></div>
     <div class="pro-only adv" style="display:flex;flex-direction:column;gap:6px"><div class="lockbar"><span>🔒 <span data-i18n="proOnly"></span></span><button class="btn btn-sm btn-gold" onclick="openPro()" data-i18n="upgrade"></button></div><label class="check"><input type="checkbox" id="optFade" checked><span data-i18n="fadeOpt"></span></label><label class="lbl" id="transRow"><span data-i18n="transT"></span><select class="input" id="transSel"></select></label><div class="trans-demo"><canvas id="transDemo" width="240" height="135"></canvas><button class="btn btn-sm" type="button" onclick="transDemo()" data-i18n="transTry"></button></div></div>
-    <label class="check adv"><input type="checkbox" id="optNoise"><span data-i18n="noiseOpt"></span></label>
+    <label class="check adv" style="display:none!important"><input type="checkbox" id="optNoise"><span data-i18n="noiseOpt"></span></label>
     <label class="check"><input type="checkbox" id="optCount" checked><span data-i18n="countdownOpt"></span></label>
     <div class="pro-only adv" style="display:flex;flex-direction:column;gap:6px"><div class="lockbar"><span>🔒 <span data-i18n="proOnly"></span></span><button class="btn btn-sm btn-gold" onclick="openPro()" data-i18n="upgrade"></button></div><label class="check" style="display:none"><input type="checkbox" id="optHD"><span data-i18n="hdOpt"></span></label><label class="lbl"><span data-i18n="rfT"></span><select class="input" id="recFadeSel"><option value="none" data-i18n="rf_none"></option><option value="in" data-i18n="rf_in"></option><option value="out" data-i18n="rf_out"></option><option value="both" data-i18n="rf_both"></option></select></label></div>
     <button class="btn btn-soft" id="advBtn" type="button" onclick="toggleAdv()" style="align-self:flex-start"></button>
@@ -1781,7 +1781,7 @@ function refreshAudio(){
   else if(sel.options.length>1)sel.value=sel.options[1].value;
   applyAudio();
 }
-let micGain=null,musicGain=null,previewGain=null,hpf=null,comp=null,analyser=null;
+let micGain=null,musicGain=null,previewGain=null,hpf=null,comp=null,analyser=null,voiceNode=null;
 const vuBuf=new Uint8Array(512);
 let vuLit=-1,vuAt=0;
 function vuLoop(){
@@ -1800,6 +1800,8 @@ function ensureAudio(){
   hpf=actx.createBiquadFilter();hpf.type='highpass';hpf.frequency.value=110;hpf.Q.value=0.7;
   comp=actx.createDynamicsCompressor();comp.threshold.value=-24;comp.knee.value=20;comp.ratio.value=3;comp.attack.value=0.005;comp.release.value=0.2;
   hpf.connect(comp);comp.connect(micGain);
+  /* clear voice (always on): warm tone, soft noise filter, even & loud level. Runs on the audio thread, not the video. */
+  try{if(window.ProVoiceClear)ProVoiceClear.node(actx).then(n=>{voiceNode=n;voiceNode.connect(micGain);applyAudio();}).catch(()=>{});}catch(e){}
   analyser=actx.createAnalyser();analyser.fftSize=512;micGain.connect(analyser);
   $('optNoise').onchange=()=>applyAudio();
   requestAnimationFrame(vuLoop);
@@ -1810,7 +1812,7 @@ function applyAudio(){
   if(!actx)return;
   if(aNode){try{aNode.disconnect();}catch(e){}aNode=null;}
   const s=sources.find(x=>x.id===$('audioSel').value);
-  if(s&&s.stream&&s.stream.getAudioTracks().length){aNode=actx.createMediaStreamSource(new MediaStream(s.stream.getAudioTracks()));aNode.connect($('optNoise').checked?hpf:micGain);}
+  if(s&&s.stream&&s.stream.getAudioTracks().length){aNode=actx.createMediaStreamSource(new MediaStream(s.stream.getAudioTracks()));aNode.connect(voiceNode||hpf);}
 }
 function recActive(){return !!(recorder&&recorder.state!=='inactive');}
 /* Full size only while recording. While just looking, draw at 720p: 2x fewer pixels = less heat and no lag. */
@@ -2802,7 +2804,6 @@ function renderSetApk(){const box=$('setApk');if(!box)return;const keepDemo=$('t
   box.appendChild(cBox);paintC();
   if(keepDemo)box.appendChild(keepDemo);
   lab(LL('Recording fade','Pudar rakaman'));pills([['none',LL('None','Tiada')],['in',LL('Start','Awal')],['out',LL('End','Akhir')],['both',LL('Both','Kedua')]],()=>$('recFadeSel').value||'none',v=>{if(v!=='none'&&!pro){openPro();return;}$('recFadeSel').value=v;});
-  chk(LL('Noise filter','Penapis bunyi'),'optNoise');
 }
 /* recording fade (like the app): from black at the start, to black at the end */
 let rfOutAt=0,rfCol='#000';
@@ -3898,6 +3899,7 @@ if('serviceWorker' in navigator){
       b.textContent=t('updNow');b.onclick=()=>location.reload();document.body.appendChild(b);};go();});
 }
 </script>
+<script src="provoice.js"></script>
 <script src="fxgl.js"></script>
 <script src="textfx.js"></script>
 <script src="camctl.js"></script>
