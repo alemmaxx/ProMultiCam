@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ProMultiCam — Studio multi-kamera dalam poket</title>
+<meta name="description" content="Rakam video macam studio guna 2–6 phone. Kamera pantas, template, editor video. Cuba percuma.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://promulticam.web.app/iklan/">
+<meta property="og:title" content="ProMultiCam — Studio multi-kamera dalam poket">
+<meta property="og:description" content="Rakam video macam studio guna 2–6 phone. Kamera pantas, template, editor video. Cuba percuma.">
+<meta property="og:image" content="https://promulticam.web.app/iklan/og.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#fbf5e6">
+<link rel="icon" href="../icon.svg?v=2" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+<style>
+:root{--cream:#fbf5e6;--ink:#1d1a15;--sub:#6f675a;--gold:#c8a45c;--gold2:#e6c27a;--red:#e53935;--card:#fffaf0;--line:#eadfc6;--dark:#121110;--f:"Bricolage Grotesque",system-ui,sans-serif}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--cream);color:var(--ink);font:400 16px/1.55 var(--f)}
+a{color:inherit}
+.wrap{max-width:980px;margin:0 auto;padding:0 20px}
+header{position:sticky;top:0;z-index:9;background:rgba(251,245,230,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;justify-content:space-between;height:64px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:19px;text-decoration:none}.brand svg{width:36px;height:31px}.brand em{font-style:normal;color:var(--gold)}
+.lang{display:flex;border:1px solid var(--line);border-radius:99px;overflow:hidden;background:#fff}
+.lang button{border:0;background:none;font:700 13px var(--f);padding:7px 12px;color:var(--sub);cursor:pointer}.lang button.on{background:var(--ink);color:#fff}
+/* hero */
+.hero{padding:44px 0 26px;display:grid;grid-template-columns:1.1fr .9fr;gap:28px;align-items:center}
+.kick{display:inline-block;background:#fff;border:1px solid var(--line);color:var(--gold);font:800 12px var(--f);letter-spacing:.14em;padding:6px 12px;border-radius:99px}
+h1{font-size:clamp(36px,7vw,60px);line-height:1.02;margin:14px 0 12px;letter-spacing:-.02em}h1 em{font-style:normal;color:var(--red)}
+.lead{font-size:18px;color:var(--sub);margin:0 0 22px}
+.cta{display:flex;gap:10px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:54px;padding:0 22px;border-radius:16px;font:800 16px var(--f);text-decoration:none;border:0;cursor:pointer}
+.btn.gold{background:linear-gradient(#e9c983,#c8a45c);color:#1a1405;box-shadow:0 5px 0 #8a6d36}
+.btn.dark{background:var(--ink);color:#fff;box-shadow:0 5px 0 #000}
+.btn.line{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn:active{transform:translateY(3px)}
+.note{font-size:13px;color:var(--sub);margin-top:12px}
+/* phone */
+.phone{justify-self:center;width:min(280px,72vw);aspect-ratio:9/18.5;border-radius:40px;background:#0b0b0c;padding:10px;box-shadow:0 30px 60px rgba(60,40,10,.25),0 0 0 2px #2a2620}
+.scr{position:relative;width:100%;height:100%;border-radius:31px;overflow:hidden;background:url(../art/kitchen.svg) center/cover,linear-gradient(#3b2c1c,#120f0c)}
+.scr .top{position:absolute;left:10px;right:10px;top:12px;display:flex;gap:5px}.scr .top i{width:24px;height:24px;border-radius:8px;background:rgba(28,27,25,.85);border:1px solid #34302b}.scr .top i:last-child{margin-left:auto;border-radius:12px}
+.scr .pills{position:absolute;left:10px;top:44px;display:flex;gap:4px}.scr .pills b{font:700 9px var(--f);color:#fff;background:rgba(12,12,12,.5);border-radius:9px;padding:3px 7px}
+.scr .logo{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);width:70px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.6))}
+.scr .lbl{position:absolute;left:0;right:0;bottom:170px;text-align:center;color:#ff6b6b;font:800 9px var(--f);letter-spacing:.2em}
+.scr .tiles{position:absolute;left:8px;bottom:12px;display:flex;gap:5px}.scr .tiles i{width:42px;height:60px;border-radius:9px;border:2px solid var(--gold2);background:url(../art/hills.svg) center/cover}.scr .tiles i:nth-child(2){border-color:#555;background:url(../art/podcast.svg) center/cover}.scr .tiles i:last-child{border:2px dashed var(--gold2);background:rgba(0,0,0,.4)}
+.scr .live{position:absolute;right:10px;top:44px;background:var(--red);color:#fff;font:800 9px var(--f);padding:3px 7px;border-radius:9px;animation:blink 1.6s infinite}
+@keyframes blink{50%{opacity:.45}}
+/* sections */
+section{padding:34px 0}
+.sec-k{color:var(--gold);font:800 12px var(--f);letter-spacing:.14em;text-transform:uppercase}
+h2{font-size:clamp(26px,4.5vw,36px);margin:6px 0 18px;letter-spacing:-.01em}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;box-shadow:0 8px 20px rgba(80,60,20,.06)}
+.card .em{font-size:34px}.card h3{margin:8px 0 4px;font-size:19px}.card .tg{color:var(--gold);font-weight:700;font-size:13px}.card p{margin:6px 0 0;color:var(--sub);font-size:14px}
+.why{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.why .card{text-align:center}
+.price{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;align-items:stretch}
+.price .card{display:flex;flex-direction:column}.price .amt{font-size:34px;font-weight:800;margin:6px 0}.price .amt small{font-size:14px;color:var(--sub);font-weight:400}
+.price ul{list-style:none;padding:0;margin:8px 0 0;font-size:14px;color:var(--sub)}.price li{margin:5px 0}.price li::before{content:"✓  ";color:#2f9e6b;font-weight:800}
+.price .best{background:var(--dark);color:#f2eee6;border-color:#3a3122}.price .best .amt small,.price .best li{color:#cfc6b6}.price .save{align-self:flex-start;background:var(--gold2);color:#1a1405;font:800 12px var(--f);border-radius:99px;padding:3px 10px}
+.steps{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(3,1fr);gap:14px;counter-reset:s}
+.steps li{counter-increment:s;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px}
+.steps li::before{content:counter(s);display:grid;place-items:center;width:38px;height:38px;border-radius:19px;background:var(--ink);color:#fff;font-weight:800;margin-bottom:8px}
+.steps b{display:block;font-size:18px}.steps span{color:var(--sub);font-size:14px}
+.final{background:var(--dark);color:#f2eee6;border-radius:28px;padding:34px 22px;text-align:center;margin:10px 0 30px;background-image:radial-gradient(90% 80% at 85% 0%,#3a2c18,transparent 60%)}
+.final h2{margin-top:0}.final p{color:#cfc6b6;margin:0 0 18px}.final .cta{justify-content:center}
+footer{text-align:center;color:var(--sub);font-size:13px;padding:0 0 30px}
+@media(max-width:760px){.hero{grid-template-columns:1fr;padding-top:26px}.grid{grid-template-columns:1fr 1fr}.why,.price,.steps{grid-template-columns:1fr}}
+.rv{opacity:0;transform:translateY(16px);transition:.6s}.rv.in{opacity:1;transform:none}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <a class="brand" href="../"><svg viewBox="12 18 76 64" aria-hidden="true"><rect x="16" y="22" width="46" height="34" rx="7" fill="none" stroke="#9fb1cc" stroke-width="4.5"/><rect x="27" y="33" width="46" height="34" rx="7" fill="#171718" stroke="#c8c4bb" stroke-width="4.5"/><rect x="38" y="44" width="46" height="34" rx="7" fill="#E53935"/><circle cx="61" cy="61" r="9" fill="#17130b"/><circle cx="61" cy="61" r="4" fill="#fff"/></svg><span>Pro<em>MultiCam</em></span></a>
+  <div class="lang"><button type="button" data-l="en">EN</button><button type="button" data-l="ms">BM</button></div>
+</div></header>
+
+<main class="wrap">
+  <div class="hero">
+    <div class="rv">
+      <span class="kick" data-t="kick"></span>
+      <h1 data-h="h1"></h1>
+      <p class="lead" data-t="lead"></p>
+      <div class="cta"><a class="btn gold" href="../" data-t="try"></a><a class="btn dark" id="apk1" href="https://github.com/alemmaxx/ProMultiCam/releases/download/app-latest/ProMultiCam.apk" data-t="apk"></a></div>
+      <div class="note" data-t="note"></div>
+    </div>
+    <div class="phone rv" aria-hidden="true"><div class="scr">
+      <div class="top"><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="pills"><b>9:16</b><b>1080p</b><b>📍</b></div><span class="live">● LIVE</span>
+      <div class="lbl">VIDEO</div>
+      <svg class="logo" viewBox="12 18 76 64"><rect x="16" y="22" width="46" height="34" rx="7" fill="none" stroke="#9fb1cc" stroke-width="4.5"/><rect x="27" y="33" width="46" height="34" rx="7" fill="#171718" stroke="#c8c4bb" stroke-width="4.5"/><rect x="38" y="44" width="46" height="34" rx="7" fill="#E53935"/><circle cx="61" cy="61" r="9" fill="#17130b"/><circle cx="61" cy="61" r="4" fill="#fff"/></svg>
+      <div class="tiles"><i></i><i></i><i></i></div>
+    </div></div>
+  </div>
+
+  <section>
+    <div class="sec-k" data-t="k1"></div><h2 data-t="h2a"></h2>
+    <div class="grid" id="feats"></div>
+  </section>
+
+  <section>
+    <div class="sec-k" data-t="k2"></div><h2 data-t="h2b"></h2>
+    <div class="why" id="why"></div>
+  </section>
+
+  <section>
+    <div class="sec-k" data-t="k3"></div><h2 data-t="h2c"></h2>
+    <div class="price" id="price"></div>
+  </section>
+
+  <section>
+    <div class="sec-k" data-t="k4"></div><h2 data-t="h2d"></h2>
+    <ol class="steps" id="steps"></ol>
+  </section>
+
+  <div class="final rv">
+    <h2 data-t="h2e"></h2><p data-t="pe"></p>
+    <div class="cta"><a class="btn gold" href="../" data-t="try"></a><a class="btn line" href="https://github.com/alemmaxx/ProMultiCam/releases/download/app-latest/ProMultiCam.apk" data-t="apk"></a><button class="btn line" type="button" id="share" data-t="share"></button></div>
+  </div>
+</main>
+<footer>© ProMultiCam · <a href="../legal.html" data-t="legal"></a></footer>
+
+<script>
+const TX={
+ ms:{kick:'STUDIO MULTI-KAMERA',h1:'Studio dalam <em>poket</em> anda',lead:'Rakam video macam studio guna 2–6 phone. Tukar sudut kamera semasa rakam, siap terus untuk TikTok & Reels.',
+  try:'Cuba Percuma',apk:'⬇ Muat turun App',note:'Android: app penuh · iPhone & komputer: guna web',
+  k1:'Apa boleh buat',h2a:'Satu app, semua alat',
+  k2:'Kenapa ProMultiCam',h2b:'Mudah, laju, nampak pro',
+  k3:'Harga',h2c:'Mula percuma, naik taraf bila perlu',
+  k4:'Cara mula',h2d:'Tiga langkah mudah',
+  h2e:'Jom rakam sekarang',pe:'Pasang sekali, guna phone yang anda dah ada.',share:'↗ Kongsi',legal:'Terma & Privasi',
+  feats:[['📷','Kamera','Snap laju • Zum • Lampu','Gambar cantik terus, gaya visual siap.'],['🎥','Multi-kamera','2–6 phone • LIVE','Sambung phone lain dengan ID atau QR, tekan untuk tukar sudut.'],['📋','Template','Pilih • Rakam • Siap','Ikut langkah bahagian demi bahagian, video siap sendiri.'],['✂️','Editor','Potong • Teks • Muzik','Gabung, sambung, tambah teks dan muzik terus dalam app.']],
+  why:[['📱','Guna phone sedia ada','Tak perlu kamera atau switcher mahal.'],['🎨','Logo & gaya jenama','Logo, harga, telefon & lokasi masuk dalam video.'],['🔒','Rekod dalam phone','Video anda kekal dalam peranti anda.']],
+  free:'Asas',freeP:'Percuma',freeF:['1 phone 720p','Snap Laju & 3 gaya','Galeri, Simpan, Kongsi'],
+  mo:'Pro Bulanan',yr:'Pro Tahunan',per1:'/bulan',per2:'/tahun',save:'Jimat',proF:['Multi-kamera 2–6 phone','1080p, HDR & semua gaya','Template, editor & muzik','Tiada watermark'],seeApp:'Lihat dalam app',
+  steps:[['Pasang','Muat turun app atau buka web.'],['Log masuk','Daftar sekejap dengan emel.'],['Rakam','Tekan logo — siap!']]},
+ en:{kick:'MULTI-CAM STUDIO',h1:'A studio in your <em>pocket</em>',lead:'Record studio-style videos with 2–6 phones. Switch camera angles while you record, ready for TikTok & Reels.',
+  try:'Try it free',apk:'⬇ Download the app',note:'Android: full app · iPhone & computer: use the web',
+  k1:'What it does',h2a:'One app, every tool',
+  k2:'Why ProMultiCam',h2b:'Easy, fast, looks pro',
+  k3:'Prices',h2c:'Start free, upgrade when you need',
+  k4:'How to start',h2d:'Three easy steps',
+  h2e:'Start recording now',pe:'Install once, use the phones you already have.',share:'↗ Share',legal:'Terms & Privacy',
+  feats:[['📷','Camera','Fast snap • Zoom • Flash','Great photos at once, looks ready.'],['🎥','Multi-camera','2–6 phones • LIVE','Join other phones with an ID or QR, tap to switch angles.'],['📋','Templates','Pick • Record • Done','Follow the parts step by step, the video makes itself.'],['✂️','Editor','Cut • Text • Music','Join, continue, add text and music right in the app.']],
+  why:[['📱','Use the phones you have','No costly cameras or switchers.'],['🎨','Logo & brand styles','Logo, price, phone & place go into the video.'],['🔒','Records on your phone','Your videos stay on your device.']],
+  free:'Basic',freeP:'Free',freeF:['1 phone 720p','Fast snap & 3 looks','Gallery, Save, Share'],
+  mo:'Pro Monthly',yr:'Pro Yearly',per1:'/month',per2:'/year',save:'Save',proF:['Multi-camera 2–6 phones','1080p, HDR & all looks','Templates, editor & music','No watermark'],seeApp:'See in the app',
+  steps:[['Install','Download the app or open the web.'],['Log in','Quick sign-up with email.'],['Record','Tap the logo — done!']]}
+};
+let L=localStorage.getItem('pmc_lang')==='en'?'en':'ms';
+let P={};
+const el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.textContent=h;return e;};
+const money=v=>'RM'+(Math.round(v*100)/100).toFixed(v%1?2:0);
+function paint(){const x=TX[L];document.documentElement.lang=L;
+  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=x[e.dataset.t]);
+  document.querySelectorAll('[data-h]').forEach(e=>e.innerHTML=x[e.dataset.h]);
+  document.querySelectorAll('.lang button').forEach(b=>b.classList.toggle('on',b.dataset.l===L));
+  const f=document.getElementById('feats');f.innerHTML='';x.feats.forEach(([em,h,tg,p])=>{const c=el('div','card rv');c.append(el('div','em',em),el('h3',null,h),el('div','tg',tg),el('p',null,p));f.append(c);});
+  const w=document.getElementById('why');w.innerHTML='';x.why.forEach(([em,h,p])=>{const c=el('div','card rv');c.append(el('div','em',em),el('h3',null,h),el('p',null,p));w.append(c);});
+  const pr=document.getElementById('price');pr.innerHTML='';
+  const card=(name,amt,per,feats,best,save)=>{const c=el('div','card rv'+(best?' best':''));c.append(el('h3',null,name));if(save)c.append(el('span','save',x.save+' '+save+'%'));
+    const a=el('div','amt',amt);if(per)a.append(el('small',null,' '+per));c.append(a);const u=el('ul');feats.forEach(t=>u.append(el('li',null,t)));c.append(u);pr.append(c);};
+  card(x.free,x.freeP,'',x.freeF);
+  const mo=Number(P.monthly||0),yr=Number(P.yearly||0),sv=(mo&&yr)?Math.round((1-yr/(mo*12))*100):0;
+  card(x.mo,mo?money(mo):x.seeApp,mo?x.per1:'',x.proF);card(x.yr,yr?money(yr):x.seeApp,yr?x.per2:'',x.proF,true,sv>0?sv:0);
+  const s=document.getElementById('steps');s.innerHTML='';x.steps.forEach(([b,t])=>{const li=el('li','rv');li.append(el('b',null,b),el('span',null,t));s.append(li);});
+  reveal();}
+document.querySelectorAll('.lang button').forEach(b=>b.onclick=()=>{L=b.dataset.l;try{localStorage.setItem('pmc_lang',L);}catch(e){}paint();});
+/* prices come from the app's own settings */
+fetch('https://firestore.googleapis.com/v1/projects/kukusanmy/databases/(default)/documents/config/plans').then(r=>r.ok?r.json():null).then(d=>{
+  if(!d||!d.fields)return;for(const k of ['monthly','yearly']){const v=d.fields[k];if(v)P[k]=Number(v.integerValue??v.doubleValue??v.stringValue??0);}paint();}).catch(()=>{});
+document.getElementById('share').onclick=async()=>{const u=location.href.split('#')[0];try{if(navigator.share){await navigator.share({title:'ProMultiCam',text:TX[L].lead,url:u});return;}}catch(e){return;}
+  try{await navigator.clipboard.writeText(u);alert(L==='ms'?'Link disalin':'Link copied');}catch(e){prompt('Link',u);}};
+/* only Android can install the app file; others go to the web app */
+if(!/android/i.test(navigator.userAgent))document.querySelectorAll('a[href$=".apk"]').forEach(a=>{a.href='../';});
+let io;function reveal(){if(!('IntersectionObserver' in window)){document.querySelectorAll('.rv').forEach(e=>e.classList.add('in'));return;}
+  io=io||new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}}),{threshold:.12});
+  document.querySelectorAll('.rv:not(.in)').forEach(e=>io.observe(e));}
+paint();
+</script>
+</body>
+</html>
