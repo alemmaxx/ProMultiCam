@@ -91,6 +91,7 @@ class Encoder(private val W: Int, private val H: Int, fd: FileDescriptor, privat
         aenc.configure(af, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE); aenc.start()
         rec?.startRecording()
         var pcm = ByteArray(4096); val info = MediaCodec.BufferInfo()
+        val voice = VoiceFx(sr)   // clear voice: warm tone, soft noise filter, even & loud level
         var samples = 0L; var baseUs = -1L; var eos = false; var idle = 0
         while (true) {
             if (!eos) {
@@ -104,7 +105,7 @@ class Encoder(private val W: Int, private val H: Int, fd: FileDescriptor, privat
                     if (ii >= 0) { aenc.queueInputBuffer(ii, 0, 0, maxOf(0L, baseUs) + samples * 1_000_000L / sr, MediaCodec.BUFFER_FLAG_END_OF_STREAM); eos = true }
                 } else if (n > 0 && !paused) {
                     if (baseUs < 0) baseUs = nowUs()
-                    gain = agc(pcm, n, gain)
+                    voice.processMonoPcm(pcm, n)
                     val vv = vol; if (vv < 0.999f) for (i in 0 until n / 2) { val v = (pcm[2 * i].toInt() and 0xff) or (pcm[2 * i + 1].toInt() shl 8); val o = (v.toShort() * vv).toInt(); pcm[2 * i] = o.toByte(); pcm[2 * i + 1] = (o shr 8).toByte() }
                     // feed ALL the sound read: the encoder's buffers can be smaller than one read
                     var off = 0; var tries = 0

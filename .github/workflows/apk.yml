@@ -60,6 +60,15 @@ jobs:
           PMC_KS_PASS: ${{ secrets.PMC_KS_PASS }}
           PMC_KEY_ALIAS: ${{ secrets.PMC_KEY_ALIAS }}
         run: gradle -p android assembleRelease --no-daemon --stacktrace
+      - name: Test build only (branch, never sent to users)
+        if: github.ref != 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          R="${{ github.repository }}"
+          cp android/app/build/outputs/apk/release/app-release.apk ProMultiCam-test-${{ github.run_number }}.apk
+          gh release view app-test -R "$R" >/dev/null 2>&1 || gh release create app-test -R "$R" --title "ProMultiCam TEST (not for users)" --notes "Test builds only" --prerelease --target "${{ github.ref_name }}"
+          gh release upload app-test ProMultiCam-test-${{ github.run_number }}.apk -R "$R" --clobber
       - name: Publish to the apk branch
         if: github.ref == 'refs/heads/main'
         env:
