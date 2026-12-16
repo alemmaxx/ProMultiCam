@@ -39,7 +39,11 @@ h1{font-size:clamp(36px,7vw,60px);line-height:1.02;margin:14px 0 12px;letter-spa
 .btn:active{transform:translateY(3px)}
 .note{font-size:13px;color:var(--sub);margin-top:12px}
 /* phone */
-.phone{justify-self:center;width:min(280px,72vw);aspect-ratio:9/18.5;border-radius:40px;background:#0b0b0c;padding:10px;box-shadow:0 30px 60px rgba(60,40,10,.25),0 0 0 2px #2a2620}
+.phone{justify-self:center;width:min(280px,72vw);aspect-ratio:540/1020;border-radius:40px;background:#0b0b0c;padding:10px;box-shadow:0 30px 60px rgba(60,40,10,.25),0 0 0 2px #2a2620}
+.phone .shot{display:block;width:100%;height:100%;object-fit:cover;border-radius:31px}
+.shots{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.shots figure{margin:0;text-align:center}.phone.sm{width:100%;max-width:230px;margin:0 auto;border-radius:32px;padding:8px}.phone.sm .shot{border-radius:25px}
+.shots figcaption{margin-top:12px}.shots b{display:block;font-size:18px}.shots span{color:var(--sub);font-size:14px}
+@media(max-width:760px){.shots{grid-template-columns:repeat(3,72%);overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}.shots figure{scroll-snap-align:center}}
 .scr{position:relative;width:100%;height:100%;border-radius:31px;overflow:hidden;background:url(../art/kitchen.svg) center/cover,linear-gradient(#3b2c1c,#120f0c)}
 .scr .top{position:absolute;left:10px;right:10px;top:12px;display:flex;gap:5px}.scr .top i{width:24px;height:24px;border-radius:8px;background:rgba(28,27,25,.85);border:1px solid #34302b}.scr .top i:last-child{margin-left:auto;border-radius:12px}
 .scr .pills{position:absolute;left:10px;top:44px;display:flex;gap:4px}.scr .pills b{font:700 9px var(--f);color:#fff;background:rgba(12,12,12,.5);border-radius:9px;padding:3px 7px}
@@ -86,14 +90,17 @@ footer{text-align:center;color:var(--sub);font-size:13px;padding:0 0 30px}
       <div class="cta"><a class="btn gold" href="../" data-t="try"></a><a class="btn dark" id="apk1" href="https://github.com/alemmaxx/ProMultiCam/releases/download/app-latest/ProMultiCam.apk" data-t="apk"></a></div>
       <div class="note" data-t="note"></div>
     </div>
-    <div class="phone rv" aria-hidden="true"><div class="scr">
-      <div class="top"><i></i><i></i><i></i><i></i><i></i></div>
-      <div class="pills"><b>9:16</b><b>1080p</b><b>📍</b></div><span class="live">● LIVE</span>
-      <div class="lbl">VIDEO</div>
-      <svg class="logo" viewBox="12 18 76 64"><rect x="16" y="22" width="46" height="34" rx="7" fill="none" stroke="#9fb1cc" stroke-width="4.5"/><rect x="27" y="33" width="46" height="34" rx="7" fill="#171718" stroke="#c8c4bb" stroke-width="4.5"/><rect x="38" y="44" width="46" height="34" rx="7" fill="#E53935"/><circle cx="61" cy="61" r="9" fill="#17130b"/><circle cx="61" cy="61" r="4" fill="#fff"/></svg>
-      <div class="tiles"><i></i><i></i><i></i></div>
-    </div></div>
+    <div class="phone rv"><img class="shot" src="video.jpg" alt="ProMultiCam — rakam video" data-alt="altV"></div>
   </div>
+
+  <section>
+    <div class="sec-k" data-t="k0"></div><h2 data-t="h2z"></h2>
+    <div class="shots">
+      <figure class="rv"><div class="phone sm"><img class="shot" src="kamera.jpg" alt="" loading="lazy"></div><figcaption><b data-t="c1"></b><span data-t="c1s"></span></figcaption></figure>
+      <figure class="rv"><div class="phone sm"><img class="shot" src="video.jpg" alt="" loading="lazy"></div><figcaption><b data-t="c2"></b><span data-t="c2s"></span></figcaption></figure>
+      <figure class="rv"><div class="phone sm"><img class="shot" src="galeri.jpg" alt="" loading="lazy"></div><figcaption><b data-t="c3"></b><span data-t="c3s"></span></figcaption></figure>
+    </div>
+  </section>
 
   <section>
     <div class="sec-k" data-t="k1"></div><h2 data-t="h2a"></h2>
@@ -126,6 +133,7 @@ footer{text-align:center;color:var(--sub);font-size:13px;padding:0 0 30px}
 const TX={
  ms:{kick:'STUDIO MULTI-KAMERA',h1:'Studio dalam <em>poket</em> anda',lead:'Rakam video macam studio guna 2–6 phone. Tukar sudut kamera semasa rakam, siap terus untuk TikTok & Reels.',
   try:'Cuba Percuma',apk:'⬇ Muat turun App',note:'Android: app penuh · iPhone & komputer: guna web',
+  k0:'Tengok app',h2z:'Rupa sebenar dalam phone',c1:'Kamera',c1s:'Snap laju, zum, lampu, 📍 lokasi',c2:'Rakam video',c2s:'Multi-kamera, tukar sudut, Pause',c3:'Galeri',c3s:'Video & gambar, Gabung, Draf, Template',altV:'ProMultiCam — rakam video',
   k1:'Apa boleh buat',h2a:'Satu app, semua alat',
   k2:'Kenapa ProMultiCam',h2b:'Mudah, laju, nampak pro',
   k3:'Harga',h2c:'Mula percuma, naik taraf bila perlu',
@@ -138,6 +146,7 @@ const TX={
   steps:[['Pasang','Muat turun app atau buka web.'],['Log masuk','Daftar sekejap dengan emel.'],['Rakam','Tekan logo — siap!']]},
  en:{kick:'MULTI-CAM STUDIO',h1:'A studio in your <em>pocket</em>',lead:'Record studio-style videos with 2–6 phones. Switch camera angles while you record, ready for TikTok & Reels.',
   try:'Try it free',apk:'⬇ Download the app',note:'Android: full app · iPhone & computer: use the web',
+  k0:'See the app',h2z:'How it really looks on a phone',c1:'Camera',c1s:'Fast snap, zoom, flash, 📍 location',c2:'Record video',c2s:'Multi-camera, switch angles, Pause',c3:'Gallery',c3s:'Videos & photos, Join, Drafts, Template',altV:'ProMultiCam — recording video',
   k1:'What it does',h2a:'One app, every tool',
   k2:'Why ProMultiCam',h2b:'Easy, fast, looks pro',
   k3:'Prices',h2c:'Start free, upgrade when you need',
@@ -155,6 +164,7 @@ const el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=nu
 const money=v=>'RM'+(Math.round(v*100)/100).toFixed(v%1?2:0);
 function paint(){const x=TX[L];document.documentElement.lang=L;
   document.querySelectorAll('[data-t]').forEach(e=>e.textContent=x[e.dataset.t]);
+  document.querySelectorAll('[data-alt]').forEach(e=>e.alt=x[e.dataset.alt]);
   document.querySelectorAll('[data-h]').forEach(e=>e.innerHTML=x[e.dataset.h]);
   document.querySelectorAll('.lang button').forEach(b=>b.classList.toggle('on',b.dataset.l===L));
   const f=document.getElementById('feats');f.innerHTML='';x.feats.forEach(([em,h,tg,p])=>{const c=el('div','card rv');c.append(el('div','em',em),el('h3',null,h),el('div','tg',tg),el('p',null,p));f.append(c);});
