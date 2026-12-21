@@ -828,7 +828,6 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
     private fun styleSheet() {
         val s = Ui.sheet(this, t("Visual Style", "Gaya Visual")); Ui.seeThrough(s)
         s.body.addView(Ui.label(this, "Look", 13f, Ui.SUB, true))
-        val grid = android.widget.GridLayout(this); grid.columnCount = 3
         val pills = ArrayList<Button>()
         // Auto: the app picks the style from the scene by itself
         var autoB: Button? = null
@@ -839,19 +838,26 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
             toast(t("Auto: the style follows the scene (night, food, faces, products)", "Auto: gaya ikut suasana (malam, makanan, muka, produk)"))
         }
         s.body.addView(autoB, Ui.lp(this, 4))
-        Looks.ALL.forEachIndexed { i, l ->
+        val order = ArrayList<Looks.Look>()
+        for (g in Looks.GROUPS + Triple("…", "…", Looks.ALL.map { it.id }.filter { id -> Looks.GROUPS.none { id in it.third } })) {
+          val ls = g.third.mapNotNull { id -> Looks.ALL.firstOrNull { it.id == id } }; if (ls.isEmpty()) continue
+          s.body.addView(Ui.label(this, if (Ui.ms) g.second else g.first, 12f, Ui.SUB, true), Ui.lp(this, 6))
+          val grid = android.widget.GridLayout(this); grid.columnCount = 3
+          ls.forEachIndexed { i, l ->
+            order.add(l)
             val b = Ui.pill(this, lookName(l), l === look && !autoLook) {
                 if (l.id !in Looks.BASIC && !Auth.isPro) { needPro(); return@pill }
                 autoLook = false; autoB?.let { Ui.setPill(this, it, false) }
                 val oldEv = look.ev; look = l; sp.edit().putString("look", l.id).apply(); prog.setLook(l.f); refreshOverlay(); paintChips(); if (oldEv != l.ev) applyEv()
-                pills.forEachIndexed { j, p -> Ui.setPill(this, p, Looks.ALL[j] === look) }
+                pills.forEachIndexed { j, p -> Ui.setPill(this, p, order[j] === look) }
             }
             b.maxLines = 1; b.textSize = 14f; b.setAutoSizeTextTypeUniformWithConfiguration(9, 14, 1, android.util.TypedValue.COMPLEX_UNIT_SP)   // long names shrink to one line
             pills.add(b)
             val p = android.widget.GridLayout.LayoutParams(android.widget.GridLayout.spec(i / 3), android.widget.GridLayout.spec(i % 3, 1f)); p.width = 0; p.setMargins(4, 6, 4, 6)
             grid.addView(b, p)
+          }
+          s.body.addView(grid)
         }
-        s.body.addView(grid)
         s.body.addView(Ui.section(this, "🌗 " + t("Backlight fix", "Lawan cahaya")))
         val blRow = LinearLayout(this); blRow.orientation = LinearLayout.HORIZONTAL; val blb = ArrayList<Button>()
         for ((id, name) in listOf("off" to t("Off", "Tutup"), "auto" to "Auto", "on" to t("On", "Buka"))) {

@@ -219,7 +219,7 @@ class CameraActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
     }
     /* 🎨: choose the visual style; the Director's phone puts it on the picture */
     private fun lookPick() {
-        val ls = Looks.ALL; val names = ls.map { (if (Ui.ms) it.ms else it.en) + if (it.id !in Looks.BASIC && !Auth.isPro) "  👑" else "" }.toTypedArray()
+        val ls = Looks.ORDERED; val names = ls.map { (if (Ui.ms) it.ms else it.en) + if (it.id !in Looks.BASIC && !Auth.isPro) "  👑" else "" }.toTypedArray()
         androidx.appcompat.app.AlertDialog.Builder(this).setTitle(t("Visual style", "Gaya visual")).setItems(names) { _, i ->
             val l = ls[i]; if (l.id !in Looks.BASIC && !Auth.isPro) { ProGate.need(this); return@setItems }
             val d = dataLink; if (d == null) { toast(t("Not connected yet", "Belum bersambung")); return@setItems }

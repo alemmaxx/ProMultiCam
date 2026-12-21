@@ -100,6 +100,7 @@ label.lbl{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:
 #looks{display:grid!important;grid-template-columns:repeat(3,1fr);gap:8px;overflow:visible}
 #looks button{min-width:0;white-space:normal;line-height:1.15;padding:8px 6px;font-size:12.5px;text-align:center;border-radius:14px;min-height:44px}
 #looks button:first-child{grid-column:1/-1}
+#looks .lkh{grid-column:1/-1;font-size:12px;font-weight:700;opacity:.75;margin:8px 2px -2px;text-align:left}
 .seg{display:flex;gap:6px}
 .seg button{flex:1;min-height:38px;border:0;border-radius:8px;background:var(--soft2);color:var(--ink);font:700 13px var(--f)}
 .seg button.on{background:var(--gold);color:var(--on-gold)}
@@ -1418,10 +1419,33 @@ const LOOKS=[
   {id:'neon',name:'Neon Malam',f:'contrast(1.25) saturate(1.45) brightness(1.1)',mul:'#9fe3f0',vig:0.45,bars:true},
   {id:'jeti',name:'Senja Jambu',f:'contrast(1.05) saturate(1.1) brightness(1.1)',mul:'#ffc2dc',vig:0.3},
   {id:'bintang',name:'Biru Bintang',f:'contrast(1.2) saturate(1.3) brightness(1.02)',mul:'#8fa2ff',vig:0.55,bars:true},
-  {id:'siluet',name:'Siluet',f:'grayscale(1) contrast(2) brightness(1.08)',vig:0.5,bars:true}
+  {id:'siluet',name:'Siluet',f:'grayscale(1) contrast(2) brightness(1.08)',vig:0.5,bars:true},
+  {id:'kuah',name:'Kuah Pekat',f:'saturate(1.45) contrast(1.12) brightness(1.04)',mul:'#fff0e0',vig:0.15},
+  {id:'roti',name:'Kedai Roti',f:'sepia(0.18) saturate(1.2) brightness(1.08) contrast(1.02)',mul:'#ffeccc',vig:0.15},
+  {id:'sayur',name:'Sayur Segar',f:'saturate(1.35) contrast(1.08) brightness(1.06)',mul:'#eaffea'},
+  {id:'kopitiam',name:'Kopitiam',f:'sepia(0.3) saturate(1.05) contrast(1.05) brightness(1.02)',mul:'#fff1c4',vig:0.3},
+  {id:'matrix',name:'Hijau Misteri',f:'contrast(1.2) saturate(0.75) brightness(1.02)',mul:'#b8f0c0',vig:0.5,bars:true},
+  {id:'gurun',name:'Gurun Emas',f:'contrast(1.25) saturate(1.2) brightness(1.08) sepia(0.15)',mul:'#ffd9a0',vig:0.35,bars:true},
+  {id:'paris',name:'Kafe Paris',f:'contrast(0.95) saturate(1.05) brightness(1.08) sepia(0.1)',mul:'#fff0dc',vig:0.3},
+  {id:'klasik',name:'Layar Klasik',f:'contrast(1.2) saturate(1.35) brightness(1.0)',mul:'#fff2ee',vig:0.35,bars:true},
+  {id:'indie',name:'Indie Pudar',f:'contrast(0.82) saturate(0.75) brightness(1.08)',mul:'#f2f0ff',vig:0.2},
+  {id:'clean',name:'Cerah Bersih',f:'brightness(1.14) contrast(0.96) saturate(1.04)',mul:'#fff8f8'},
+  {id:'y2k',name:'Y2K Ceria',f:'brightness(1.1) contrast(1.1) saturate(1.5)',mul:'#eef4ff',vig:0.1},
+  {id:'coklat',name:'Coklat Moody',f:'contrast(1.18) brightness(0.92) saturate(0.95) sepia(0.25)',mul:'#f5dcc4',vig:0.45},
+  {id:'pagi',name:'Pagi Segar',f:'brightness(1.12) saturate(1.2) contrast(1.02)',mul:'#f2fff0'},
+  {id:'langit',name:'Langit Anime',f:'brightness(1.1) saturate(1.55) contrast(1.06)',mul:'#e6f2ff',vig:0.1},
+  {id:'lampu',name:'Lampu Jalan',f:'contrast(1.2) saturate(1.2) brightness(1.04)',mul:'#ffc98f',vig:0.5,bars:true},
+  {id:'hujan',name:'Hujan Malam',f:'contrast(1.12) saturate(0.7) brightness(0.95)',mul:'#bccde8',vig:0.5},
+  {id:'lilin',name:'Cahaya Lilin',f:'contrast(1.12) saturate(1.15) brightness(1.06) sepia(0.15)',mul:'#ffcf9e',vig:0.6},
+  {id:'cyber',name:'Siber Neon',f:'contrast(1.25) saturate(1.6) brightness(1.1)',mul:'#f0a8ff',vig:0.45,bars:true},
+  {id:'polaroid',name:'Polaroid',f:'contrast(0.88) saturate(0.85) brightness(1.08) sepia(0.12)',mul:'#f4fae6',vig:0.25},
+  {id:'f80',name:'Filem 80an',f:'sepia(0.15) contrast(1.08) saturate(1.15) brightness(1.04)',mul:'#fff0e0',vig:0.3,grain:true},
+  {id:'sepia',name:'Sepia Kuno',f:'sepia(0.9) contrast(1.15) brightness(0.95)',vig:0.6,grain:true},
+  {id:'tvlama',name:'TV Lama',f:'contrast(0.85) saturate(0.7) brightness(1.08)',mul:'#eef6ff',vig:0.55,grain:true}
 ];
-try{Object.assign(I18N.en,{l_ungu:'Purple Dusk',l_neon:'Neon Night',l_jeti:'Pink Twilight',l_bintang:'Starry Blue',l_siluet:'Silhouette'});
-  if(I18N.ms)Object.assign(I18N.ms,{l_ungu:'Senja Ungu',l_neon:'Neon Malam',l_jeti:'Senja Jambu',l_bintang:'Biru Bintang',l_siluet:'Siluet'});}catch(e){}
+const LOOK_GROUPS=[['⭐','Essentials','Asas',['std','supermassive','super','fantastic','superior','soft','studio']],['🎯','By scene','Ikut suasana',['malam','sedap','produk','wajah']],['🍲','Cooking','Masakan',['warm','pop','kuah','roti','sayur','kopitiam']],['🎬','Film','Filem',['cine','filem','teal','golden','bleach','thriller','drama','matrix','gurun','paris','klasik','indie']],['📱','Social','Sosial',['pastel','kopi','clean','y2k','coklat','pagi','langit']],['🌙','Night','Malam',['moon','ungu','neon','jeti','bintang','lampu','hujan','lilin','cyber']],['🎞️','Retro & B/W','Retro & Hitam Putih',['vintage','old','vhs','digicam','polaroid','f80','sepia','tvlama','bw','noir','siluet']]];
+try{Object.assign(I18N.en,{l_kuah:'Rich Curry',l_roti:'Bakery',l_sayur:'Fresh Greens',l_kopitiam:'Kopitiam',l_matrix:'Green Mystery',l_gurun:'Desert Gold',l_paris:'Paris Cafe',l_klasik:'Classic Screen',l_indie:'Faded Indie',l_clean:'Clean Glow',l_y2k:'Y2K Pop',l_coklat:'Mocha Mood',l_pagi:'Fresh Morning',l_langit:'Anime Sky',l_lampu:'Streetlight',l_hujan:'Rainy Night',l_lilin:'Candlelight',l_cyber:'Cyber Neon',l_polaroid:'Polaroid',l_f80:'80s Film',l_sepia:'Antique',l_tvlama:'Old TV',l_ungu:'Purple Dusk',l_neon:'Neon Night',l_jeti:'Pink Twilight',l_bintang:'Starry Blue',l_siluet:'Silhouette'});
+  if(I18N.ms)Object.assign(I18N.ms,{l_kuah:'Kuah Pekat',l_roti:'Kedai Roti',l_sayur:'Sayur Segar',l_kopitiam:'Kopitiam',l_matrix:'Hijau Misteri',l_gurun:'Gurun Emas',l_paris:'Kafe Paris',l_klasik:'Layar Klasik',l_indie:'Indie Pudar',l_clean:'Cerah Bersih',l_y2k:'Y2K Ceria',l_coklat:'Coklat Moody',l_pagi:'Pagi Segar',l_langit:'Langit Anime',l_lampu:'Lampu Jalan',l_hujan:'Hujan Malam',l_lilin:'Cahaya Lilin',l_cyber:'Siber Neon',l_polaroid:'Polaroid',l_f80:'Filem 80an',l_sepia:'Sepia Kuno',l_tvlama:'TV Lama',l_ungu:'Senja Ungu',l_neon:'Neon Malam',l_jeti:'Senja Jambu',l_bintang:'Biru Bintang',l_siluet:'Siluet'});}catch(e){}
 let lookAuto=lsGet('pmc_look','')==='auto';
 let look=LOOKS.find(l=>l.id===lsGet('pmc_look',''))||LOOKS.find(l=>l.id==='supermassive');
 const lookSave=()=>{lookAuto=false;lsSet('pmc_look',look.id);};
@@ -1521,7 +1545,9 @@ const stage=$('stage');let ctx=stage.getContext('2d',{alpha:false});   /* no see
 function renderLooks(){
   const lb=$('looks');lb.innerHTML='';
   {const b=document.createElement('button');const lk=!isPro();b.textContent=(lk?'🔒 ':'')+t('l_auto');b.className=lookAuto?'on':'';b.onclick=()=>{if(lk){openPro();return;}lookAuto=true;autoVote='';autoN=0;lsSet('pmc_look','auto');[...lb.children].forEach(x=>x.classList.toggle('on',x===b));$('lblLook').textContent='Auto · '+t('l_'+look.id);toast(t('autoLookOn'),3500);};lb.appendChild(b);}
-  LOOKS.forEach(l=>{const b=document.createElement('button');const lk=!isPro()&&!FREE_LOOKS.includes(l.id);b.textContent=(lk?'🔒 ':'')+t('l_'+l.id);b.className=l.id===look.id&&!lookAuto?'on':'';b.onclick=()=>{if(lk){openPro();return;}look=l;lookSave();track('look',{id:l.id});[...lb.children].forEach(x=>x.classList.toggle('on',x===b));$('lblLook').textContent=t('l_'+l.id);};lb.appendChild(b);});
+  const ord=[];LOOK_GROUPS.forEach(g=>{const ls=g[3].map(id=>LOOKS.find(l=>l.id===id)).filter(Boolean);if(!ls.length)return;ord.push({h:g[0]+' '+(LANG==='ms'?g[2]:g[1])});ls.forEach(l=>ord.push(l));});
+  LOOKS.forEach(l=>{if(!LOOK_GROUPS.some(g=>g[3].includes(l.id)))ord.push(l);});
+  ord.forEach(l=>{if(l.h){const h=document.createElement('div');h.className='lkh';h.textContent=l.h;lb.appendChild(h);return;}const b=document.createElement('button');const lk=!isPro()&&!FREE_LOOKS.includes(l.id);b.textContent=(lk?'🔒 ':'')+t('l_'+l.id);b.className=l.id===look.id&&!lookAuto?'on':'';b.onclick=()=>{if(lk){openPro();return;}look=l;lookSave();track('look',{id:l.id});[...lb.querySelectorAll('button')].forEach(x=>x.classList.toggle('on',x===b));$('lblLook').textContent=t('l_'+l.id);};lb.appendChild(b);});
   blPaint();
 }
 

@@ -46,7 +46,41 @@ object Looks {
         Look("neon", "Neon Night", "Neon Malam", "contrast(1.25) saturate(1.45) brightness(1.1) red(0.62) green(0.89) blue(0.94)", 0.45f, true),
         Look("jeti", "Pink Twilight", "Senja Jambu", "contrast(1.05) saturate(1.1) brightness(1.1) red(1.0) green(0.76) blue(0.86)", 0.3f),
         Look("bintang", "Starry Blue", "Biru Bintang", "contrast(1.2) saturate(1.3) brightness(1.02) red(0.56) green(0.64) blue(1.0)", 0.55f, true),
-        Look("siluet", "Silhouette", "Siluet", "grayscale(1) contrast(2) brightness(1.08)", 0.5f, true))
+        Look("siluet", "Silhouette", "Siluet", "grayscale(1) contrast(2) brightness(1.08)", 0.5f, true),
+        Look("kuah", "Rich Curry", "Kuah Pekat", "saturate(1.45) contrast(1.12) brightness(1.04) red(1.00) green(0.94) blue(0.88)", 0.15f),
+        Look("roti", "Bakery", "Kedai Roti", "sepia(0.18) saturate(1.2) brightness(1.08) contrast(1.02) red(1.00) green(0.93) blue(0.80)", 0.15f),
+        Look("sayur", "Fresh Greens", "Sayur Segar", "saturate(1.35) contrast(1.08) brightness(1.06) red(0.92) green(1.00) blue(0.92)", 0f),
+        Look("kopitiam", "Kopitiam", "Kopitiam", "sepia(0.3) saturate(1.05) contrast(1.05) brightness(1.02) red(1.00) green(0.95) blue(0.77)", 0.3f),
+        Look("matrix", "Green Mystery", "Hijau Misteri", "contrast(1.2) saturate(0.75) brightness(1.02) red(0.72) green(0.94) blue(0.75)", 0.5f, true),
+        Look("gurun", "Desert Gold", "Gurun Emas", "contrast(1.25) saturate(1.2) brightness(1.08) sepia(0.15) red(1.00) green(0.85) blue(0.63)", 0.35f, true),
+        Look("paris", "Paris Cafe", "Kafe Paris", "contrast(0.95) saturate(1.05) brightness(1.08) sepia(0.1) red(1.00) green(0.94) blue(0.86)", 0.3f),
+        Look("klasik", "Classic Screen", "Layar Klasik", "contrast(1.2) saturate(1.35) brightness(1.0) red(1.00) green(0.95) blue(0.93)", 0.35f, true),
+        Look("indie", "Faded Indie", "Indie Pudar", "contrast(0.82) saturate(0.75) brightness(1.08) red(0.95) green(0.94) blue(1.00)", 0.2f),
+        Look("clean", "Clean Glow", "Cerah Bersih", "brightness(1.14) contrast(0.96) saturate(1.04) red(1.00) green(0.97) blue(0.97)", 0f),
+        Look("y2k", "Y2K Pop", "Y2K Ceria", "brightness(1.1) contrast(1.1) saturate(1.5) red(0.93) green(0.96) blue(1.00)", 0.1f),
+        Look("coklat", "Mocha Mood", "Coklat Moody", "contrast(1.18) brightness(0.92) saturate(0.95) sepia(0.25) red(0.96) green(0.86) blue(0.77)", 0.45f),
+        Look("pagi", "Fresh Morning", "Pagi Segar", "brightness(1.12) saturate(1.2) contrast(1.02) red(0.95) green(1.00) blue(0.94)", 0f),
+        Look("langit", "Anime Sky", "Langit Anime", "brightness(1.1) saturate(1.55) contrast(1.06) red(0.90) green(0.95) blue(1.00)", 0.1f),
+        Look("lampu", "Streetlight", "Lampu Jalan", "contrast(1.2) saturate(1.2) brightness(1.04) red(1.00) green(0.79) blue(0.56)", 0.5f, true),
+        Look("hujan", "Rainy Night", "Hujan Malam", "contrast(1.12) saturate(0.7) brightness(0.95) red(0.74) green(0.80) blue(0.91)", 0.5f),
+        Look("lilin", "Candlelight", "Cahaya Lilin", "contrast(1.12) saturate(1.15) brightness(1.06) sepia(0.15) red(1.00) green(0.81) blue(0.62)", 0.6f),
+        Look("cyber", "Cyber Neon", "Siber Neon", "contrast(1.25) saturate(1.6) brightness(1.1) red(0.94) green(0.66) blue(1.00)", 0.45f, true),
+        Look("polaroid", "Polaroid", "Polaroid", "contrast(0.88) saturate(0.85) brightness(1.08) sepia(0.12) red(0.96) green(0.98) blue(0.90)", 0.25f),
+        Look("f80", "80s Film", "Filem 80an", "sepia(0.15) contrast(1.08) saturate(1.15) brightness(1.04) red(1.00) green(0.94) blue(0.88)", 0.3f),
+        Look("sepia", "Antique", "Sepia Kuno", "sepia(0.9) contrast(1.15) brightness(0.95)", 0.6f),
+        Look("tvlama", "Old TV", "TV Lama", "contrast(0.85) saturate(0.7) brightness(1.08) red(0.93) green(0.96) blue(1.00)", 0.55f))
+    /* families, shown as rows in the style picker */
+    val GROUPS = listOf(
+        Triple("⭐ Essentials", "⭐ Asas", listOf("std", "supermassive", "super", "fantastic", "superior", "soft", "studio")),
+        Triple("🎯 By scene", "🎯 Ikut suasana", listOf("malam", "sedap", "produk", "wajah")),
+        Triple("🍲 Cooking", "🍲 Masakan", listOf("warm", "pop", "kuah", "roti", "sayur", "kopitiam")),
+        Triple("🎬 Film", "🎬 Filem", listOf("cine", "filem", "teal", "golden", "bleach", "thriller", "drama", "matrix", "gurun", "paris", "klasik", "indie")),
+        Triple("📱 Social", "📱 Sosial", listOf("pastel", "kopi", "clean", "y2k", "coklat", "pagi", "langit")),
+        Triple("🌙 Night", "🌙 Malam", listOf("moon", "ungu", "neon", "jeti", "bintang", "lampu", "hujan", "lilin", "cyber")),
+        Triple("🎞️ Retro & B/W", "🎞️ Retro & Hitam Putih", listOf("vintage", "old", "vhs", "digicam", "polaroid", "f80", "sepia", "tvlama", "bw", "noir", "siluet")))
+    /* every style once, in family order (styles not in a family at the end) */
+    val ORDERED: List<Look> get() = GROUPS.flatMap { g -> g.third.mapNotNull { id -> ALL.firstOrNull { it.id == id } } }.let { o -> o + ALL.filter { it !in o } }
+
     fun byId(id: String?) = ALL.firstOrNull { it.id == id } ?: ALL[1]
     val AUTO_SET = listOf("supermassive", "malam", "sedap", "produk", "wajah")
 
