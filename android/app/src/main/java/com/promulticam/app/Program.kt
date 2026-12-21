@@ -344,9 +344,11 @@ class Program(@Volatile var W: Int, @Volatile var H: Int) {
         override val H: Float get() = this@Program.H.toFloat()
         override fun old(x: Float, y: Float, w: Float, h: Float, a: Float, gray: Boolean) {
             if (a <= 0.003f || w < 1f || h < 1f) return
+            // frame effects show the real last picture even when the part ended faded (the fade is only on the output, not in this picture)
+            val oc = oldCol; if (eff in JoinFx.STY) oldCol = 0
             if (gray && oldCol == 0) fade.cm = GRAY
             this@Program.old(x.toInt(), (this@Program.H - y - h).toInt(), w.toInt(), h.toInt(), a)
-            fade.cm = LookDrawer.ID.copyOf() }
+            fade.cm = LookDrawer.ID.copyOf(); oldCol = oc }
         override fun clip(x: Float, y: Float, w: Float, h: Float) { val x0 = maxOf(0, x.toInt()); val y0 = maxOf(0, (this@Program.H - y - h).toInt())
             this@Program.clip(x0, y0, maxOf(0, kotlin.math.ceil(x + w).toInt() - x0), maxOf(0, kotlin.math.ceil(this@Program.H - y).toInt() - y0)) }
         override fun unclip() { GLES20.glDisable(GLES20.GL_SCISSOR_TEST) }

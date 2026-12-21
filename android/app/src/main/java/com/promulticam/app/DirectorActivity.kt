@@ -1965,7 +1965,12 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         Thread {
             val b = try { val r = android.media.MediaMetadataRetriever(); r.setDataSource(f.absolutePath)
                 val d = (r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L) * 1000
-                val fr = r.getFrameAtTime(maxOf(0L, d - 50_000), android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC) ?: r.getFrameAtTime(maxOf(0L, d - 50_000)); r.release()
+                var fr = r.getFrameAtTime(maxOf(0L, d - 50_000), android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC) ?: r.getFrameAtTime(maxOf(0L, d - 50_000))
+                // the part ended faded to black/white: take the real picture from just before the fade
+                if (fr != null && d > 1_600_000) { val sm = android.graphics.Bitmap.createScaledBitmap(fr, 16, 16, true); var m = 0L
+                    for (y in 0 until 16) for (x in 0 until 16) { val c = sm.getPixel(x, y); m += android.graphics.Color.red(c) + android.graphics.Color.green(c) + android.graphics.Color.blue(c) }
+                    val lum = m / (256f * 765f); if (lum < 0.06f || lum > 0.94f) { val f2 = r.getFrameAtTime(d - 1_300_000, android.media.MediaMetadataRetriever.OPTION_CLOSEST); if (f2 != null) fr = f2 } }
+                r.release()
                 fr?.let { android.graphics.Bitmap.createScaledBitmap(it, W, H, true) } } catch (e: Exception) { null }
             if (b != null) main.post { prog.fromStill(b); stillReady = true }
         }.start()
