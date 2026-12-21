@@ -40,7 +40,13 @@ object Looks {
         // the small 2010-era pocket camera look: punchy colour, a little soft, cool white, orange date in the corner
         Look("digicam", "Digicam", "Digicam", "brightness(1.07) contrast(1.15) saturate(1.22) blue(1.05) red(0.98) soft(0.3)", 0.1f, stamp = true),
         Look("drama", "Dramatic", "Dramatik", "contrast(1.45) brightness(0.82) saturate(1.1)", 0.6f),
-        Look("soft", "Soft", "Lembut", "brightness(1.1) contrast(0.85) saturate(0.9)"))
+        Look("soft", "Soft", "Lembut", "brightness(1.1) contrast(0.85) saturate(0.9)"),
+        // musical-film night looks: colour wash keeps the real colours (same as the web's multiply colour)
+        Look("ungu", "Purple Dusk", "Senja Ungu", "contrast(1.12) saturate(1.2) brightness(1.14) red(0.79) green(0.65) blue(1.0)", 0.35f),
+        Look("neon", "Neon Night", "Neon Malam", "contrast(1.25) saturate(1.45) brightness(1.1) red(0.62) green(0.89) blue(0.94)", 0.45f, true),
+        Look("jeti", "Pink Twilight", "Senja Jambu", "contrast(1.05) saturate(1.1) brightness(1.1) red(1.0) green(0.76) blue(0.86)", 0.3f),
+        Look("bintang", "Starry Blue", "Biru Bintang", "contrast(1.2) saturate(1.3) brightness(1.02) red(0.56) green(0.64) blue(1.0)", 0.55f, true),
+        Look("siluet", "Silhouette", "Siluet", "grayscale(1) contrast(2) brightness(1.08)", 0.5f, true))
     fun byId(id: String?) = ALL.firstOrNull { it.id == id } ?: ALL[1]
     val AUTO_SET = listOf("supermassive", "malam", "sedap", "produk", "wajah")
 

@@ -1412,8 +1412,16 @@ const LOOKS=[
   {id:'vhs',name:'Retro 90an',f:'saturate(1.25) contrast(0.88) brightness(1.08) hue-rotate(-10deg)',stamp:true,grain:true},
   {id:'digicam',name:'Digicam',f:'brightness(1.07) contrast(1.15) saturate(1.22) hue-rotate(-4deg) blur(0.4px)',vig:0.1,stamp:true},
   {id:'drama',name:'Dramatik',f:'contrast(1.45) brightness(0.82) saturate(1.1)',vig:true},
-  {id:'soft',name:'Lembut',f:'brightness(1.1) contrast(0.85) saturate(0.9)'}
+  {id:'soft',name:'Lembut',f:'brightness(1.1) contrast(0.85) saturate(0.9)'},
+  // musical-film night looks: colour wash (mul) keeps the real colours, then a soft vignette
+  {id:'ungu',name:'Senja Ungu',f:'contrast(1.12) saturate(1.2) brightness(1.14)',mul:'#c9a6ff',vig:0.35},
+  {id:'neon',name:'Neon Malam',f:'contrast(1.25) saturate(1.45) brightness(1.1)',mul:'#9fe3f0',vig:0.45,bars:true},
+  {id:'jeti',name:'Senja Jambu',f:'contrast(1.05) saturate(1.1) brightness(1.1)',mul:'#ffc2dc',vig:0.3},
+  {id:'bintang',name:'Biru Bintang',f:'contrast(1.2) saturate(1.3) brightness(1.02)',mul:'#8fa2ff',vig:0.55,bars:true},
+  {id:'siluet',name:'Siluet',f:'grayscale(1) contrast(2) brightness(1.08)',vig:0.5,bars:true}
 ];
+try{Object.assign(I18N.en,{l_ungu:'Purple Dusk',l_neon:'Neon Night',l_jeti:'Pink Twilight',l_bintang:'Starry Blue',l_siluet:'Silhouette'});
+  if(I18N.ms)Object.assign(I18N.ms,{l_ungu:'Senja Ungu',l_neon:'Neon Malam',l_jeti:'Senja Jambu',l_bintang:'Biru Bintang',l_siluet:'Siluet'});}catch(e){}
 let lookAuto=lsGet('pmc_look','')==='auto';
 let look=LOOKS.find(l=>l.id===lsGet('pmc_look',''))||LOOKS.find(l=>l.id==='supermassive');
 const lookSave=()=>{lookAuto=false;lsSet('pmc_look',look.id);};
@@ -2141,6 +2149,7 @@ function drawFrame(live){
     }
   }
   ctx.filter='none';
+  if(look.mul){ctx.save();ctx.globalCompositeOperation='multiply';ctx.fillStyle=look.mul;ctx.fillRect(0,0,W,H);ctx.restore();}   // colour wash of the style
   if(clean){drawCards(W,H);drawDecor(octx,W,H,true);return;}
   if(look.grain&&live&&heavy){const g=getGrain();for(let gx=0;gx<W;gx+=256)for(let gy=0;gy<H;gy+=256)ctx.drawImage(g,(gx+Math.random()*40)%W,gy);}
   if(look.vig){const F0=ctx.filter;ctx.filter='none';ctx.drawImage(vigImg(W,H,look.vig===true?.6:look.vig),0,0);ctx.filter=F0;}
