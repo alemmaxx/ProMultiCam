@@ -1709,7 +1709,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         val joinFx = resumeFile != null && useStill() && stillReady
         partN = resumeFile?.let { sp.getInt("pc_" + it.name, 1) + 1 } ?: 1
         if (isCustom()) { customStart(e, partN); if (resumeFile != null) stillReady = false }
-        else if (joinFx) { prog.dim = 0f; e.vol = 1f; prog.fadeIn(if (recFo() > 0f) 0 else 200, 900f, wait = true, black = recFo() > 0f) } else { fadeIn(e); if (resumeFile != null) stillReady = false }
+        else if (joinFx) { prog.dim = 0f; e.vol = 1f; prog.fadeIn(200, 900f, wait = true) } else { fadeIn(e); if (resumeFile != null) stillReady = false }
         if (sp.getBoolean("intro", false)) { prog.setOverlay(brand.card(W, H, false, sp.getString("introSub", "") ?: "")); main.postDelayed({ if (enc === e && !ending) refreshOverlay() }, 3000) }
         recStart = System.currentTimeMillis(); pausedMs = 0; pauseAt = 0; ending = false
         isoStart()
@@ -1842,7 +1842,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         if (fading) return
         if (!e.paused && needFo() && !fadeOutDone) { fadeOut { togglePause(); prog.dim = 0f }; return }
         if (isoActive) { val p = !e.paused; Iso.rec?.let { if (p) it.pause() else it.resume() }; srcs.forEach { it.data?.send(mapOf("t" to "iso", "pause" to p)) } }
-        if (e.paused) { partN++; if (isCustom()) customStart(e, partN) else if (useStill()) { prog.dim = 0f; e.vol = 1f; prog.fadeIn(if (recFo() > 0f) 0 else 200, 900f, wait = true, black = recFo() > 0f) } else fadeIn(e); e.resume(); pausedMs += System.currentTimeMillis() - pauseAt; pauseAt = 0; pauseBtn.text = "‖ " + t("Pause", "Jeda") }
+        if (e.paused) { partN++; if (isCustom()) customStart(e, partN) else if (useStill()) { prog.dim = 0f; e.vol = 1f; prog.fadeIn(200, 900f, wait = true) } else fadeIn(e); e.resume(); pausedMs += System.currentTimeMillis() - pauseAt; pauseAt = 0; pauseBtn.text = "‖ " + t("Pause", "Jeda") }
         else { if (useStill()) prog.holdLast(); e.pause(); pauseAt = System.currentTimeMillis(); pauseBtn.text = "▶ " + t("Resume", "Sambung") }
     }
     /* fade in / out of a recording (picture to black and sound), set in Settings */
@@ -1855,7 +1855,8 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         while (l.size < 20) l.add(if (l.size % 2 == 0) "fade" else "black"); return l }
     private fun cStart(n: Int) = tcList()[(n - 1).coerceIn(0, 9) * 2]
     private fun cEnd(n: Int) = tcList()[(n - 1).coerceIn(0, 9) * 2 + 1]
-    private fun needFo() = if (isCustom()) cEnd(partN) != "none" else recFo() > 0
+    /* with a switch effect on, parts join smoothly: no dark fade at the end of a part (Custom keeps its own ends) */
+    private fun needFo() = if (isCustom()) cEnd(partN) != "none" else recFo() > 0 && !useStill()
     /* start of part n with the Custom effect; the earlier part ended with its own end (black/white/none) */
     private fun customStart(e: Encoder, n: Int) {
         prog.dimWhite = false; prog.dim = 0f; e.vol = 1f
@@ -1874,7 +1875,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
     private fun fadeIn(e: Encoder) { val fi = recFi(); if (fi <= 0f) { prog.dim = 0f; e.vol = 1f; return }; prog.dim = 1f; e.vol = 0f; ramp(true, fi) { } }
     private fun fadeOut(then: () -> Unit) {
         val e = enc
-        val fo = if (isCustom()) (if (cEnd(partN) == "none") 0f else recFo().takeIf { it > 0f } ?: 0.8f) else recFo()
+        val fo = if (isCustom()) (if (cEnd(partN) == "none") 0f else recFo().takeIf { it > 0f } ?: 0.8f) else if (useStill()) 0f else recFo()
         prog.dimWhite = isCustom() && cEnd(partN) == "white"
         if (fo <= 0f || e == null || e.paused || fadeOutDone) { fadeOutDone = false; then(); return }
         fading = true; ramp(false, fo) { fading = false; fadeOutDone = true; then(); fadeOutDone = false }

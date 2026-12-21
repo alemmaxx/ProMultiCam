@@ -2690,7 +2690,7 @@ function resumeRec(it){window._resumeLock=true;setTimeout(()=>{try{shootMode('vd
   if(!sources.some(s=>s.stream)){toast(t('needCam'));return;}
   recResume=it;closeSheet('filesSheet');toast(t('resumeGo',{n:it.name}),4000);
   /* soft join: the last picture of the earlier part fades into the new part (about 1 second), like the app */
-  joinStill(it).then(()=>{window._joinAt=1e15;toggleRec(true);});
+  window._joinSmooth=true;joinStill(it).then(()=>{window._joinAt=1e15;toggleRec(true);setTimeout(()=>{window._joinSmooth=false;},1500);});
 }
 async function joinStill(it){window._joinImg=null;try{const b=await savedBlob(it.h,'video/mp4'),u=URL.createObjectURL(b),v=document.createElement('video');v.muted=true;v.playsInline=true;v.src=u;
   await Promise.race([new Promise(r=>v.onloadedmetadata=r),new Promise(r=>setTimeout(r,2500))]);if(!v.duration||!isFinite(v.duration)){URL.revokeObjectURL(u);return;}
@@ -2826,10 +2826,10 @@ function customStart(n,still){const st=cStart(n),pe=n>1?cEnd(n-1):'black';window
   else{const c=document.createElement('canvas');c.width=stage.width||720;c.height=stage.height||1280;const g=c.getContext('2d');g.fillStyle=pe==='white'?'#fff':'#000';g.fillRect(0,0,c.width,c.height);img=c;}
   if(!img)return;window._joinImg=img;window._joinTk=st;window._joinAt=1e15;}
 function recFadeDraw(){if(!recActive()||!isPro())return;const v=$('recFadeSel')?$('recFadeSel').value:'none',now=Date.now();let a=0;
-  if(!isCustom()&&(v==='in'||v==='both')&&recStart&&now-recStart<900)a=1-(now-recStart)/900;if(rfOutAt)a=Math.max(a,Math.min(1,(now-rfOutAt)/900));
+  if(!isCustom()&&(v==='in'||v==='both')&&recStart&&now-recStart<900&&!window._joinSmooth)a=1-(now-recStart)/900;if(rfOutAt)a=Math.max(a,Math.min(1,(now-rfOutAt)/900));
   if(a>0.003){ctx.save();ctx.filter='none';ctx.globalAlpha=Math.min(1,a);ctx.fillStyle=rfCol;ctx.fillRect(0,0,stage.width,stage.height);ctx.restore();}}
 function stopRec(){
-  {const v=$('recFadeSel')?$('recFadeSel').value:'none',ce=isCustom()?cEnd(partN):null,want=ce?ce!=='none':(v==='out'||v==='both');
+  {const v=$('recFadeSel')?$('recFadeSel').value:'none',ce=isCustom()?cEnd(partN):null,want=ce?ce!=='none':((v==='out'||v==='both')&&!($('optFade').checked&&$('transSel').value!=='cut'));   // with a switch effect on, parts join smoothly (no dark end)
    if(isPro()&&want&&!rfOutAt&&recorder&&recorder.state==='recording'){rfCol=ce==='white'?'#fff':'#000';rfOutAt=Date.now();setTimeout(stopRec,950);return;}}
   rfOutAt=0;rfCol='#000';
   /* ending straight from pause: the outro (if on) still plays, so resume for it first */
