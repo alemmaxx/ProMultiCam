@@ -133,8 +133,8 @@ class Program(@Volatile var W: Int, @Volatile var H: Int) {
     /* a switch happened: keep the last picture to fade from */
     /* the effect for this switch: "auto" picks a different one each time */
     private var eff = "fade"; private val AUTO = listOf("fade", "black", "white", "flash", "slide", "slideup", "zoom", "whip", "wipe", "circle", "doors", "leak", "bands", "reveal", "tilt")
-    private fun pickEff() { eff = if (trans == "auto" || trans == "custom") AUTO.filter { it != eff }.random() else trans }
-    fun switched() { h.post { if (fbW > 0) { cur = 1 - cur; hasFrozen = true; oldCol = 0; transLen = 450f; transAt = SystemClock.uptimeMillis(); pickEff() } } }
+    private fun pickEff() { val l = when (trans) { "auto" -> JoinFx.STD; "autos" -> JoinFx.STY; "custom" -> AUTO; else -> null }; eff = l?.filter { it != eff }?.random() ?: trans }
+    fun switched() { h.post { if (fbW > 0) { cur = 1 - cur; hasFrozen = true; oldCol = 0; transLen = 450f; transAt = SystemClock.uptimeMillis(); pickEff(); if (JoinFx.has(eff)) transLen = JoinFx.ms(eff) } } }
 
     /* continue / resume: keep the last recorded picture, then play the switch effect from it into the new part */
     fun holdLast() { h.post { if (fbW > 0) { cur = 1 - cur; hasFrozen = false } } }
@@ -143,7 +143,7 @@ class Program(@Volatile var W: Int, @Volatile var H: Int) {
     /* the earlier part ended faded to black: the effect starts from black (no still picture in between) */
     private var oldCol = 0   // 0 the earlier picture, 1 black, 2 white
     /* fx: this effect (Custom list); white: the earlier part ended faded to white */
-    fun fadeIn(holdMs: Long = 0, len: Float = 450f, soft: Boolean = false, wait: Boolean = soft, black: Boolean = false, fx: String? = null, white: Boolean = false) { h.post { if (fbW > 0) { hasFrozen = true; oldCol = if (white) 2 else if (black) 1 else 0; transLen = len; if (fx != null) eff = fx else if (soft) eff = "fade" else pickEff()
+    fun fadeIn(holdMs: Long = 0, len: Float = 450f, soft: Boolean = false, wait: Boolean = soft, black: Boolean = false, fx: String? = null, white: Boolean = false) { h.post { if (fbW > 0) { hasFrozen = true; oldCol = if (white) 2 else if (black) 1 else 0; transLen = len; if (fx != null) eff = fx else if (soft) eff = "fade" else pickEff(); if (JoinFx.has(eff)) transLen = maxOf(len, JoinFx.ms(eff))
         // a joined part: keep the earlier picture until the file really receives pictures, then play the effect (else it is lost)
         if (wait) { joinHold = holdMs; transAt = SystemClock.uptimeMillis() + 3_600_000L } else transAt = SystemClock.uptimeMillis() + holdMs } } }
     fun fromStill(b: Bitmap) {
@@ -337,7 +337,27 @@ class Program(@Volatile var W: Int, @Volatile var H: Int) {
     private fun tint(r: Float, g: Float, b: Float, a: Float) { if (a <= 0.003f) return; GLES20.glDisable(GLES20.GL_SCISSOR_TEST); fade.cm = ZERO; fade.co = floatArrayOf(r, g, b, 0f)
         fade.alpha = a.coerceAtMost(1f); fade.drawRgb(tex[cur], LookDrawer.ID, W, H, 0, 0, W, H); fade.cm = LookDrawer.ID.copyOf(); fade.co = floatArrayOf(0f, 0f, 0f, 0f) }
     private fun clip(x: Int, y: Int, w: Int, hh: Int) { GLES20.glEnable(GLES20.GL_SCISSOR_TEST); GLES20.glScissor(x, y, maxOf(0, w), maxOf(0, hh)) }
+    private val GRAY = floatArrayOf(0.3f, 0.3f, 0.3f, 0f, 0.59f, 0.59f, 0.59f, 0f, 0.11f, 0.11f, 0.11f, 0f, 0f, 0f, 0f, 1f)
+    /* the extra effects (JoinFx) drawn with the same old picture over the new one, top-left coordinates */
+    private val jg = object : JoinFx.G {
+        override val W: Float get() = this@Program.W.toFloat()
+        override val H: Float get() = this@Program.H.toFloat()
+        override fun old(x: Float, y: Float, w: Float, h: Float, a: Float, gray: Boolean) {
+            if (a <= 0.003f || w < 1f || h < 1f) return
+            if (gray && oldCol == 0) fade.cm = GRAY
+            this@Program.old(x.toInt(), (this@Program.H - y - h).toInt(), w.toInt(), h.toInt(), a)
+            fade.cm = LookDrawer.ID.copyOf() }
+        override fun clip(x: Float, y: Float, w: Float, h: Float) { val x0 = maxOf(0, x.toInt()); val y0 = maxOf(0, (this@Program.H - y - h).toInt())
+            this@Program.clip(x0, y0, maxOf(0, kotlin.math.ceil(x + w).toInt() - x0), maxOf(0, kotlin.math.ceil(this@Program.H - y).toInt() - y0)) }
+        override fun unclip() { GLES20.glDisable(GLES20.GL_SCISSOR_TEST) }
+        override fun box(color: Int, a: Float, x: Float, y: Float, w: Float, h: Float) {
+            if (a <= 0.003f || w < 1f || h < 1f) return
+            fade.cm = ZERO; fade.co = floatArrayOf(android.graphics.Color.red(color) / 255f, android.graphics.Color.green(color) / 255f, android.graphics.Color.blue(color) / 255f, 0f)
+            fade.alpha = a.coerceAtMost(1f); fade.drawRgb(tex[1 - cur], LookDrawer.ID, this@Program.W, this@Program.H, x.toInt(), (this@Program.H - y - h).toInt(), w.toInt(), h.toInt())
+            fade.cm = LookDrawer.ID.copyOf(); fade.co = floatArrayOf(0f, 0f, 0f, 0f) }
+    }
     private fun transDraw(p: Float) {
+        if (JoinFx.draw(eff, p, jg)) return
         val e = p * p * (3 - 2 * p)   // smooth start and end
         when (eff) {
             "black", "white" -> { if (p < 0.5f) old(0, 0, W, H); solid(eff == "white", if (p < 0.5f) p * 2 else (1 - p) * 2) }

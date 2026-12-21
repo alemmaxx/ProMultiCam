@@ -1,5 +1,8 @@
 package com.promulticam.app
 
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
+
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
@@ -48,8 +51,8 @@ class DemoView(c: Context) : View(c) {
                 val per = 1.6f; val k = (now / per).toInt(); val x = now % per; val dur = 0.55f
                 val old = k % 3; val new = (k + 1) % 3
                 if (x < per - dur || trans == "none") { cam(cv, if (x < per - dur) old else new, 0f, 0f, W, H) }
-                else draw(cv, old, new, ((x - (per - dur)) / dur).coerceIn(0f, 1f), W, H, if (trans == "auto") AUTO[(k * 7) % AUTO.size] else trans)
-                caption(cv, if (trans == "auto") "🎲 Auto · " + Fx.transName(AUTO[(k * 7) % AUTO.size]) else Fx.transName(trans))
+                else draw(cv, old, new, ((x - (per - dur)) / dur).coerceIn(0f, 1f), W, H, pick(k))
+                caption(cv, when (trans) { "auto" -> "🎲 " + nm(pick(k)); "autos" -> "✨ " + nm(pick(k)); else -> nm(trans) })
             }
         }
         cv.restore(); postInvalidateOnAnimation()
@@ -58,9 +61,23 @@ class DemoView(c: Context) : View(c) {
 
     /* the same switches as the recording (old picture over the new one) */
     private val AUTO = listOf("fade", "black", "white", "flash", "slide", "slideup", "zoom", "whip", "wipe", "circle", "doors", "leak", "bands", "reveal", "tilt")
+    private fun nm(k: String) = JoinFx.name(k) ?: Fx.transName(k)
+    private fun pick(k: Int) = when (trans) { "auto" -> JoinFx.STD[(k * 7) % JoinFx.STD.size]; "autos" -> JoinFx.STY[(k * 7) % JoinFx.STY.size]; else -> trans }
+    private val grayF = ColorMatrixColorFilter(ColorMatrix().apply { setSaturation(0f) })
     private fun draw(cv: Canvas, a: Int, b: Int, p0: Float, W: Float, H: Float, trans: String) {
         val e = p0 * p0 * (3 - 2 * p0)
         cam(cv, b, 0f, 0f, W, H)
+        val gw = W; val gh = H
+        val g = object : JoinFx.G {
+            override val W = gw; override val H = gh
+            override fun old(x: Float, y: Float, w: Float, h: Float, a2: Float, gray: Boolean) { if (a2 <= 0.003f || w < 1f || h < 1f) return
+                if (gray) { p.colorFilter = grayF; tp.colorFilter = grayF }; cam(cv, a, x, y, x + w, y + h, a2.coerceAtMost(1f)); p.colorFilter = null; tp.colorFilter = null }
+            override fun clip(x: Float, y: Float, w: Float, h: Float) { cv.save(); cv.clipRect(x, y, x + w, y + h) }
+            override fun unclip() { if (cv.saveCount > base) cv.restoreToCount(base) }
+            override fun box(color: Int, a2: Float, x: Float, y: Float, w: Float, h: Float) { if (a2 <= 0.003f) return; p.shader = null; p.color = color; p.alpha = (a2.coerceIn(0f, 1f) * 255).toInt(); cv.drawRect(x, y, x + w, y + h, p); p.alpha = 255 }
+            val base = cv.saveCount
+        }
+        if (JoinFx.draw(trans, p0, g)) return
         when (trans) {
             "black", "white" -> { if (p0 < 0.5f) cam(cv, a, 0f, 0f, W, H); cover(cv, if (trans == "white") Color.WHITE else Color.BLACK, if (p0 < 0.5f) p0 * 2 else (1 - p0) * 2) }
             "flash" -> { if (p0 < 0.15f) cam(cv, a, 0f, 0f, W, H); cover(cv, Color.WHITE, if (p0 < 0.15f) p0 / 0.15f else (1 - p0) / 0.85f) }

@@ -963,8 +963,9 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         b.addView(ar, Ui.lp(this, 6))
         b.addView(Ui.label(this, t("Switch effect", "Kesan tukar"), 13f, Ui.SUB, true), Ui.lp(this, 12))
         // same switch effects as the editor
-        val tr = Flow(this, Ui.px(this, 6)); val tb = ArrayList<Button>(); val tIds = listOf("auto", "custom") + Fx.TRANS
+        val tr = Flow(this, Ui.px(this, 6)); val tb = ArrayList<Button>(); val tIds = listOf("auto", "autos", "custom", "none") + JoinFx.ALL
         fun cur() = if (trans == "cut") "none" else trans
+        fun trN(k: String) = JoinFx.name(k) ?: Fx.transName(k)
         val dTr = demo("trans"); dTr.trans = if (cur() == "custom") "auto" else cur()
         // Custom: each video part (1–10) gets its own start effect and end
         val cBox = LinearLayout(this); cBox.orientation = LinearLayout.VERTICAL
@@ -972,13 +973,13 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
             cBox.removeAllViews(); cBox.visibility = if (cur() == "custom") View.VISIBLE else View.GONE
             if (cur() != "custom") return
             val l = tcList(); val ends = listOf("none" to t("None", "Tiada"), "black" to t("Black", "Hitam"), "white" to t("White", "Putih"))
-            val starts = listOf("none") + Fx.TRANS
+            val starts = listOf("none") + JoinFx.ALL
             for (n in 0 until 10) {
                 val row = LinearLayout(this); row.orientation = LinearLayout.HORIZONTAL; row.gravity = Gravity.CENTER_VERTICAL
                 row.addView(Ui.label(this, "Vid ${n + 1}", 13f, Ui.TEXT, true), LinearLayout.LayoutParams(Ui.px(this, 52), -2))
-                val sb = Ui.pill(this, "▶ " + (if (l[n * 2] == "none") t("None", "Tiada") else Fx.transName(l[n * 2])), false) {
+                val sb = Ui.pill(this, "▶ " + (if (l[n * 2] == "none") t("None", "Tiada") else trN(l[n * 2])), false) {
                     AlertDialog.Builder(this).setTitle("Vid ${n + 1} · " + t("Start", "Mula"))
-                        .setItems(starts.map { if (it == "none") t("None", "Tiada") else Fx.transName(it) }.toTypedArray()) { _, k -> l[n * 2] = starts[k]; sp.edit().putString("tc", l.joinToString(",")).apply(); paintCustom() }.show() }
+                        .setItems(starts.map { if (it == "none") t("None", "Tiada") else trN(it) }.toTypedArray()) { _, k -> l[n * 2] = starts[k]; sp.edit().putString("tc", l.joinToString(",")).apply(); paintCustom() }.show() }
                 val eb = Ui.pill(this, "⏹ " + (ends.firstOrNull { it.first == l[n * 2 + 1] }?.second ?: t("Black", "Hitam")), false) {
                     AlertDialog.Builder(this).setTitle("Vid ${n + 1} · " + t("End", "Tamat"))
                         .setItems(ends.map { it.second }.toTypedArray()) { _, k -> l[n * 2 + 1] = ends[k].first; sp.edit().putString("tc", l.joinToString(",")).apply(); paintCustom() }.show() }
@@ -988,7 +989,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
             }
         }
         for (id in tIds) {
-            val pb = Ui.pill(this, when (id) { "auto" -> "🎲 Auto"; "custom" -> "✏️ " + t("Custom", "Pilih sendiri"); else -> Fx.transName(id) }, cur() == id) { trans = id; prog.trans = id; dTr.trans = if (id == "custom") "auto" else id; tb.forEachIndexed { j, q -> Ui.setPill(this, q, tIds[j] == cur()) }; paintCustom() }
+            val pb = Ui.pill(this, when (id) { "auto" -> "🎲 Auto Standard"; "autos" -> "✨ Auto Stylist"; "custom" -> "✏️ " + t("Custom", "Pilih sendiri"); else -> trN(id) }, cur() == id) { trans = id; prog.trans = id; dTr.trans = if (id == "custom") "auto" else id; tb.forEachIndexed { j, q -> Ui.setPill(this, q, tIds[j] == cur()) }; paintCustom() }
             pb.textSize = 12f; tb.add(pb); tr.addView(pb) }
         b.addView(tr, Ui.lp(this, 6))
         b.addView(cBox, Ui.lp(this, 6)); paintCustom()

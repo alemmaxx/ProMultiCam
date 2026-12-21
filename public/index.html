@@ -16,6 +16,7 @@
 <script src="config.js"></script>
 <script src="users.js"></script>
 <script src="i18n.js"></script>
+<script src="joinfx.js"></script>
 <script type="module" src="account.js"></script>
 <script src="https://unpkg.com/qrcode-generator@1.4.4/qrcode.js"></script>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
@@ -1876,9 +1877,10 @@ function onDirTurn(need){
 }
 /* ---------- live switch transitions (only drawn for ~0.3–0.5 s after a switch) ---------- */
 const TRANS={cut:{ms:1},fade:{ms:380},black:{ms:480},white:{ms:420},slide:{ms:360},slideup:{ms:360},zoom:{ms:380},whip:{ms:300},wipe:{ms:420},circle:{ms:460},doors:{ms:460},flash:{ms:380},leak:{ms:520},bands:{ms:480},reveal:{ms:460},tilt:{ms:420}};
+if(window.JFX_MS)for(const k in JFX_MS)if(!TRANS[k])TRANS[k]={ms:JFX_MS[k]};
 const TRANS_AUTO=['fade','black','white','flash','slide','slideup','zoom','whip','wipe','circle','doors','leak','bands','reveal','tilt'];let transPick='fade';
-function transNext(){let k;do{k=TRANS_AUTO[Math.floor(Math.random()*TRANS_AUTO.length)];}while(k===transPick&&TRANS_AUTO.length>1);transPick=k;return k;}
-function transKind(){const v=$('transSel').value;if(v==='auto'||v==='custom')return transPick;return TRANS[v]&&v!=='cut'?v:'fade';}
+function transNext(){const sv=$('transSel')&&$('transSel').value,L=(sv==='autos'&&window.JFX_STY)?JFX_STY:(sv==='auto'&&window.JFX_STD?JFX_STD:TRANS_AUTO);let k;do{k=L[Math.floor(Math.random()*L.length)];}while(k===transPick&&L.length>1);transPick=k;return k;}
+function transKind(){const v=$('transSel').value;if(v==='auto'||v==='autos'||v==='custom')return transPick;return TRANS[v]&&v!=='cut'?v:'fade';}
 function drawTrans(k,p,A,B,X,Y,W,H,c){c=c||ctx;
   const e=p<0.5?2*p*p:1-Math.pow(-2*p+2,2)/2,F=c.filter;
   const clip=()=>{c.save();c.beginPath();c.rect(X,Y,W,H);c.clip();};
@@ -1900,13 +1902,14 @@ function drawTrans(k,p,A,B,X,Y,W,H,c){c=c||ctx;
   else if(k==='bands'){B(X,Y,W,H);for(let i=0;i<3;i++){const q=Math.max(0,Math.min(1,e*1.6-i*0.3)),off=(i%2?1:-1)*q*W;c.save();c.beginPath();c.rect(X,Y+i*H/3,W,H/3+1);c.clip();A(X+off,Y,W,H);c.restore();}}
   else if(k==='reveal'){B(X,Y,W,H);const h=(1-e)*H/2;c.save();c.beginPath();c.rect(X,Y,W,h);c.rect(X,Y+H-h,W,h);c.clip();A(X,Y,W,H);c.restore();}
   else if(k==='tilt'){B(X,Y,W,H);clip();c.globalAlpha=1-e;c.translate(X+W/2,Y+H/2);c.rotate(-0.24*e);const s=1+0.35*e;c.scale(s,s);A(-W/2,-H/2,W,H);c.restore();c.globalAlpha=1;}
+  else if(window.joinFx&&joinFx(k,p,e,A,B,X,Y,W,H,c)){}
   else B(X,Y,W,H);
 }
 /* recording file size: Small / Normal / High */
 function recBps(px){const q=+($('recSize')?$('recSize').value:lsGet('pmc_rsize','1'));const hd=px>=1900000;return (hd?[5e6,8e6,14e6]:[3e6,5e6,8e6])[q]||(hd?8e6:5e6);}
 /* small preview in Settings: two coloured "cameras" switching with the chosen transition */
 function transDemo(){
-  const cv=$('transDemo');if(!cv)return;const c=cv.getContext('2d'),W=cv.width,H=cv.height,k=$('transSel').value==='cut'?'cut':(($('transSel').value==='auto'||$('transSel').value==='custom')?transNext():transKind());
+  const cv=$('transDemo');if(!cv)return;const c=cv.getContext('2d'),W=cv.width,H=cv.height,k=$('transSel').value==='cut'?'cut':(($('transSel').value==='auto'||$('transSel').value==='autos'||$('transSel').value==='custom')?transNext():transKind());
   const pan=(col,lab)=>(x,y,w,h)=>{c.fillStyle=col;c.fillRect(x,y,w,h);c.fillStyle='rgba(255,255,255,.9)';c.font='800 34px "Bricolage Grotesque",sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(lab,x+w/2,y+h/2);};
   const A=pan('#3a5a7a','1'),Bp=pan('#8a5a2a','2');let t0=0;cancelAnimationFrame(transDemo.r);
   const step=ts=>{if(!t0)t0=ts;const el=ts-t0,dur=k==='cut'?1:TRANS[k].ms;c.clearRect(0,0,W,H);
@@ -1916,7 +1919,7 @@ function transDemo(){
 }
 function transSync(v){const s=$('transSel');if(!s||!s.options.length)return;if(v&&TRANS[v])s.value=v;if(!$('optFade').checked)s.value='cut';else if(s.value==='cut')s.value='fade';}
 function initTrans(){const s=$('transSel');if(s.options.length)return;
-  ['auto','custom','cut','fade','black','white','slide','slideup','zoom','whip','wipe','circle','doors','leak','bands','reveal','tilt'].forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=t('tr_'+k);s.appendChild(o);});
+  ['auto','autos','custom','cut'].concat(window.JFX_STD||[],window.JFX_STY||[]).forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=t('tr_'+k);s.appendChild(o);});
   s.value=lsGet('pmc_trans','auto');if(!s.value)s.value='fade';
   if($('recSize'))$('recSize').value=lsGet('pmc_rsize','1');
   const sync=()=>{$('optFade').checked=s.value!=='cut';lsSet('pmc_trans',s.value);};
@@ -2790,17 +2793,16 @@ function renderSetApk(){const box=$('setApk');if(!box)return;const keepDemo=$('t
   chk(LL('Use this phone\'s camera','Guna kamera telefon ini'),'optSelf',()=>toast(LL('Applies next time you open the Director','Berkuat kuasa bila buka Pengarah semula')));
   chk(LL('3s countdown','Kiraan 3 saat'),'optCount');
   lab(LL('Auto-switch angles','Tukar sudut automatik'));pills([['0',LL('Off','Tutup')],['smart',LL('Smart','Pintar')],['5','5s'],['10','10s'],['15','15s']],()=>['0','smart','5','10','15'].includes($('autoSel').value)?$('autoSel').value:'0',v=>{if(v!=='0'&&!pro){openPro();return;}$('autoSel').value=v;fire('autoSel');});
-  lab(LL('Switch effect','Kesan tukar'));const trIds=['auto','cut','fade','black','white','flash','slide','slideup','zoom','whip','wipe','circle','doors','leak','bands','reveal','tilt'].filter(k=>k==='auto'||k==='cut'||TRANS[k]);
-  trIds.splice(1,0,'custom');
+  lab(LL('Switch effect','Kesan tukar'));const trIds=['auto','autos','custom','cut'].concat(window.JFX_STD||[],window.JFX_STY||[]).filter(k=>k==='auto'||k==='autos'||k==='custom'||k==='cut'||TRANS[k]);
   const cBox=document.createElement('div');cBox.style.cssText='display:flex;flex-direction:column;gap:6px';
   const paintC=()=>{cBox.innerHTML='';cBox.style.display=$('transSel').value==='custom'?'flex':'none';if($('transSel').value!=='custom')return;const l=tcList();
-    const st=['none'].concat(trIds.filter(k=>k!=='auto'&&k!=='custom'&&k!=='cut')),en=[['none',LL('None','Tiada')],['black',LL('Black','Hitam')],['white',LL('White','Putih')]];
+    const st=['none'].concat(trIds.filter(k=>k!=='auto'&&k!=='autos'&&k!=='custom'&&k!=='cut')),en=[['none',LL('None','Tiada')],['black',LL('Black','Hitam')],['white',LL('White','Putih')]];
     for(let n=0;n<10;n++){const r=document.createElement('div');r.style.cssText='display:flex;gap:6px;align-items:center';const b=document.createElement('b');b.textContent='Vid '+(n+1);b.style.cssText='width:52px;font-size:13px';r.appendChild(b);
       const a=document.createElement('select');a.className='input';a.style.flex='1.4';st.forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent='▶ '+(k==='none'?LL('None','Tiada'):t('tr_'+k));a.appendChild(o);});a.value=l[n*2];
       const e=document.createElement('select');e.className='input';e.style.flex='1';en.forEach(([k,nm])=>{const o=document.createElement('option');o.value=k;o.textContent='⏹ '+nm;e.appendChild(o);});e.value=l[n*2+1];
       a.onchange=()=>{const q=tcList();q[n*2]=a.value;lsSet('pmc_tc',q.join(','));};e.onchange=()=>{const q=tcList();q[n*2+1]=e.value;lsSet('pmc_tc',q.join(','));};
       r.appendChild(a);r.appendChild(e);cBox.appendChild(r);}};
-  pills(trIds.map(k=>[k,k==='auto'?'🎲 Auto':(k==='custom'?'✏️ '+LL('Custom','Pilih sendiri'):t('tr_'+k))]),()=>$('transSel').value||'fade',v=>{if(v!=='cut'&&!pro){openPro();return;}$('transSel').value=v;fire('transSel');try{transDemo();}catch(e){}paintC();},true);
+  pills(trIds.map(k=>[k,k==='auto'?'🎲 Auto Standard':k==='autos'?'✨ Auto Stylist':(k==='custom'?'✏️ '+LL('Custom','Pilih sendiri'):t('tr_'+k))]),()=>$('transSel').value||'fade',v=>{if(v!=='cut'&&!pro){openPro();return;}$('transSel').value=v;fire('transSel');try{transDemo();}catch(e){}paintC();},true);
   box.appendChild(cBox);paintC();
   if(keepDemo)box.appendChild(keepDemo);
   lab(LL('Recording fade','Pudar rakaman'));pills([['none',LL('None','Tiada')],['in',LL('Start','Awal')],['out',LL('End','Akhir')],['both',LL('Both','Kedua')]],()=>$('recFadeSel').value||'none',v=>{if(v!=='none'&&!pro){openPro();return;}$('recFadeSel').value=v;});
