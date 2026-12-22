@@ -179,6 +179,8 @@ class Program(@Volatile var W: Int, @Volatile var H: Int) {
         l.await(1500, TimeUnit.MILLISECONDS)
     }
 
+    @Volatile var lapseMs = 0L; private var lapseAt = 0L; private var lapseN = 0L
+    fun lapseReset() { h.post { lapseAt = 0L; lapseN = 0L } }
     fun attachEncoder(e: Encoder) { h.post { lastTs = -1; outNs = 0; try { encEgl = EglBase.create(egl0!!.eglBaseContext, EglBase.CONFIG_RECORDABLE).also { it.createSurface(e.surface) }; enc = e } catch (x: Exception) { enc = null } } }
     fun detachEncoder(done: () -> Unit) { h.post { encEgl?.release(); encEgl = null; enc = null; done() } }
 
@@ -317,7 +319,11 @@ class Program(@Volatile var W: Int, @Volatile var H: Int) {
             } catch (x: Exception) {}
         }
         val en = enc; val ee = encEgl
-        if (en != null && ee != null && !en.paused) {
+        if (en != null && ee != null && !en.paused && lapseMs > 0) {
+            // ⏱ timelapse: one picture every lapseMs, played back at 30 per second
+            val nw = SystemClock.uptimeMillis(); if (lapseAt == 0L || nw - lapseAt >= lapseMs) { lapseAt = nw
+                try { ee.makeCurrent(); GLES20.glViewport(0, 0, W, H); show(0, 0, W, H); ee.swapBuffers(lapseN * 33_333_333L); lapseN++ } catch (x: Exception) {} }
+        } else if (en != null && ee != null && !en.paused) {
             // timing from the camera's own clock (steady), kept in line with the sound clock
             val target = en.nowUs() * 1000; val ts = f.timestampNs; val d = ts - lastTs
             outNs = if (lastTs < 0 || d < 5_000_000 || d > 250_000_000) target else outNs + d

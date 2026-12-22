@@ -51,6 +51,7 @@ import java.util.Locale
 class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
     private class Src(val id: String, var name: String, val local: Boolean) {
         var track: VideoTrack? = null; var loc = ""
+        @Volatile var voice = 0f   // how loud this camera's microphone is now (Auto by voice)
         /* colour match: what is grey/white in this camera's picture (its colour cast), how bright it is, and the gains that match it */
         @Volatile var neu: FloatArray? = null; @Volatile var lum = 0f; @Volatile var n = 0; var cg = floatArrayOf(1f, 1f, 1f); var statOn = false; private var at = 0L
         val stat = org.webrtc.VideoSink { f -> val now = android.os.SystemClock.uptimeMillis(); if (now - at < 1500) return@VideoSink; at = now
@@ -511,7 +512,9 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         srcChip = Ui.label(c, "", 13f, Ui.GOLD, true); srcChip.background = Ui.round(0xB0000000.toInt(), Ui.dp(c, 99f)); srcChip.setPadding(d, d / 2, d, d / 2)
         lookChip = Ui.label(c, "", 13f, Ui.TEXT, true); lookChip.background = Ui.round(0xB0000000.toInt(), Ui.dp(c, 99f)); lookChip.setPadding(d, d / 2, d, d / 2)
         lookChip.setOnClickListener { styleSheet() }
-        chips.addView(srcChip); chips.addView(lookChip, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = d / 2 })
+        cueChip = Ui.label(c, "📣", 13f, Ui.TEXT, true); cueChip.background = Ui.round(0xB0000000.toInt(), Ui.dp(c, 99f)); cueChip.setPadding(d, d / 2, d, d / 2); cueChip.visibility = View.GONE
+        cueChip.setOnClickListener { cueSheet() }
+        chips.addView(srcChip); chips.addView(lookChip, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = d / 2 }); chips.addView(cueChip, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = d / 2 })
         stage.addView(chips, Ui.fl(-2, -2, Gravity.TOP or Gravity.START).apply { leftMargin = d; topMargin = d })
         timeTx = Ui.label(c, "", 13f, Color.WHITE, true); timeTx.setPadding(d, d / 3, d, d / 3); timeTx.background = Ui.round(Ui.RED, Ui.dp(c, 99f)); timeTx.visibility = View.GONE
         stage.addView(timeTx, Ui.fl(-2, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { topMargin = Ui.px(c, 46) })
@@ -738,8 +741,10 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         mainSrc?.let { m -> if (blOn && prog.fps in 1..23 && m.id !in hdrOff) { slowN++; if (slowN >= 5) { slowN = 0; hdrOff.add(m.id)
             if (m.local) cam?.let { c -> Focus.hdrBlock = true; Focus.light(c.capturer, c.front, Focus.torch, Focus.ev) } else m.data?.send(mapOf("t" to "cc", "op" to "hdrOff")) } } else slowN = 0 }
         val n = sp.getInt("auto", 0)
+        if (n == -2 && !voiceOn) voiceLoop()
+        if (::cueChip.isInitialized) { val v = if (srcs.any { !it.local && it.data != null }) View.VISIBLE else View.GONE; if (cueChip.visibility != v && chipsV?.visibility == View.VISIBLE) cueChip.visibility = v }
         // smart: go to the camera where something is happening (most movement), hold each angle at least 4 s
-        if (n < 0 && System.currentTimeMillis() - lastSwitch >= 4000L) {
+        if (n == -1 && System.currentTimeMillis() - lastSwitch >= 4000L) {
             val l = srcs.filter { it.track != null }; val m = mainSrc
             val best = l.maxByOrNull { it.motion }
             if (best != null && m != null && best !== m && best.motion > 2.5f && best.motion > m.motion * 1.6f) { lastSwitch = System.currentTimeMillis(); setMain(best) }
@@ -759,7 +764,8 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
             if (shootPhoto && enc == null && sp.getBoolean("zsl", true)) Zsl.on(c.capturer, c.front) else Zsl.off(c.capturer, c.front) }
         srcs.filter { !it.local }.forEach { it.data?.send(mapOf("t" to "cc", "op" to "eis", "v" to v)) } }
     private fun sendFmt() { srcs.forEach { it.data?.send(mapOf("t" to "fmt", "v" to if (land) "l" else "p")) }; refreshOverlay() }
-    private fun paintChips() { srcChip.text = mainSrc?.name ?: t("Director phone", "Telefon Pengarah"); lookChip.text = (if (blOn) "🌗 " else "") + (if (autoLook) "Auto · " else "") + lookName(look) }
+    private lateinit var cueChip: TextView
+    private fun paintChips() { if (::cueChip.isInitialized) cueChip.visibility = if (srcs.any { !it.local && it.data != null }) View.VISIBLE else View.GONE; srcChip.text = mainSrc?.name ?: t("Director phone", "Telefon Pengarah"); lookChip.text = (if (blOn) "🌗 " else "") + (if (autoLook) "Auto · " else "") + lookName(look) }
 
     /* Auto style: every 1.5 s look at the scene (dark place, food, faces, white product); change only after it is the same 3 times, and slowly */
     private var autoLook = false; private var autoVote = ""; private var autoN = 0
@@ -980,13 +986,22 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         fun demo(m: String) = DemoView(this).also { it.mode = m; b.addView(it, LinearLayout.LayoutParams(-1, Ui.px(this, 110)).apply { topMargin = Ui.px(this@DirectorActivity, 6) }) }
         val dAuto = demo("auto"); dAuto.auto = sp.getInt("auto", 0).let { if (it < 0) 6 else it }
         val ar = LinearLayout(this); ar.orientation = LinearLayout.HORIZONTAL; val ap = ArrayList<Button>()
-        for (n in listOf(0, -1, 5, 10, 15)) { val pb = Ui.pill(this, when (n) { 0 -> t("Off", "Tutup"); -1 -> t("Smart", "Pintar"); else -> "${n}s" }, sp.getInt("auto", 0) == n) {
-                if (n > 0 && !Auth.isPro) { needPro(); return@pill }
-                sp.edit().putInt("auto", n).apply(); dAuto.auto = maxOf(n, 0).let { if (n < 0) 6 else it }; ap.forEachIndexed { j, q -> Ui.setPill(this, q, listOf(0, -1, 5, 10, 15)[j] == n) }; lastSwitch = System.currentTimeMillis() }
+        for (n in listOf(0, -1, -2, 5, 10, 15)) { val pb = Ui.pill(this, when (n) { 0 -> t("Off", "Tutup"); -1 -> t("Smart", "Pintar"); -2 -> "🎙 " + t("Voice", "Suara"); else -> "${n}s" }, sp.getInt("auto", 0) == n) {
+                if ((n > 0 || n == -2) && !Auth.isPro) { needPro(); return@pill }
+                if (n == -2) toast(t("Switches to whoever is talking (each camera phone's mic)", "Tukar ke orang yang bercakap (mic setiap telefon kamera)"))
+                sp.edit().putInt("auto", n).apply(); dAuto.auto = maxOf(n, 0).let { if (n < 0) 6 else it }; ap.forEachIndexed { j, q -> Ui.setPill(this, q, listOf(0, -1, -2, 5, 10, 15)[j] == n) }; lastSwitch = System.currentTimeMillis(); if (n == -2) voiceLoop() }
             pb.maxLines = 1; pb.setPadding(0, pb.paddingTop, 0, pb.paddingBottom)
             pb.setAutoSizeTextTypeUniformWithConfiguration(10, 16, 1, android.util.TypedValue.COMPLEX_UNIT_SP)   // one line, same height as the others
             ap.add(pb); ar.addView(pb, LinearLayout.LayoutParams(0, -2, 1f).apply { rightMargin = 6 }) }
         b.addView(ar, Ui.lp(this, 6))
+        b.addView(Ui.label(this, "⏱ " + t("Timelapse (1 picture every…)", "Timelapse (1 gambar setiap…)"), 13f, Ui.SUB, true), Ui.lp(this, 12))
+        val lr = LinearLayout(this); lr.orientation = LinearLayout.HORIZONTAL; val lb = ArrayList<Button>(); val lv = listOf(0, 1, 2, 5)
+        for (n in lv) { val pb = Ui.pill(this, if (n == 0) t("Off", "Tutup") else "${n}s", sp.getInt("lapse", 0) == n) {
+                if (n > 0 && needPro()) return@pill
+                sp.edit().putInt("lapse", n).apply(); lb.forEachIndexed { j, q -> Ui.setPill(this, q, lv[j] == n) }
+                if (n > 0) toast(t("Timelapse on · no sound · 30 min → about ${30 * 60 / n / 30}s", "Timelapse hidup · tiada bunyi · 30 min → lebih kurang ${30 * 60 / n / 30}s")) }
+            lb.add(pb); lr.addView(pb, LinearLayout.LayoutParams(0, -2, 1f).apply { rightMargin = 6 }) }
+        b.addView(lr, Ui.lp(this, 6))
         b.addView(Ui.label(this, t("Switch effect", "Kesan tukar"), 13f, Ui.SUB, true), Ui.lp(this, 12))
         // same switch effects as the editor
         val tr = Flow(this, Ui.px(this, 6)); val tb = ArrayList<Button>(); val tIds = listOf("auto", "autos", "custom", "none") + JoinFx.ALL
@@ -1683,6 +1698,51 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         pickSecond(); toast(s.name + t(" left", " keluar")); paintCode()
     }
 
+    /* Auto by voice: every 0.3 s read how loud each camera phone's microphone is; go to the one clearly talking (held ~0.9 s), keep each angle at least 1.5 s */
+    private var voiceOn = false; private var voiceLead: Src? = null; private var voiceN = 0
+    private fun voiceLoop() {
+        if (voiceOn) return; voiceOn = true
+        val tick = object : Runnable { override fun run() {
+            if (stopped || sp.getInt("auto", 0) != -2) { voiceOn = false; srcs.forEach { it.voice = 0f }; return }
+            srcs.forEach { s -> val pc = s.media?.pc ?: return@forEach
+                try { pc.getStats { rep -> var lv = -1.0
+                    for (st in rep.statsMap.values) { if (st.type != "inbound-rtp" && st.type != "track") continue
+                        if (st.members["kind"] != "audio") continue; (st.members["audioLevel"] as? Number)?.let { lv = maxOf(lv, it.toDouble()) } }
+                    if (lv >= 0) s.voice = s.voice * 0.5f + lv.toFloat() * 0.5f } } catch (e: Exception) {} }
+            val m = mainSrc; val l = srcs.filter { it.track != null && !it.local }
+            val best = l.maxByOrNull { it.voice }
+            if (best != null && best !== m && best.voice > 0.02f && best.voice > (m?.voice ?: 0f) * 1.4f) {
+                if (voiceLead === best) voiceN++ else { voiceLead = best; voiceN = 1 }
+                if (voiceN >= 3 && System.currentTimeMillis() - lastSwitch >= 1500L) { lastSwitch = System.currentTimeMillis(); voiceN = 0; setMain(best) }
+            } else { voiceLead = null; voiceN = 0 }
+            main.postDelayed(this, 300) } }
+        main.post(tick)
+    }
+    /* 📣 Cue: a big word on the camera phones, e.g. "Zoom", "Smile", "Ready", "Cut" */
+    private fun cueSheet() {
+        val cams = srcs.filter { !it.local && it.data != null }
+        if (cams.isEmpty()) { toast(t("Connect a camera phone first", "Sambung telefon Kamera dahulu")); return }
+        val s = Ui.sheet(this, "📣 " + t("Cue", "Isyarat")); Ui.seeThrough(s)
+        var toAll = sp.getBoolean("cueAll", true)
+        val tr = LinearLayout(this); tr.orientation = LinearLayout.HORIZONTAL; val tb = ArrayList<Button>()
+        for ((v, l) in listOf(true to t("All phones", "Semua telefon"), false to t("Live angle", "Sudut aktif"))) {
+            val b = Ui.pill(this, l, toAll == v) { toAll = v; sp.edit().putBoolean("cueAll", v).apply(); tb.forEachIndexed { j, q -> Ui.setPill(this, q, (j == 0) == toAll) } }
+            tb.add(b); tr.addView(b, LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(4, 4, 4, 4) }) }
+        s.body.addView(tr)
+        val words = listOf("🎬 " + t("Ready", "Sedia"), "▶ " + t("Action", "Mula"), "✂ Cut", "🔍 Zoom", "↔ " + t("Wider", "Jauhkan"), "😊 " + t("Smile", "Senyum"),
+            "⬅ " + t("Turn left", "Pusing kiri"), "➡ " + t("Turn right", "Pusing kanan"), "🐢 " + t("Slower", "Perlahan"), "⚡ " + t("Faster", "Laju"), "🔁 " + t("Again", "Ulang"), "👍 " + t("Good", "Bagus"))
+        val g = android.widget.GridLayout(this); g.columnCount = 3
+        words.forEachIndexed { i, w -> val b = Ui.pill(this, w, false) {
+                val m = mapOf("t" to "cue", "v" to w); val to = if (toAll) cams else listOfNotNull(mainSrc?.takeIf { !it.local })
+                if (to.isEmpty()) { toast(t("The live angle is this phone", "Sudut aktif ialah telefon ini")); return@pill }
+                to.forEach { it.data?.send(m) }; toast("📣 $w") }
+            b.maxLines = 1; b.setAutoSizeTextTypeUniformWithConfiguration(9, 14, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+            val p = android.widget.GridLayout.LayoutParams(android.widget.GridLayout.spec(i / 3), android.widget.GridLayout.spec(i % 3, 1f)); p.width = 0; p.setMargins(4, 6, 4, 6); g.addView(b, p) }
+        s.body.addView(g, Ui.lp(this, 6))
+        val own = Ui.input(this, t("Your own word…", "Perkataan sendiri…"), ""); s.body.addView(own, Ui.lp(this, 8))
+        s.body.addView(Ui.btn(this, t("Send", "Hantar"), true) { val w = own.text.toString().trim(); if (w.isEmpty()) return@btn
+            val to = if (toAll) cams else listOfNotNull(mainSrc?.takeIf { !it.local }); to.forEach { it.data?.send(mapOf("t" to "cue", "v" to w)) }; toast("📣 $w"); own.setText("") }, Ui.lp(this, 6))
+    }
     private fun setMain(s: Src) {
         val tr = s.track ?: return
         val old = mainSrc
@@ -1722,13 +1782,16 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
     /* ---------- recording ---------- */
     private fun startRec() {
         if (mainSrc?.track == null) { toast(t("No camera yet", "Belum ada kamera")); return }
+        if (resumeFile != null && sp.getInt("lapse", 0) > 0 && Auth.isPro) { toast(t("Timelapse makes a new video — turn it off to continue", "Timelapse buat video baru — tutup dulu untuk sambung")); return }
         cam?.let { Zsl.off(it.capturer, it.front) }   // recording: video only (full speed)
         var nm = brand.title.ifEmpty { "Video" }
         if (sp.getBoolean("story", false)) { val sc = sp.getInt("scene", 1); val tk = sp.getInt("take", 0) + 1; sp.edit().putInt("take", tk).apply(); nm += "_S${sc}T$tk" }
         val f = Store.newFile(this, nm); recFile = f
         val pfd = try { ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_CREATE or ParcelFileDescriptor.MODE_READ_WRITE or ParcelFileDescriptor.MODE_TRUNCATE) } catch (e: Exception) { toast(t("Cannot save here", "Tidak boleh simpan")); return }
         recPfd = pfd
-        val audio = ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+        val lapse = if (Auth.isPro) sp.getInt("lapse", 0) else 0
+        val audio = lapse == 0 && ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED   // timelapse: no sound
+        prog.lapseMs = lapse * 1000L; prog.lapseReset()
         val e = Encoder(W, H, pfd.fileDescriptor, audio, sp.getInt("fsize", 1))
         try { e.start() } catch (x: Exception) { toast(t("Recording failed", "Rakaman gagal")); pfd.close(); return }
         enc = e; prog.attachEncoder(e); phThumb.visibility = View.GONE   // the small photo hides while recording
@@ -1778,7 +1841,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         val e = enc ?: return
         val ms = (if (pauseAt > 0) pauseAt else System.currentTimeMillis()) - recStart - pausedMs
         val s = ms / 1000
-        timeTx.text = String.format(Locale.US, if (e.paused) "‖ %02d:%02d" else "● %02d:%02d", s / 60, s % 60)
+        timeTx.text = (if (prog.lapseMs > 0) "⏱ " else "") + String.format(Locale.US, if (e.paused) "‖ %02d:%02d" else "● %02d:%02d", s / 60, s % 60)
         main.postDelayed({ tick() }, 500)
     }
     /* ---------- full quality from every camera ----------
@@ -1919,7 +1982,7 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
     private fun finishStop(e: Encoder) {
         recBtn.isEnabled = false; recBtn.text = t("Saving…", "Menyimpan…")
         isoTotalMs = recMs()
-        prog.detachEncoder { e.stop { ok -> main.post { finishRec(ok) } } }
+        prog.detachEncoder { e.stop { ok -> main.post { prog.lapseMs = 0L; finishRec(ok) } } }
     }
     private fun finishRec(ok: Boolean) {
         enc = null; ending = false; refreshOverlay(); refreshThumb()

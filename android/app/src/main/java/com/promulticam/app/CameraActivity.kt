@@ -293,6 +293,7 @@ class CameraActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
             "welcome" -> status.text = t("Connected", "Bersambung") + " · Studio " + target.removePrefix("pmc2-code-")
             "live" -> setLive(msg["on"] == true)
             "tp" -> tp(msg)
+            "cue" -> cue((msg["v"] as? String) ?: "")
             "photo" -> cam?.let { c -> toast(t("📸 HD photo…", "📸 Gambar HD…"))
                 Photo.still(this, c, 1920, 1080, mode = (msg["mode"] as? String) ?: "hdr") { j -> if (j == null) link.send(mapOf("t" to "ph", "fail" to true)) else sendPhoto(link, j) } }
             "cc" -> cam?.let { c -> when (msg["op"]) {
@@ -335,6 +336,18 @@ class CameraActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
         main.postDelayed({ if (!stopped) sendBattery() }, 60000)
     }
 
+    /* 📣 a big word from the Director for ~2.5 s, with a short buzz */
+    private var cueTx: TextView? = null
+    private fun cue(w: String) {
+        if (w.isEmpty()) return
+        val tv = cueTx ?: Ui.label(this, "", 44f, Color.WHITE, true).also { v -> v.gravity = Gravity.CENTER; v.setPadding(Ui.px(this, 24), Ui.px(this, 16), Ui.px(this, 24), Ui.px(this, 16))
+            v.background = Ui.round(0xE0C8102E.toInt(), Ui.dp(this, 24f)); (tpBox.parent as? FrameLayout)?.addView(v, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER)); cueTx = v }
+        tv.text = w; tv.visibility = View.VISIBLE; tv.bringToFront(); tv.alpha = 0f; tv.scaleX = 0.7f; tv.scaleY = 0.7f
+        tv.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(180).start()
+        try { (getSystemService(VIBRATOR_SERVICE) as? android.os.Vibrator)?.vibrate(android.os.VibrationEffect.createOneShot(120, android.os.VibrationEffect.DEFAULT_AMPLITUDE)) } catch (e: Exception) {}
+        main.removeCallbacks(cueHide); main.postDelayed(cueHide, 2600)
+    }
+    private val cueHide = Runnable { cueTx?.animate()?.alpha(0f)?.setDuration(250)?.withEndAction { cueTx?.visibility = View.GONE }?.start() }
     private fun tp(m: Map<String, Any?>) {
         val cmd = m["cmd"] as? String
         if (cmd == "hide") { tpRun = false; tpBox.visibility = View.GONE; return }
