@@ -813,6 +813,21 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
     }
 
     private fun lookName(l: Looks.Look) = if (Ui.ms) l.ms else l.en
+    private fun setLookNow(l: Looks.Look) { autoLook = false; val oldEv = look.ev; look = l; sp.edit().putString("look", l.id).apply(); prog.setLook(l.f); refreshOverlay(); paintChips(); if (oldEv != l.ev) applyEv() }
+    /* Drama Mode on: short-drama look + straight cuts (old choices kept); off: the old choices come back */
+    private fun setDrama(on: Boolean) {
+        if (on) {
+            sp.edit().putBoolean("drama", true).putString("dramaLook", if (autoLook) "auto" else look.id).putString("dramaTrans", trans).apply()
+            Looks.ALL.firstOrNull { it.id == "pendek" }?.let { setLookNow(it) }; trans = "none"; prog.trans = "none"
+            toast(t("Drama Mode on · hold the phone sideways for wide 16:9", "Mod Drama hidup · pusing phone melintang untuk 16:9"))
+        } else {
+            val pl = sp.getString("dramaLook", "std") ?: "std"; val pt = sp.getString("dramaTrans", "auto") ?: "auto"
+            sp.edit().putBoolean("drama", false).apply()
+            if (pl == "auto") { autoLook = true; autoVote = ""; autoN = 0; sp.edit().putString("look", "auto").apply(); paintChips() }
+            else (Looks.ALL.firstOrNull { it.id == pl } ?: Looks.ALL[0]).let { setLookNow(it) }
+            trans = pt; prog.trans = pt; toast(t("Drama Mode off", "Mod Drama tutup"))
+        }
+    }
     private fun needPro(): Boolean { if (Auth.isPro) return false; toast(t("Pro feature", "Ciri Pro")); Nav.open(this, "pro"); return true }
 
     /* 3-2-1 before recording (Settings) */
@@ -827,6 +842,11 @@ class DirectorActivity : AppCompatActivity(), PeerSignal.Listener, PeerLink.Cb {
     /* ---------- the panels (same as the web sheets) ---------- */
     private fun styleSheet() {
         val s = Ui.sheet(this, t("Visual Style", "Gaya Visual")); Ui.seeThrough(s)
+        // 🎬 Drama Mode: one tap for the short-drama look + straight cuts; off puts back what was there
+        val dramaOn = sp.getBoolean("drama", false)
+        s.body.addView(Ui.pill(this, "🎬 " + t("Drama Mode", "Mod Drama") + if (dramaOn) " ✓" else "", dramaOn) {
+            if (!dramaOn && needPro()) return@pill
+            setDrama(!dramaOn); s.dialog.dismiss(); styleSheet() }, Ui.lp(this, 4))
         s.body.addView(Ui.label(this, "Look", 13f, Ui.SUB, true))
         val pills = ArrayList<Button>()
         // Auto: the app picks the style from the scene by itself

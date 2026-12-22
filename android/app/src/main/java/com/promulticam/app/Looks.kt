@@ -46,6 +46,7 @@ object Looks {
         Look("neon", "Neon Night", "Neon Malam", "contrast(1.25) saturate(1.45) brightness(1.1) red(0.62) green(0.89) blue(0.94)", 0.45f, true),
         Look("jeti", "Pink Twilight", "Senja Jambu", "contrast(1.05) saturate(1.1) brightness(1.1) red(1.0) green(0.76) blue(0.86)", 0.3f),
         Look("bintang", "Starry Blue", "Biru Bintang", "contrast(1.2) saturate(1.3) brightness(1.02) red(0.56) green(0.64) blue(1.0)", 0.55f, true),
+        Look("pendek", "Short Drama", "Drama Pendek", "contrast(0.94) saturate(0.88) brightness(1.04) sepia(0.12) red(1.00) green(0.91) blue(0.82)", 0.35f, true),
         Look("siluet", "Silhouette", "Siluet", "grayscale(1) contrast(2) brightness(1.08)", 0.5f, true),
         Look("kuah", "Rich Curry", "Kuah Pekat", "saturate(1.45) contrast(1.12) brightness(1.04) red(1.00) green(0.94) blue(0.88)", 0.15f),
         Look("roti", "Bakery", "Kedai Roti", "sepia(0.18) saturate(1.2) brightness(1.08) contrast(1.02) red(1.00) green(0.93) blue(0.80)", 0.15f),
@@ -74,7 +75,7 @@ object Looks {
         Triple("⭐ Essentials", "⭐ Asas", listOf("std", "supermassive", "super", "fantastic", "superior", "soft", "studio")),
         Triple("🎯 By scene", "🎯 Ikut suasana", listOf("malam", "sedap", "produk", "wajah")),
         Triple("🍲 Cooking", "🍲 Masakan", listOf("warm", "pop", "kuah", "roti", "sayur", "kopitiam")),
-        Triple("🎬 Film", "🎬 Filem", listOf("cine", "filem", "teal", "golden", "bleach", "thriller", "drama", "matrix", "gurun", "paris", "klasik", "indie")),
+        Triple("🎬 Film", "🎬 Filem", listOf("pendek", "cine", "filem", "teal", "golden", "bleach", "thriller", "drama", "matrix", "gurun", "paris", "klasik", "indie")),
         Triple("📱 Social", "📱 Sosial", listOf("pastel", "kopi", "clean", "y2k", "coklat", "pagi", "langit")),
         Triple("🌙 Night", "🌙 Malam", listOf("moon", "ungu", "neon", "jeti", "bintang", "lampu", "hujan", "lilin", "cyber")),
         Triple("🎞️ Retro & B/W", "🎞️ Retro & Hitam Putih", listOf("vintage", "old", "vhs", "digicam", "polaroid", "f80", "sepia", "tvlama", "bw", "noir", "siluet")))
