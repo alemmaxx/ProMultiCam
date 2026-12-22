@@ -703,7 +703,7 @@ body.land .cam-bot .g3 .btn,body.land .cam-tools .btn{min-height:40px;padding:6p
     <div class="subsec pro-only adv">
       <div class="lockbar"><span>🔒 <span data-i18n="proOnly"></span></span><button class="btn btn-sm btn-gold" onclick="openPro()" data-i18n="upgrade"></button></div>
       <span class="sec" data-i18n="autoSw"></span>
-      <select class="input" id="autoSel"><option value="0" data-i18n="autoOff"></option><option value="smart" data-i18n="autoSmart"></option><option value="5"></option><option value="10"></option><option value="15"></option><option value="30"></option><option value="b4" data-i18n="beat4"></option><option value="b8" data-i18n="beat8"></option></select>
+      <select class="input" id="autoSel"><option value="0" data-i18n="autoOff"></option><option value="smart" data-i18n="autoSmart"></option><option value="voice">🎙</option><option value="5"></option><option value="10"></option><option value="15"></option><option value="30"></option><option value="b4" data-i18n="beat4"></option><option value="b8" data-i18n="beat8"></option></select>
     </div>
     <div class="subsec" style="display:none">
       <span class="sec" data-i18n="music"></span>
@@ -2845,7 +2845,7 @@ function renderSetApk(){const box=$('setApk');if(!box)return;const keepDemo=$('t
     i.onchange=()=>{if(src){src.checked=i.checked;fire(id);}else lsSet(id,i.checked?'1':'0');onch&&onch(i.checked);};box.appendChild(l);};
   chk(LL('Use this phone\'s camera','Guna kamera telefon ini'),'optSelf',()=>toast(LL('Applies next time you open the Director','Berkuat kuasa bila buka Pengarah semula')));
   chk(LL('3s countdown','Kiraan 3 saat'),'optCount');
-  lab(LL('Auto-switch angles','Tukar sudut automatik'));pills([['0',LL('Off','Tutup')],['smart',LL('Smart','Pintar')],['5','5s'],['10','10s'],['15','15s']],()=>['0','smart','5','10','15'].includes($('autoSel').value)?$('autoSel').value:'0',v=>{if(v!=='0'&&!pro){openPro();return;}$('autoSel').value=v;fire('autoSel');});
+  lab(LL('Auto-switch angles','Tukar sudut automatik'));pills([['0',LL('Off','Tutup')],['smart',LL('Smart','Pintar')],['voice','🎙 '+LL('Voice','Suara')],['5','5s'],['10','10s'],['15','15s']],()=>['0','smart','voice','5','10','15'].includes($('autoSel').value)?$('autoSel').value:'0',v=>{if(v!=='0'&&!pro){openPro();return;}$('autoSel').value=v;fire('autoSel');if(v==='voice')toast(LL('Switches to whoever is talking (each camera phone\'s mic)','Tukar ke orang yang bercakap (mic setiap telefon kamera)'),3500);});
   lab(LL('Switch effect','Kesan tukar'));const trIds=['auto','autos','custom','cut'].concat(window.JFX_STD||[],window.JFX_STY||[]).filter(k=>k==='auto'||k==='autos'||k==='custom'||k==='cut'||TRANS[k]);
   const cBox=document.createElement('div');cBox.style.cssText='display:flex;flex-direction:column;gap:6px';
   const paintC=()=>{cBox.innerHTML='';cBox.style.display=$('transSel').value==='custom'?'flex':'none';if($('transSel').value!=='custom')return;const l=tcList();
@@ -2948,14 +2948,14 @@ function setLogo(dataUrl){
 function initDirectorExtras(){
   if(initDirectorExtras.done)return;initDirectorExtras.done=true;initTrans();
   // auto-switch labels
-  [...$('autoSel').options].forEach(o=>{if(o.value!=='0'&&o.value!=='smart'&&o.value[0]!=='b')o.textContent=t('autoN',{n:o.value});});
+  [...$('autoSel').options].forEach(o=>{if(o.value!=='0'&&o.value!=='smart'&&o.value!=='voice'&&o.value[0]!=='b')o.textContent=t('autoN',{n:o.value});});
   setInterval(()=>{
     /* smart: go to the camera where something is happening (most movement); hold each angle at least 4 s */
     if($('autoSel').value==='smart'){if(directRec&&recActive())return;const list=sources.filter(x=>x.stream);const m=list.find(x=>x.id===mainId);if(list.length<2||!m||Date.now()-lastSwitch<4000)return;
       const best=list.reduce((a,b)=>(b.motion||0)>(a.motion||0)?b:a);let to=null;
       if(best!==m&&(best.motion||0)>2.5&&(best.motion||0)>(m.motion||0)*1.6)to=best;else if(Date.now()-lastSwitch>15000)to=list.filter(x=>x!==m).reduce((a,b)=>(b.motion||0)>(a.motion||0)?b:a);
       if(to){mainId=to.id;if(secId===mainId)secId=null;lastSwitch=Date.now();renderTiles();sendLive();}return;}
-    if($('autoSel').value[0]==='b'||(directRec&&recActive()))return;const sec=Number($('autoSel').value);if(!sec)return;
+    if($('autoSel').value==='voice'||$('autoSel').value[0]==='b'||(directRec&&recActive()))return;const sec=Number($('autoSel').value);if(!sec)return;
     const list=sources.filter(x=>x.stream);if(list.length<2||Date.now()-lastSwitch<sec*1000)return;
     const i=list.findIndex(x=>x.id===mainId);mainId=list[(i+1)%list.length].id;if(secId===mainId)secId=null;
     lastSwitch=Date.now();renderTiles();sendLive();
@@ -3912,6 +3912,7 @@ async function sConnect(){
     if(d.t==='welcome')sStatus(true,t('connectedTo',{name:d.name||t('dir')}));
     else if(d.t==='live')$('onAir').classList.toggle('show',!!d.on);
     else if(d.t==='tp')tpRecv(d);
+    else if(d.t==='cue'&&window.cueRecv)cueRecv(d.v);
     else if(d.t==='getHD')sendHD(d.id);
     else if(d.t==='fmt'){sFmt=d.v==='l'?'l':'p';fmtGuide(true);}
     else if(d.t==='zoom')camZoom(d.v);
@@ -3956,6 +3957,7 @@ if('serviceWorker' in navigator){
 }
 </script>
 <script src="provoice.js"></script>
+<script src="pro3.js"></script>
 <script src="fxgl.js"></script>
 <script src="textfx.js"></script>
 <script src="camctl.js"></script>
