@@ -120,12 +120,19 @@ exports.pmc_createBill = onCall({ region: REGION, secrets: [TOYYIB_KEY] }, async
     billEmail: a.token.email || 'noreply@promulticam.web.app',
     billPhone: String(req.data?.phone || '').replace(/\D/g, '').slice(0, 15) || '0123456789',
     billPaymentChannel: '0',
-    billExpiryDays: '3'
+    billExpiryDays: '3',
+    // DuitNow QR (scan with any bank / e-wallet app); the fee is on the bill owner
+    enableDuitNowQR: '1',
+    chargeDuitNowQR: '0'
   });
-  const res = await fetch(`${TOYYIB}/index.php/api/createBill`, { method: 'POST', body });
-  const text = await res.text();
-  let billCode = null;
-  try { billCode = JSON.parse(text)?.[0]?.BillCode; } catch { /* ignore */ }
+  const make = async (b) => { const r = await fetch(`${TOYYIB}/index.php/api/createBill`, { method: 'POST', body: b }); const t = await r.text(); let c = null; try { c = JSON.parse(t)?.[0]?.BillCode; } catch { /* ignore */ } return { t, c }; };
+  let { t: text, c: billCode } = await make(body);
+  if (!billCode && /duitnow/i.test(text)) {
+    // QR not available on the account right now: make the same bill with online banking only
+    console.warn('DuitNow QR refused, falling back to FPX only:', text);
+    body.delete('enableDuitNowQR'); body.delete('chargeDuitNowQR');
+    ({ t: text, c: billCode } = await make(body));
+  }
   if (!billCode) { console.error('ToyyibPay createBill failed:', text); throw new HttpsError('internal', 'Gagal mencipta bil bayaran.'); }
 
   await ref.set({
